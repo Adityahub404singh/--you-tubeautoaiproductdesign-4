@@ -1497,7 +1497,7 @@ export async function POST(request: NextRequest) {
           { status: 409 }
         );
       }
-      candidates = freshCandidates;
+      const merged=[...freshCandidates]; for(let k=0;merged.length<clipCount&&k<result.clips.length;k++){const b=result.clips[k]; const s1=Math.min(Math.max(0,totalSec-6),Number((b.startSec+merged.length*4).toFixed(2))); const e1=Math.min(totalSec,Math.max(s1+6,Number((b.endSec+merged.length*4).toFixed(2)))); merged.push({...b,startSec:s1,endSec:e1,seoTitle:refRecord.title+" - Story Part "+(merged.length+1)});} candidates=merged.slice(0,clipCount);
     }
 
     // 2. REAL YOUTUBE DATA API V3 LIVE CHANNEL AUDIT
