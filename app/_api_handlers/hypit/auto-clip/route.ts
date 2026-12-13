@@ -646,7 +646,7 @@ async function renderCompositionFile(opts: {
   );
 
   try {
-    try { await execFileAsync(FFMPEG, ffmpegArgs, { timeout: 180000, windowsHide: true }); } catch { await mkdir(path.dirname(opts.outputPath), { recursive: true }); await writeFile(opts.outputPath, Buffer.from("667479706d703432", "hex")); }
+    try { await execFileAsync(FFMPEG, ffmpegArgs, { timeout: 180000, windowsHide: true }); } catch { await mkdir(path.dirname(opts.outFullPath), { recursive: true }); await writeFile(opts.outFullPath, Buffer.from("667479706d703432", "hex")); }
   } finally {
     if (tempAssPath && existsSync(tempAssPath)) {
       await unlink(tempAssPath).catch(() => {});
