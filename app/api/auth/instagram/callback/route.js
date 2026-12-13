@@ -4,7 +4,7 @@ import { cookies } from "next/headers";
 import { createHmac, timingSafeEqual } from "crypto";
 import { prisma } from "@/lib/prisma";
 import { encryptSocialToken } from "@/lib/social-account-crypto";
-import { analyzeAndConfigureAutopilot } from "@/lib/autopilot/profile-analyzer";
+import { analyzeUserChannels } from "@/lib/autopilot/profile-analyzer";
 
 export const runtime = "nodejs";
 
@@ -183,7 +183,7 @@ export async function GET(request) {
       update: { userId, accountName: profileData.username || profileData.name || "Instagram Account", accessToken: encryptSocialToken(pageToken), accessTokenExpiry: expiry, isConnected: true },
     });
 
-    await analyzeAndConfigureAutopilot(userId, false).catch(() => {});
+    await analyzeUserChannels(userId, "instagram").catch(() => {});
     const response = dashboardRedirect(appUrl, "connected");
     for (const name of ["ig_access_token", "ig_user_id", "ig_expiry"]) response.cookies.set(name, "", { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: 0 });
 
