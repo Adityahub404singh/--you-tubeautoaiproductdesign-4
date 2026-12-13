@@ -314,7 +314,7 @@ Return EXACT JSON:
     const groqMinWords = Math.max(20, Math.floor(targetDurationSeconds * 1.6))
     const groqMaxWords = Math.min(isShorts ? 250 : 3000, Math.ceil(targetDurationSeconds * 2.8))
 
-    const groqScenes = Array.isArray(groqScriptData?.scenes) ? groqScriptData.scenes : []
+    const groqScenes = Array.isArray(groqScriptData?.scenes) ? groqScriptData!.scenes : []
     const groqScenesValid = groqScenes.length === requestedSceneCount && groqScenes.every((scene) =>
       isRecord(scene) &&
       Boolean(textValue(scene.narration).trim()) &&
