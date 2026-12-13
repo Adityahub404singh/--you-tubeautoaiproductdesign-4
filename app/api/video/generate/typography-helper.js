@@ -1,6 +1,8 @@
 import { writeFile } from "fs/promises";
 import path from "path";
-import catalog from "../../../../data/studio-catalog.json" with { type: "json" };
+import { createRequire } from "module";
+const require = createRequire(import.meta.url);
+const catalog = require("../../../../data/studio-catalog.json");
 
 
 const THEMES = {
