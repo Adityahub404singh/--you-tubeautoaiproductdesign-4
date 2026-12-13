@@ -1,0 +1,27 @@
+{
+  "id": "less-explaining",
+  "name": "Less Explaining More Feeling",
+  "category": [
+    "documentary",
+    "motivation",
+    "psychology"
+  ],
+  "palette": {
+    "background": "#151313",
+    "primary": "#F4EFE5",
+    "accent": "#D9E84F",
+    "secondary": "#D64B9B"
+  },
+  "fonts": {
+    "headline": "Oswald",
+    "accent": "Fraunces",
+    "body": "Manrope"
+  },
+  "layout": "split-editorial-panels + serif-accent-phrase",
+  "motion": [
+    "panel-wipe",
+    "serif-phrase-reveal",
+    "pause-hold"
+  ],
+  "captionMode": "word"
+}

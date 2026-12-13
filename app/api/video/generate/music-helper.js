@@ -1,55 +1,42 @@
 import { existsSync } from "fs";
-import { exec } from "child_process";
+import { readFile } from "fs/promises";
+import { execFile } from "child_process";
 import { promisify } from "util";
 import path from "path";
+import { isUsableMusicManifest } from "../../../../lib/video-pipeline.mjs";
 
-const execAsync = promisify(exec);
-const FFMPEG = process.platform === "win32"
-  ? "C:\\Users\\alc\\AppData\\Local\\Microsoft\\WinGet\\Packages\\Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe\\ffmpeg-8.1-full_build\\bin\\ffmpeg.exe"
-  : "ffmpeg";
-
-const FREQ_MAP = {
-  psychology:[174,285],stoicism:[396,432],quotes:[432,528],
-  businesslessons:[528,639],storytelling:[285,396],startupstories:[528,660],
-  luxury:[528,660],history:[396,495],pov:[440,550],
-  horror:[174,220],ainews:[639,800],motivation:[528,660],
-  general:[432,540],facts:[396,495],top10:[639,800],
-  shorts:[741,925],finance:[528,660],health:[432,540],
-  story:[285,356],tech:[440,550],cinematic:[174,285],
-  brainrot:[528,660],quiz:[639,800],fakes:[440,550],mysteries:[174,220]
-};
-
-async function generateSineMusic(catKey, duration, destPath) {
-  const [f1, f2] = FREQ_MAP[catKey] || FREQ_MAP.general;
-  try {
-    await execAsync(
-      `"${FFMPEG}" -y ` +
-      `-f lavfi -i "sine=frequency=${f1}:duration=${duration+10}" ` +
-      `-f lavfi -i "sine=frequency=${f2}:duration=${duration+10}" ` +
-      `-filter_complex "[0:a]volume=0.3,aecho=0.8:0.88:60:0.4[a1];[1:a]volume=0.15,aecho=0.6:0.76:45:0.3[a2];[a1][a2]amix=inputs=2[mix];[mix]afade=t=in:st=0:d=3,afade=t=out:st=${duration}:d=4,volume=0.1" ` +
-      `-acodec libmp3lame -q:a 4 "${destPath}"`,
-      { timeout: 60000 }
-    );
-    return existsSync(destPath);
-  } catch(e) { console.log("Sine err:", e.message.slice(0,40)); return false; }
-}
-
+const execFileAsync = promisify(execFile);
+const FFMPEG = process.env.FFMPEG_PATH || "ffmpeg";
 export async function getBgMusic(catKey, duration, storageDir) {
   const cached = path.join(storageDir, "music", `bg_${catKey}.mp3`);
-  if (existsSync(cached)) { console.log(`?? BG Music cached: ${catKey}`); return cached; }
-  console.log(`?? Generating sine music: ${catKey}`);
-  await generateSineMusic(catKey, duration, cached);
-  return existsSync(cached) ? cached : null;
+  const manifestPath = `${cached}.license.json`;
+  if (!existsSync(cached) || !existsSync(manifestPath)) return null;
+  try {
+    const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
+    if (!isUsableMusicManifest(manifest)) return null;
+    return { path: cached, provenance: manifest };
+  } catch {
+    return null;
+  }
 }
 
-export async function mixVoiceWithMusic(voicePath, musicPath, outputPath, duration) {
+export async function mixVoiceWithMusic(voicePath, musicAsset, outputPath, duration, options = {}) {
   try {
-    await execAsync(
-      `"${FFMPEG}" -y -i "${voicePath}" -i "${musicPath}" ` +
-      `-filter_complex "[0:a]volume=1.0[v];[1:a]volume=0.07,aloop=loop=-1:size=2e+09[m];[v][m]amix=inputs=2:duration=first[out]" ` +
-      `-map "[out]" -t ${duration} -acodec libmp3lame -q:a 3 "${outputPath}"`,
-      { timeout: 90000 }
-    );
+    const musicPath = typeof musicAsset?.path === "string" ? musicAsset.path : musicAsset;
+    const musicVolume = Math.max(0.05, Math.min(0.4, Number(options.volume) || 0.2));
+    const targetLoudness = options.shortForm === true ? -14 : -16;
+    if (!Number.isFinite(Number(duration)) || Number(duration) <= 0) throw new Error("Invalid music mix duration.");
+    const endFade = Math.max(0, duration - 3);
+    await execFileAsync(FFMPEG, [
+      "-y", "-i", voicePath, "-stream_loop", "-1", "-i", musicPath,
+      "-filter_complex",
+      `[0:a]loudnorm=I=${targetLoudness}:TP=-1.5:LRA=9,asplit=2[voice][sidechain];[1:a]atrim=duration=${duration},volume=${musicVolume},afade=t=in:st=0:d=2,afade=t=out:st=${endFade}:d=3[music];[music][sidechain]sidechaincompress=threshold=0.025:ratio=8:attack=15:release=350[ducked];[voice][ducked]amix=inputs=2:duration=first:dropout_transition=2,loudnorm=I=${targetLoudness}:TP=-1.0:LRA=10[out]`,
+      "-map", "[out]", "-t", String(duration), "-acodec", "libmp3lame", "-q:a", "3", outputPath,
+    ], { timeout: 90000, windowsHide: true, maxBuffer: 4 * 1024 * 1024 });
     return existsSync(outputPath);
-  } catch(e) { console.log("Mix err:", e.message.slice(0,50)); return false; }
+  } catch (error) {
+    const code = error && typeof error === "object" && typeof error.code === "string" ? error.code : "mix_failed";
+    console.warn("Licensed background music could not be mixed.", { code });
+    return false;
+  }
 }

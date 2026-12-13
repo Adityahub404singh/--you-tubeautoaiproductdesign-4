@@ -1,0 +1,24 @@
+YOUTUBE AUTO — CINEMATIC 3D UPGRADE
+
+This patch preserves the existing landing page structure, routes, auth providers, API, Prisma and dashboard.
+It adds your six supplied screenshots as local visual assets, uses them as section/showcase backgrounds, and applies a dark blue cinematic theme with layered 3D hover depth and the existing Three.js WarpField.
+
+Copy the contents of this package folder into your project root, preserving folders. Allow overwrite for these files:
+- components/landing/youtubeauto-landing.tsx
+- components/landing/youtubeauto-landing.css
+- src/shaders/threeui.css
+- app/page.tsx
+- src/shaders/warp-field/*
+- src/shaders/three128.d.ts
+- public/youtubeauto/*
+
+Your app/layout.tsx already needs these imports after ./globals.css:
+import "@/src/shaders/threeui.css";
+import "@/components/landing/youtubeauto-landing.css";
+Do not replace the rest of layout.tsx.
+
+Then run:
+Remove-Item -Recurse -Force .next -ErrorAction SilentlyContinue
+npm run dev
+
+After checking the page, stop the dev server and run npm run build.

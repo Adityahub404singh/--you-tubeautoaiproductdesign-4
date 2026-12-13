@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { getServerSession } from "next-auth";
-import { authOptions } from "@/app/api/auth/[...nextauth]/route";
+import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { encryptSocialToken } from "@/lib/social-account-crypto";
+import * as profileAnalyzer from "@/lib/autopilot/profile-analyzer";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -77,6 +78,17 @@ export async function GET(request) {
     if (existingChannel) await prisma.channel.update({ where: { id: existingChannel.id }, data: channelFields });
     else await prisma.channel.create({ data: { userId, name: channel.snippet?.title || "YouTube Channel", ...channelFields } });
 
+        const runAnalyze =
+      typeof profileAnalyzer.analyzeAndConfigureAutopilot === "function"
+        ? profileAnalyzer.analyzeAndConfigureAutopilot
+        : typeof profileAnalyzer.analyzeChannelProfile === "function"
+        ? profileAnalyzer.analyzeChannelProfile
+        : typeof profileAnalyzer.default === "function"
+        ? profileAnalyzer.default
+        : null;
+    if (runAnalyze) {
+      await runAnalyze(userId, false).catch(() => {});
+    }
     return NextResponse.redirect(`${appUrl}/dashboard/autopilot?youtube=connected`);
   } catch (error) {
     console.error("YouTube OAuth callback failed:", error instanceof Error ? error.message : "unknown error");

@@ -1,44 +1,58 @@
-
 import { NextResponse } from "next/server";
-import { cookies } from "next/headers";
-import { getValidAccessToken } from "@/lib/youtube-token";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
+import {
+  getYouTubeAccessToken,
+  YouTubeTokenError,
+} from "@/lib/youtube-token";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+async function fetchChannel(accessToken: string) {
+  return fetch(
+    "https://www.googleapis.com/youtube/v3/channels?part=snippet,statistics&mine=true",
+    {
+      headers: { Authorization: `Bearer ${accessToken}` },
+      cache: "no-store",
+      signal: AbortSignal.timeout(15000),
+    }
+  );
+}
+
 export async function GET() {
   try {
-    const cookieStore = await cookies();
+    const session = await getServerSession(authOptions);
+    const userId = session?.user?.id;
 
-    const {
-      accessToken,
-      newToken,
-      expiresIn,
-    } = await getValidAccessToken(cookieStore);
-
-    if (!accessToken) {
-      return NextResponse.json({ connected: false });
+    if (!userId) {
+      return NextResponse.json(
+        { connected: false, error: "Please log in first." },
+        { status: 401 }
+      );
     }
 
-    const response = await fetch(
-      "https://www.googleapis.com/youtube/v3/channels?part=snippet,statistics&mine=true",
-      {
-        headers: {
-          Authorization: `Bearer ${accessToken}`,
-        },
-        cache: "no-store",
-        signal: AbortSignal.timeout(15000),
-      }
-    );
+    let accessToken = await getYouTubeAccessToken(userId);
+    let response = await fetchChannel(accessToken);
+
+    // Recover once if Google rejects an otherwise unexpired access token.
+    if (response.status === 401) {
+      accessToken = await getYouTubeAccessToken(userId, true);
+      response = await fetchChannel(accessToken);
+    }
+
+    if (response.status === 401 || response.status === 403) {
+      return NextResponse.json({
+        connected: false,
+        reconnectRequired: response.status === 401,
+        error: "YouTube authorization needs attention.",
+      });
+    }
 
     if (!response.ok) {
-      console.error("[YOUTUBE STATUS] API request failed:", response.status);
-
+      console.error("[YOUTUBE STATUS] Channel request failed:", response.status);
       return NextResponse.json(
-        {
-          connected: false,
-          error: "Unable to fetch YouTube channel details",
-        },
+        { connected: false, error: "Unable to fetch YouTube channel details." },
         { status: 502 }
       );
     }
@@ -46,11 +60,11 @@ export async function GET() {
     const data = await response.json();
     const channel = data.items?.[0];
 
-    if (!channel) {
+    if (!channel?.id) {
       return NextResponse.json({ connected: false });
     }
 
-    const result = NextResponse.json({
+    return NextResponse.json({
       connected: true,
       platform: "youtube",
       channelId: channel.id,
@@ -65,34 +79,33 @@ export async function GET() {
       subscribers: Number(channel.statistics?.subscriberCount ?? 0),
       videoCount: Number(channel.statistics?.videoCount ?? 0),
     });
-
-    // Persist a newly refreshed access token in the browser cookie.
-    if (newToken) {
-      result.cookies.set("yt_access_token", newToken, {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === "production",
-        sameSite: "lax",
-        path: "/",
-        maxAge: Math.max(60, Number(expiresIn ?? 3600) - 60),
-      });
-    }
-
-    return result;
   } catch (error) {
-    const message =
-      error instanceof Error ? error.message : "Unknown error";
+    if (error instanceof YouTubeTokenError) {
+      if (error.code === "YOUTUBE_RECONNECT_REQUIRED") {
+        return NextResponse.json({
+          connected: false,
+          reconnectRequired: true,
+          error: error.message,
+        });
+      }
 
-    console.error("[YOUTUBE STATUS ERROR]", message);
+      if (error.code === "YOUTUBE_NOT_CONNECTED") {
+        return NextResponse.json({ connected: false });
+      }
 
-    if (message === "NOT_CONNECTED") {
-      return NextResponse.json({ connected: false });
+      return NextResponse.json(
+        { connected: false, error: error.message },
+        { status: error.code === "UNAUTHORIZED" ? 401 : 500 }
+      );
     }
+
+    console.error(
+      "[YOUTUBE STATUS ERROR]",
+      error instanceof Error ? error.message : "Unknown error"
+    );
 
     return NextResponse.json(
-      {
-        connected: false,
-        error: "Failed to check YouTube connection",
-      },
+      { connected: false, error: "Failed to check YouTube connection." },
       { status: 500 }
     );
   }

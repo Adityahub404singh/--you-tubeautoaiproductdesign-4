@@ -76,9 +76,9 @@ export function StepFive({ formData, updateFormData }: StepFiveProps) {
         </div>
 
         <div className="p-4 bg-muted rounded-lg space-y-2">
-          <p className="text-sm font-medium text-foreground">You're all set!</p>
+          <p className="text-sm font-medium text-foreground">You&apos;re all set!</p>
           <p className="text-sm text-muted-foreground">
-            Click "Complete Setup" to finish onboarding and access your dashboard. You can change all these settings
+            Click &quot;Complete Setup&quot; to finish onboarding and access your dashboard. You can change all these settings
             anytime.
           </p>
         </div>

@@ -1,163 +1,176 @@
+﻿import { prisma } from "@/lib/prisma";
+import { decryptSocialToken, encryptSocialToken } from "@/lib/social-account-crypto";
 
 type RefreshTokenResponse = {
   access_token?: string;
+  refresh_token?: string;
   expires_in?: number;
   token_type?: string;
   error?: string;
   error_description?: string;
 };
 
-type TokenResult = {
-  accessToken: string;
-  newToken?: string;
-  expiresIn?: number;
-};
+export class YouTubeTokenError extends Error {
+  code: string;
+
+  constructor(code: string, message: string) {
+    super(message);
+    this.name = "YouTubeTokenError";
+    this.code = code;
+  }
+}
 
 export async function refreshAccessToken(refreshToken: string) {
-  const clientId =
-    process.env.GOOGLE_CLIENT_ID ||
-    process.env.YOUTUBE_CLIENT_ID;
+  const clientId = (
+    process.env.GOOGLE_CLIENT_ID || process.env.YOUTUBE_CLIENT_ID || ""
+  ).trim();
 
-  const clientSecret =
-    process.env.GOOGLE_CLIENT_SECRET ||
-    process.env.YOUTUBE_CLIENT_SECRET;
+  const clientSecret = (
+    process.env.GOOGLE_CLIENT_SECRET || process.env.YOUTUBE_CLIENT_SECRET || ""
+  ).trim();
 
   if (!clientId || !clientSecret) {
-    throw new Error(
-      "Missing Google/YouTube OAuth credentials. Check environment variables."
+    throw new YouTubeTokenError(
+      "YOUTUBE_OAUTH_CONFIG_MISSING",
+      "Google/YouTube OAuth credentials are missing."
     );
   }
 
   if (!refreshToken?.trim()) {
-    throw new Error("Missing YouTube refresh token.");
+    throw new YouTubeTokenError(
+      "YOUTUBE_RECONNECT_REQUIRED",
+      "YouTube authorization must be renewed."
+    );
   }
 
   let response: Response;
 
   try {
-    response = await fetch(
-      "https://oauth2.googleapis.com/token",
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/x-www-form-urlencoded",
-        },
-        body: new URLSearchParams({
-          client_id: clientId,
-          client_secret: clientSecret,
-          refresh_token: refreshToken,
-          grant_type: "refresh_token",
-        }),
-        cache: "no-store",
-        signal: AbortSignal.timeout(15000),
-      }
-    );
-  } catch (error: unknown) {
-    const err = error as {
-      message?: string;
-      cause?: {
-        message?: string;
-        code?: string;
-      };
-    };
-
-    console.error("[OAUTH NETWORK ERROR]", {
-      message: err.message,
-      cause: err.cause?.message,
-      code: err.cause?.code,
+    response = await fetch("https://oauth2.googleapis.com/token", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        client_id: clientId,
+        client_secret: clientSecret,
+        refresh_token: refreshToken,
+        grant_type: "refresh_token",
+      }),
+      cache: "no-store",
+      signal: AbortSignal.timeout(15000),
     });
-
-    throw new Error(
-      `Google OAuth network request failed: ${
-        err.cause?.code ||
-        err.cause?.message ||
-        err.message ||
-        "Unknown error"
-      }`
+  } catch {
+    throw new YouTubeTokenError(
+      "YOUTUBE_OAUTH_NETWORK_ERROR",
+      "Could not reach Google's token service. Please retry."
     );
   }
 
-  const data = (await response
-    .json()
-    .catch(() => ({}))) as RefreshTokenResponse;
+  const data = (await response.json().catch(() => ({}))) as RefreshTokenResponse;
 
   if (!response.ok || !data.access_token) {
-    const errorCode = data.error || `HTTP_${response.status}`;
-    const description =
-      data.error_description || "No additional details provided";
+    if (data.error === "invalid_grant") {
+      throw new YouTubeTokenError(
+        "YOUTUBE_RECONNECT_REQUIRED",
+        "YouTube authorization has expired or been revoked. Reconnect your YouTube account."
+      );
+    }
 
-    console.error("[OAUTH TOKEN ERROR]", {
+    console.error("[YOUTUBE TOKEN REFRESH FAILED]", {
       status: response.status,
-      error: errorCode,
-      description,
+      error: data.error || "unknown_error",
     });
 
-    throw new Error(
-      `Token refresh failed: ${errorCode} - ${description}`
+    throw new YouTubeTokenError(
+      "YOUTUBE_TOKEN_REFRESH_FAILED",
+      "Google could not refresh the YouTube access token."
     );
   }
-
-  console.log("[OAUTH] Refresh succeeded");
 
   return {
     access_token: data.access_token,
+    refresh_token: data.refresh_token,
     expires_in: Number(data.expires_in || 3600),
   };
 }
 
-export async function getValidAccessToken(
-  cookieStore: any
-): Promise<TokenResult> {
-  const jar =
-    cookieStore && typeof cookieStore.then === "function"
-      ? await cookieStore
-      : cookieStore;
+export async function getYouTubeAccessToken(
+  userId: string,
+  forceRefresh = false
+): Promise<string> {
+  if (!userId) {
+    throw new YouTubeTokenError(
+      "UNAUTHORIZED",
+      "Please log in first."
+    );
+  }
 
-  const accessToken = jar.get("yt_access_token")?.value as
-    | string
-    | undefined;
+  const account = await prisma.socialAccount.findFirst({
+    where: {
+      userId,
+      provider: "youtube",
+      isConnected: true,
+    },
+    orderBy: { updatedAt: "desc" },
+  });
 
-  const refreshToken = jar.get("yt_refresh_token")?.value as
-    | string
-    | undefined;
+  if (!account) {
+    throw new YouTubeTokenError(
+      "YOUTUBE_NOT_CONNECTED",
+      "Connect your YouTube account first."
+    );
+  }
 
-  console.log(
-    "[OAUTH CHECK] AccessToken:",
-    accessToken ? "EXISTS" : "MISSING",
-    "| RefreshToken:",
-    refreshToken ? "EXISTS" : "MISSING"
-  );
+  const expiry = account.accessTokenExpiry?.getTime() ?? 0;
+  const tokenIsFresh = expiry > Date.now() + 120000;
 
-  if (refreshToken) {
+  if (!forceRefresh && tokenIsFresh) {
     try {
-      const refreshed = await refreshAccessToken(refreshToken);
-
-      return {
-        accessToken: refreshed.access_token,
-        newToken: refreshed.access_token,
-        expiresIn: refreshed.expires_in,
-      };
-    } catch (error: unknown) {
-      const message =
-        error instanceof Error ? error.message : "Unknown error";
-
-      console.error("[OAUTH REFRESH ERROR]", message);
-
-      if (accessToken) {
-        console.warn(
-          "[OAUTH] Refresh failed; using existing access token as fallback."
+      return decryptSocialToken(account.accessToken);
+    } catch {
+      if (!account.refreshToken) {
+        throw new YouTubeTokenError(
+          "YOUTUBE_TOKEN_DECRYPT_FAILED",
+          "Stored YouTube credentials cannot be decrypted. Check the existing encryption key."
         );
-
-        return { accessToken };
       }
-
-      throw new Error("NOT_CONNECTED");
+      // Attempt recovery through the stored refresh token.
     }
   }
 
-  if (accessToken) {
-    return { accessToken };
+  if (!account.refreshToken) {
+    throw new YouTubeTokenError(
+      "YOUTUBE_RECONNECT_REQUIRED",
+      "YouTube authorization must be renewed."
+    );
   }
 
-  throw new Error("NOT_CONNECTED");
+  let refreshToken: string;
+
+  try {
+    refreshToken = decryptSocialToken(account.refreshToken);
+  } catch {
+    throw new YouTubeTokenError(
+      "YOUTUBE_TOKEN_DECRYPT_FAILED",
+      "Stored YouTube refresh credentials cannot be decrypted. Check the existing encryption key."
+    );
+  }
+
+  const refreshed = await refreshAccessToken(refreshToken);
+  const nextExpiry = new Date(
+    Date.now() + refreshed.expires_in * 1000
+  );
+
+  await prisma.socialAccount.update({
+    where: { id: account.id },
+    data: {
+      accessToken: encryptSocialToken(refreshed.access_token),
+      accessTokenExpiry: nextExpiry,
+      ...(refreshed.refresh_token
+        ? { refreshToken: encryptSocialToken(refreshed.refresh_token) }
+        : {}),
+      isConnected: true,
+    },
+  });
+
+  return refreshed.access_token;
 }

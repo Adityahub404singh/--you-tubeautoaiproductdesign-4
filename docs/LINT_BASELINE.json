@@ -1,0 +1,17 @@
+{
+  "app/dashboard/channels/loading.tsx": 1,
+  "app/dashboard/channels/page.tsx": 1,
+  "app/dashboard/my-videos/page.tsx": 2,
+  "app/dashboard/new-prompt/page.tsx": 1,
+  "app/dashboard/page.tsx": 1,
+  "app/onboarding/page.tsx": 2,
+  "components/admin/admin-header.tsx": 1,
+  "components/admin/admin-stats.tsx": 1,
+  "components/admin/recent-users.tsx": 1,
+  "components/admin/video-approval-list.tsx": 1,
+  "components/dashboard/content-calendar.tsx": 1,
+  "components/dashboard/dashboard-header.tsx": 4,
+  "components/dashboard/recent-videos.tsx": 1,
+  "components/dashboard/stats-overview.tsx": 1,
+  "components/landing/pricing.tsx": 1
+}

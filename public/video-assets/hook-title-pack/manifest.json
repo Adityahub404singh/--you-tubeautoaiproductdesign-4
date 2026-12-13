@@ -1,0 +1,49 @@
+{
+  "name": "YouTubeAuto Hook Titles",
+  "version": "1.0.0",
+  "format": "1080x1920",
+  "presetCount": 20,
+  "elementCount": 10,
+  "backgroundCount": 3,
+  "presets": [
+    "01-stop-scrolling",
+    "02-three-mistakes",
+    "03-nobody-tells-you",
+    "04-wait-for-the-end",
+    "05-dont-make-this-mistake",
+    "06-the-hidden-truth",
+    "07-one-small-change",
+    "08-what-happens-next",
+    "09-the-real-reason",
+    "10-remember-this",
+    "11-quick-fact",
+    "12-before-you-start",
+    "13-then-vs-now",
+    "14-the-big-shift",
+    "15-look-closely",
+    "16-what-if",
+    "17-the-number-that-matters",
+    "18-stop-doing-this",
+    "19-here-is-why",
+    "20-one-thing-to-know"
+  ],
+  "elements": [
+    "warning-tape.svg",
+    "lime-underline.svg",
+    "pink-label.svg",
+    "cyan-label.svg",
+    "chapter-index.svg",
+    "burst-star.svg",
+    "sticky-paper.svg",
+    "progress-bar.svg",
+    "crosshair.svg",
+    "editorial-panel.svg"
+  ],
+  "backgrounds": [
+    "black-editorial.svg",
+    "paper-grain.svg",
+    "deep-blueprint.svg"
+  ],
+  "license": "Original project assets authored from the user's visual references; not extracted from or a copy of Envato files.",
+  "rendererIntegration": "Preset data and SVG assets only. Renderer integration requires current renderer source."
+}

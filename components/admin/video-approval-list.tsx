@@ -1,4 +1,4 @@
-﻿"use client"
+"use client"
 
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { store, type Video as VideoType } from "@/lib/store"
@@ -27,7 +27,10 @@ interface UploadResult {
   error?: string
   message?: string
   videoId?: string
+  publishRecordId?: string
   youtubeUrl?: string
+  url?: string
+  postId?: string
   status?: string
 }
 
@@ -39,9 +42,71 @@ export function VideoApprovalList({ filter }: VideoApprovalListProps) {
   const [message, setMessage] = useState("")
   const [error, setError] = useState("")
 
-  const refreshVideos = useCallback(() => {
+  const refreshVideos = useCallback(async () => {
     try {
-      setVideos(store ? store.getVideos() : [])
+      const localList = store ? store.getVideos() : []
+      let dbList: VideoType[] = []
+      try {
+        const res = await fetch("/api/db/videos", { cache: "no-store" })
+        if (res.ok) {
+          const rows = await res.json()
+          if (Array.isArray(rows)) {
+            dbList = rows.map((row: Record<string, unknown>) => ({
+              id: String(row.id || ""),
+              channelId: String(row.channelId || ""),
+              userId: String(row.userId || ""),
+              title: String(row.title || "Untitled Video"),
+              status: String(row.status || "pending_review") as VideoType["status"],
+              riskLevel: (String(row.riskLevel || "low") as VideoType["riskLevel"]),
+              scheduledDate: String(row.scheduledDate || row.createdAt || new Date().toISOString()),
+              views: Number(row.views || 0),
+              likes: Number(row.likes || 0),
+              comments: Number(row.comments || 0),
+              retentionRate: Number(row.retentionRate || 0),
+              thumbnail: String(row.thumbnail || ""),
+              thumbnailUrl: String(row.thumbnailUrl || row.thumbnail || ""),
+              videoUrl: String(row.videoFileUrl || ""),
+              cloudUrl: String(row.videoFileUrl || ""),
+              topic: String(row.topic || ""),
+              subCategory: String(row.subCategory || "general"),
+              description: String(row.description || ""),
+              tags: (() => {
+                try {
+                  const parsed = JSON.parse(String(row.tags || "[]"))
+                  return Array.isArray(parsed) ? parsed.map(String) : []
+                } catch {
+                  return []
+                }
+              })(),
+              aiScore: Number(row.aiScore || 80),
+              adminApproved: Boolean(row.adminApproved),
+              userApproved: Boolean(row.userApproved),
+              cost: Number(row.cost || 0),
+              isFree: Boolean(row.isFree),
+              audioUrl: String(row.audioUrl || ""),
+              script: String(row.script || ""),
+              hook: String(row.hook || ""),
+              videoType: (String(row.videoType || "shorts") as VideoType["videoType"]),
+              youtubeUrl: typeof row.youtubeUrl === "string" ? row.youtubeUrl : undefined,
+              youtubeVideoId: typeof row.youtubeVideoId === "string" ? row.youtubeVideoId : undefined,
+              uploadError: typeof row.uploadError === "string" ? row.uploadError : undefined,
+              createdAt: String(row.createdAt || new Date().toISOString()),
+            }))
+          }
+        }
+      } catch {
+        // Keep local store videos if DB fetch fails
+      }
+
+      const seen = new Set<string>()
+      const merged: VideoType[] = []
+      for (const item of [...dbList, ...localList]) {
+        const key = (item.videoUrl || item.cloudUrl || item.id).trim()
+        if (!key || seen.has(key)) continue
+        seen.add(key)
+        merged.push(item)
+      }
+      setVideos(merged)
     } catch (e) {
       console.error("Could not load videos:", e)
       setError("Videos load nahi ho paaye.")
@@ -85,115 +150,124 @@ export function VideoApprovalList({ filter }: VideoApprovalListProps) {
       )
   }, [videos, filter])
 
-  const handleApprove = async (video: VideoType) => {
+  const handleApprove = async (video: VideoType, platform: "youtube" | "instagram") => {
     if (!store || !user?.id) {
       setError("Admin session ya local video store available nahi hai.")
       return
     }
-
-    if (!video.videoUrl) {
-      setError(
-        `"${video.title}" ki video file missing hai. Pehle video generate karke save karo.`,
-      )
+    const instagramSourceUrl = video.cloudUrl || video.videoUrl
+    if (!video.videoUrl && !video.cloudUrl) {
+      setError(`"${video.title}" ki video file missing hai. Pehle video generate karke save karo.`)
       return
     }
-
-    if (!video.thumbnailUrl && !video.thumbnail) {
-      setError(
-        `"${video.title}" ka thumbnail missing hai. Pehle thumbnail generate karo.`,
-      )
-      return
-    }
-
-    if (video.status === "live" && video.youtubeUrl) {
+    if (platform === "youtube" && video.youtubeUrl) {
       setMessage("Yeh video pehle se YouTube par publish ho chuka hai.")
       return
     }
+    if (platform === "instagram" && video.instagramUrl) {
+      setMessage("Yeh video pehle se Instagram par publish ho chuka hai.")
+      return
+    }
 
+    const platformLabel = platform === "youtube" ? "YouTube par PUBLIC" : "Instagram Reels par";
     const confirmed = window.confirm(
-      `"${video.title}" ko approve karke YouTube par PUBLIC publish karna hai? Agar upload successful hua, video public ho sakta hai.`,
+      `"${video.title}" ko admin approval ke baad ${platformLabel} publish karna hai? Upload sirf is confirmation ke baad start hoga.`,
     )
-
     if (!confirmed) return
 
     setBusyId(video.id)
     setError("")
-    setMessage("YouTube par video upload ho raha hai. Is window ko band mat karo.")
+    setMessage(`${platform === "youtube" ? "YouTube" : "Instagram"} par upload ho raha hai. Is window ko band mat karo.`)
 
     try {
-      // Save admin approval first. Upload success is tracked separately.
+      // Save the local admin approval only after the explicit confirmation.
       store.adminApproveVideo(video.id, user.id)
       refreshVideos()
 
-      const response = await fetch("/api/youtube/upload", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          videoUrl: video.videoUrl,
-          title: video.title,
-          description: video.description || "",
-          tags: video.tags || [],
-          categoryId: "22",
-          privacyStatus: "public",
-          language: "hi",
-        }),
-      })
+      const endpoint = platform === "youtube" ? "/api/youtube/upload" : "/api/instagram/upload"
+      const payload: Record<string, unknown> = platform === "youtube"
+        ? {
+            videoUrl: video.videoUrl,
+            title: video.title,
+            description: video.description || "",
+            tags: video.tags || [],
+            categoryId: "22",
+            privacyStatus: "public",
+            language: "hi",
+            adminApprovalConfirmed: true,
+          }
+        : {
+            videoUrl: instagramSourceUrl,
+            title: video.title,
+            caption: video.description || video.title,
+            hashtags: video.hashtags || [],
+            category: video.subCategory || "general",
+            videoId: video.id,
+            adminApprovalConfirmed: true,
+          }
 
-      const result = (await response.json().catch(() => ({}))) as UploadResult
-
-      if (!response.ok || !result.success) {
-        if (result.queued) {
-          setMessage(
-            result.message ||
-              "Video upload queue mein add hua hai; abhi Live nahi hai.",
-          )
-          refreshVideos()
-          return
+      if (platform === "instagram") {
+        const prepareResponse = await fetch("/api/instagram/prepare", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            videoUrl: instagramSourceUrl, title: video.title, videoId: video.id,
+            category: video.subCategory || "general", subcategory: video.subCategory || "",
+          }),
+        })
+        const prepared = await prepareResponse.json().catch(() => ({}))
+        if (!prepareResponse.ok || !prepared.publishRecordId) {
+          throw new Error(prepared.error || `Could not prepare approved Instagram draft (${prepareResponse.status})`)
         }
+        payload.publishRecordId = prepared.publishRecordId
+      }
 
+      const response = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      })
+      const result = (await response.json().catch(() => ({}))) as UploadResult
+      if (!response.ok || !result.success) {
         throw new Error(result.error || result.message || `Upload failed (${response.status})`)
       }
 
-      if (!result.videoId || !result.youtubeUrl) {
-        throw new Error(
-          "Upload API ne success response diya, lekin YouTube video ID/link nahi mila. YouTube par status verify karo.",
-        )
-      }
-
-      // Mark Live only when the API confirms public status.
-      if (result.status?.toLowerCase() === "public") {
+      if (platform === "youtube") {
+        if (!result.videoId || !result.youtubeUrl) {
+          throw new Error("YouTube ne video ID/link return nahi kiya. Publishing status verify karo.")
+        }
+        const isPublic = result.status?.toLowerCase() === "public"
         store.updateVideo(video.id, {
-          status: "live",
+          status: isPublic ? "live" : "approved",
           youtubeUrl: result.youtubeUrl,
+          youtubeVideoId: result.videoId,
+          youtubeStatus: result.status || "unknown",
           adminApproved: true,
+          uploadError: undefined,
         })
-
-        setMessage(
-          `Video YouTube par publish ho gaya: ${result.youtubeUrl}`,
-        )
+        setMessage(isPublic
+          ? `YouTube par public publish ho gaya: ${result.youtubeUrl}`
+          : `YouTube upload complete, lekin visibility "${result.status || "unknown"}" hai. Live mark nahi kiya.`)
       } else {
+        if (!result.postId || !result.url) {
+          throw new Error("Instagram ne media ID/link return nahi kiya. Publishing status verify karo.")
+        }
         store.updateVideo(video.id, {
-          youtubeUrl: result.youtubeUrl,
-          adminApproved: true,
           status: "approved",
+          instagramUrl: result.url,
+          instagramMediaId: result.postId,
+          instagramStatus: "published",
+          adminApproved: true,
+          uploadError: undefined,
         })
-
-        setMessage(
-          `YouTube upload complete hai, lekin visibility "${result.status || "unknown"}" hai. Video ko Live mark nahi kiya gaya.`,
-        )
+        setMessage(`Instagram Reel publish ho gayi: ${result.url}`)
       }
-
       refreshVideos()
     } catch (e) {
-      console.error("Approval/upload failed:", e)
-      const details =
-        e instanceof Error ? e.message : "Unknown error"
-
-      setError(
-        `Approval save ho sakta hai, lekin YouTube upload/publish confirm nahi hua: ${details}`,
-      )
+      console.error(`${platform} approval/upload failed:`, e)
+      const details = e instanceof Error ? e.message : "Unknown error"
+      store.updateVideo(video.id, { adminApproved: true, uploadError: `${platform}: ${details}` })
+      setError(`Admin approval save ho gaya, lekin ${platform} publishing confirm nahi hui: ${details}`)
       refreshVideos()
     } finally {
       setBusyId(null)
@@ -290,12 +364,14 @@ export function VideoApprovalList({ filter }: VideoApprovalListProps) {
 
             const status =
               video.status === "live"
-                ? "Live"
+                ? "YouTube Live"
                 : video.status === "rejected"
                   ? "Rejected"
-                  : video.adminApproved
-                    ? "Approved"
-                    : "Pending approval"
+                  : video.instagramStatus === "published" && !video.youtubeUrl
+                    ? "Instagram Published"
+                    : video.adminApproved
+                      ? "Approved"
+                      : "Pending approval"
 
             return (
               <article
@@ -373,7 +449,7 @@ export function VideoApprovalList({ filter }: VideoApprovalListProps) {
                                 : "border-amber-500/40 text-amber-600"
                         }
                       >
-                        {status === "Live" ? (
+                        {status === "YouTube Live" ? (
                           <CheckCircle2 className="mr-1 h-3 w-3" />
                         ) : status === "Rejected" ? (
                           <XCircle className="mr-1 h-3 w-3" />
@@ -383,6 +459,12 @@ export function VideoApprovalList({ filter }: VideoApprovalListProps) {
                         {status}
                       </Badge>
                     </div>
+                    {(video.youtubeStatus || video.instagramStatus) && (
+                      <div className="flex flex-wrap gap-3 text-xs text-muted-foreground">
+                        {video.youtubeStatus ? <span>YouTube: {video.youtubeStatus}</span> : null}
+                        {video.instagramStatus ? <span>Instagram: {video.instagramStatus}</span> : null}
+                      </div>
+                    )}
 
                     <div>
                       <h3 className="mb-1 text-sm font-semibold">
@@ -412,6 +494,19 @@ export function VideoApprovalList({ filter }: VideoApprovalListProps) {
                         )}
                       </div>
                     </div>
+
+                    {video.hashtags?.length ? (
+                      <div>
+                        <h3 className="mb-1 text-sm font-semibold">Hashtags</h3>
+                        <p className="text-sm text-muted-foreground">{video.hashtags.join(" ")}</p>
+                      </div>
+                    ) : null}
+
+                    {video.instagramUrl && (
+                      <a href={video.instagramUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 break-all text-sm text-pink-600 underline">
+                        View on Instagram <ExternalLink className="h-3 w-3 shrink-0" />
+                      </a>
+                    )}
 
                     {video.script && (
                       <details className="rounded-lg border p-3">
@@ -446,18 +541,20 @@ export function VideoApprovalList({ filter }: VideoApprovalListProps) {
                     {filter === "pending" && (
                       <div className="flex flex-wrap gap-3 border-t pt-4">
                         <Button
-                          onClick={() => handleApprove(video)}
-                          disabled={busyId === video.id}
-                          className="bg-emerald-600 text-white hover:bg-emerald-700"
+                          onClick={() => handleApprove(video, "youtube")}
+                          disabled={busyId === video.id || Boolean(video.youtubeUrl)}
+                          className="bg-red-600 text-white hover:bg-red-700"
                         >
-                          {busyId === video.id ? (
-                            <RefreshCw className="mr-2 h-4 w-4 animate-spin" />
-                          ) : (
-                            <CheckCircle2 className="mr-2 h-4 w-4" />
-                          )}
-                          {busyId === video.id
-                            ? "Uploading..."
-                            : "Approve & Publish"}
+                          {busyId === video.id ? <RefreshCw className="mr-2 h-4 w-4 animate-spin" /> : <CheckCircle2 className="mr-2 h-4 w-4" />}
+                          {video.youtubeUrl ? "YouTube Published" : "Approve & Publish YouTube"}
+                        </Button>
+                        <Button
+                          onClick={() => handleApprove(video, "instagram")}
+                          disabled={busyId === video.id || Boolean(video.instagramUrl)}
+                          className="bg-pink-600 text-white hover:bg-pink-700"
+                        >
+                          {busyId === video.id ? <RefreshCw className="mr-2 h-4 w-4 animate-spin" /> : <CheckCircle2 className="mr-2 h-4 w-4" />}
+                          {video.instagramUrl ? "Instagram Published" : "Approve & Publish Instagram"}
                         </Button>
 
                         <Button

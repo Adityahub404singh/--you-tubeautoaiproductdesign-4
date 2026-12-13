@@ -1,6 +1,6 @@
 ﻿"use client"
 import type React from "react"
-import { createContext, useContext, useState, useEffect } from "react"
+import { createContext, useContext } from "react"
 import { signIn, signOut, useSession } from "next-auth/react"
 
 interface User {
@@ -21,18 +21,16 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined)
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const { data: session, status } = useSession()
-  const [extraData, setExtraData] = useState<Partial<User>>({})
-
   const user: User | null = session?.user ? {
-    id: (session.user as any).id || "",
+    id: session.user.id || "",
     email: session.user.email || "",
     name: session.user.name || "",
-    phone: extraData.phone || "",
-    role: (session.user as any).role || "user",
-    plan: (session.user as any).plan || "free",
-    hasCompletedSetup: extraData.hasCompletedSetup ?? true,
-    freeVideosUsed: extraData.freeVideosUsed || 0,
-    paidVideoCredits: extraData.paidVideoCredits || 0,
+    phone: "",
+    role: session.user.role || "user",
+    plan: session.user.plan || "free",
+    hasCompletedSetup: true,
+    freeVideosUsed: 0,
+    paidVideoCredits: 0,
   } : null
 
   const login = async (email: string, password: string): Promise<boolean> => {

@@ -1,161 +1,521 @@
-import { NextResponse } from "next/server";
-import { createReadStream, existsSync, statSync } from "node:fs";
-import path from "node:path";
+import { NextRequest, NextResponse } from "next/server";
+import { getServerSession } from "next-auth";
+import { randomUUID } from "crypto";
+import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { decryptSocialToken, encryptSocialToken } from "@/lib/social-account-crypto";
-import { refreshAccessToken } from "@/lib/youtube-token";
+import { executeAutopilotRun, AutopilotPipelineError } from "@/lib/autopilot/pipeline-runner";
+import { computeRenderSlaAndCost } from "@/lib/autopilot/run-telemetry-engine";
+import {
+  ALLOWED_LANGUAGES,
+  DEFAULT_DURATION_SEC,
+  MAX_BATCH_COUNT,
+  MAX_DURATION_SEC,
+  MIN_DURATION_SEC,
+  TRIGGER_COOLDOWN_MS,
+  buildFullReadinessSnapshot,
+  recoverStaleAutopilotJobs,
+  validateRunPayload,
+} from "@/lib/autopilot/run-orchestrator-helpers";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+// Script writing + queuing can take a while on hosts that enforce a function time limit.
 export const maxDuration = 300;
 
-type CronParts = { minute: number; hour: number; day: number; month: number; weekday: number };
+// Kept on globalThis so Next.js hot reload in dev does not wipe the cooldown.
+// Note: this is per server process. On multiple instances the DB active-job check in the
+// readiness snapshot is what protects against duplicates.
+const globalStore = globalThis as unknown as { __autopilotLastTrigger?: Map<string, number> };
+if (!globalStore.__autopilotLastTrigger) {
+  globalStore.__autopilotLastTrigger = new Map<string, number>();
+}
+const lastTriggerByUser: Map<string, number> = globalStore.__autopilotLastTrigger;
 
-function getTimeParts(date: Date, timeZone: string): CronParts {
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone, minute: "2-digit", hour: "2-digit", day: "2-digit", month: "2-digit", weekday: "short", hourCycle: "h23",
-  }).formatToParts(date);
-  const v = Object.fromEntries(parts.map((p) => [p.type, p.value]));
-  const days: Record<string, number> = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
-  return { minute: Number(v.minute), hour: Number(v.hour), day: Number(v.day), month: Number(v.month), weekday: days[v.weekday] ?? date.getDay() };
+function cooldownRemainingSec(userId: string): number {
+  const last = lastTriggerByUser.get(userId);
+  if (!last) return 0;
+  const left = TRIGGER_COOLDOWN_MS - (Date.now() - last);
+  return left > 0 ? Math.ceil(left / 1000) : 0;
 }
 
-function fieldMatches(field: string, value: number, min: number, max: number): boolean {
-  if (field === "*") return true;
-  return field.split(",").some((part) => {
-    const [base, stepText] = part.split("/");
-    const step = stepText ? Number(stepText) : 1;
-    if (!Number.isInteger(step) || step < 1) return false;
-    let low = min, high = max;
-    if (base && base !== "*") {
-      if (base.includes("-")) {
-        const pair = base.split("-").map(Number);
-        if (pair.length !== 2) return false;
-        [low, high] = pair;
-      } else {
-        low = Number(base); high = low;
-      }
-    }
-    return Number.isInteger(low) && Number.isInteger(high) && low >= min && high <= max && value >= low && value <= high && (value - low) % step === 0;
-  });
+function classifyPipelineError(err: AutopilotPipelineError): string {
+  const msg = err.message.toLowerCase();
+  if (err.status === 402 || msg.includes("credit")) return "INSUFFICIENT_CREDITS";
+  if (err.status === 403 || msg.includes("incident")) return "INCIDENT_BLOCKED";
+  if (err.status === 400 && msg.includes("connect")) return "NO_CONNECTED_PLATFORM";
+  if (err.status === 409 && msg.includes("progress")) return "JOB_IN_PROGRESS";
+  if (err.status === 409 && msg.includes("paused")) return "AUTOPILOT_PAUSED";
+  return "AUTOPILOT_PIPELINE_ERROR";
 }
 
-function matchesSchedule(expression: string, date: Date, timeZone: string): boolean {
-  const fields = expression.trim().split(/\s+/);
-  if (fields.length !== 5) return false;
-  const t = getTimeParts(date, timeZone);
-  return fieldMatches(fields[0], t.minute, 0, 59) && fieldMatches(fields[1], t.hour, 0, 23) &&
-    fieldMatches(fields[2], t.day, 1, 31) && fieldMatches(fields[3], t.month, 1, 12) && fieldMatches(fields[4], t.weekday, 0, 6);
+async function getUserId(): Promise<string | null> {
+  const session = await getServerSession(authOptions);
+  const userId = (session?.user as { id?: string } | undefined)?.id;
+  return typeof userId === "string" && userId.length > 0 ? userId : null;
 }
 
-async function callJson(baseUrl: string, route: string, body: Record<string, unknown>) {
-  const response = await fetch(`${baseUrl}${route}`, {
-    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), cache: "no-store",
-  });
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok || data.success === false || data.error) throw new Error(data.error || `${route} failed (${response.status})`);
-  return data;
+function unauthorized(idKey: "requestId" | "runId", id: string) {
+  return NextResponse.json(
+    { ok: false, [idKey]: id, code: "UNAUTHORIZED", error: "Authentication required." },
+    { status: 401 }
+  );
 }
 
-async function uploadToYouTube(filePath: string, token: string, metadata: { title: string; description: string; tags: string[] }) {
-  const size = statSync(filePath).size;
-  const init = await fetch("https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status", {
-    method: "POST",
-    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json", "X-Upload-Content-Type": "video/mp4", "X-Upload-Content-Length": String(size) },
-    body: JSON.stringify({ snippet: { title: metadata.title.slice(0, 100), description: metadata.description.slice(0, 4900), tags: metadata.tags.slice(0, 20), categoryId: "22" }, status: { privacyStatus: "public", selfDeclaredMadeForKids: false } }),
-  });
-  const initData = await init.json().catch(() => ({}));
-  if (!init.ok) throw new Error(initData?.error?.message || `YouTube upload initialization failed (${init.status})`);
-  const uploadUrl = init.headers.get("location");
-  if (!uploadUrl) throw new Error("YouTube did not return a resumable upload URL.");
-
-  const source = createReadStream(filePath, { highWaterMark: 1024 * 1024 });
-  const iterator = source[Symbol.asyncIterator]();
-  const stream = new ReadableStream<Uint8Array>({
-    async pull(controller) {
-      try { const next = await iterator.next(); if (next.done) controller.close(); else controller.enqueue(next.value as Uint8Array); }
-      catch (error) { controller.error(error); }
-    },
-    async cancel() { source.destroy(); },
-  });
-  const result = await fetch(uploadUrl, { method: "PUT", headers: { "Content-Type": "video/mp4", "Content-Length": String(size) }, body: stream, duplex: "half" } as RequestInit & { duplex: "half" });
-  if (!result.ok) throw new Error(`YouTube upload failed (${result.status}): ${(await result.text()).slice(0, 500)}`);
-  const uploaded = await result.json();
-  if (!uploaded.id) throw new Error("YouTube did not confirm a video ID.");
-  return String(uploaded.id);
+// Missing or empty body is fine ({}), but a body that is present and not valid JSON is a 400.
+async function readJsonBody(request: NextRequest): Promise<{ ok: true; body: unknown } | { ok: false }> {
+  let raw = "";
+  try {
+    raw = await request.text();
+  } catch {
+    return { ok: false };
+  }
+  if (!raw.trim()) return { ok: true, body: {} };
+  try {
+    return { ok: true, body: JSON.parse(raw) };
+  } catch {
+    return { ok: false };
+  }
 }
 
-export async function POST(request: Request) {
-  const secret = process.env.CRON_SECRET;
-  if (!secret) return NextResponse.json({ error: "CRON_SECRET is not configured." }, { status: 503 });
-  if (request.headers.get("authorization") !== `Bearer ${secret}`) return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
+function clampInt(raw: string | null, fallback: number, min: number, max: number): number {
+  if (raw === null || raw.trim() === "") return fallback;
+  const n = Number(raw);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(max, Math.max(min, Math.floor(n)));
+}
 
-  const now = new Date();
-  const timeZone = process.env.AUTOPILOT_TIMEZONE || "Asia/Kolkata";
-  const baseUrl = new URL(request.url).origin;
-  const settingsList = await prisma.autopilotSettings.findMany({ where: { isActive: true } });
-  const results: Array<Record<string, unknown>> = [];
+export async function GET(request: NextRequest) {
+  const requestId = randomUUID();
+  const startedAt = Date.now();
 
-  for (const settings of settingsList) {
-    if (!matchesSchedule(settings.cronSchedule, now, timeZone)) continue;
-    let videoRecord: { id: string } | null = null;
-    try {
-      const minuteStart = new Date(now); minuteStart.setSeconds(0, 0);
-      const duplicate = await prisma.video.findFirst({ where: { userId: settings.userId, createdAt: { gte: minuteStart } }, select: { id: true } });
-      if (duplicate) { results.push({ userId: settings.userId, status: "skipped_duplicate_minute" }); continue; }
+  try {
+    const userId = await getUserId();
+    if (!userId) return unauthorized("requestId", requestId);
 
-      const channel = await prisma.channel.findFirst({ where: { userId: settings.userId, isActive: true }, orderBy: { createdAt: "asc" } });
-      if (!channel) { results.push({ userId: settings.userId, status: "skipped_no_channel" }); continue; }
-      const account = await prisma.socialAccount.findFirst({ where: { userId: settings.userId, provider: "youtube", isConnected: true }, orderBy: { updatedAt: "desc" } });
-      if (!account) { results.push({ userId: settings.userId, status: "skipped_youtube_not_connected" }); continue; }
+    const { searchParams } = new URL(request.url);
+    const allowConcurrent = searchParams.get("allowConcurrent") === "true";
+    const previewDuration = clampInt(
+      searchParams.get("durationSec"),
+      DEFAULT_DURATION_SEC,
+      MIN_DURATION_SEC,
+      MAX_DURATION_SEC
+    );
+    const previewBatch = clampInt(searchParams.get("batchCount"), 1, 1, MAX_BATCH_COUNT);
 
-      const topic = `${settings.subCategory} — ${new Intl.DateTimeFormat("en-CA", { timeZone }).format(now)} episode`;
-      videoRecord = await prisma.video.create({ data: { userId: settings.userId, channelId: channel.id, title: `Generating: ${topic}`.slice(0, 100), topic, status: "autopilot-processing", scheduledDate: now } });
+    const [readiness, pendingApprovalCount, completedVideosCount, approvedVideosCount] =
+      await Promise.all([
+        buildFullReadinessSnapshot(userId, {
+          allowConcurrent,
+          requestedDurationSec: previewDuration,
+          requestedBatchCount: previewBatch,
+        }),
+        prisma.video.count({
+          where: { userId, adminApproved: false, status: { not: "rejected" } },
+        }),
+        prisma.video.count({
+          where: { userId, videoFileUrl: { not: null } },
+        }),
+        prisma.video.count({
+          where: { userId, adminApproved: true },
+        }),
+      ]);
 
-      const scriptData = await callJson(baseUrl, "/api/videos/generate", {
-        topic, language: settings.language === "hi" ? "Hindi" : settings.language === "hinglish" ? "Hinglish" : "English",
-        channelName: channel.name, category: settings.category || channel.category || "general", mode: "shorts",
-      });
-      const voice = await callJson(baseUrl, "/api/voiceover", { text: scriptData.script, category: settings.category || "general", isShorts: true, translateHindi: settings.language === "hi" });
-      const rendered = await callJson(baseUrl, "/api/video/generate", {
-        audioUrl: voice.audioUrl, title: scriptData.title, script: scriptData.script, hook: scriptData.hook,
-        videoType: "shorts", category: settings.category || "general", language: settings.language,
-      });
-      const thumb = await callJson(baseUrl, "/api/thumbnail", { title: scriptData.title, boldText: scriptData.thumbnail?.boldText || scriptData.title, category: settings.category || "general", videoType: "shorts" });
+    const slaAndCost = computeRenderSlaAndCost(
+      previewDuration,
+      readiness.configuredLanguage,
+      previewBatch,
+      readiness.velocity.activeNowCount
+    );
 
-      const commonVideoData = {
-        title: String(scriptData.title || topic).slice(0, 100), script: String(scriptData.script || ""), hook: String(scriptData.hook || ""),
-        description: String(scriptData.description || ""), tags: JSON.stringify(Array.isArray(scriptData.tags) ? scriptData.tags : []),
-        videoType: "shorts", audioUrl: String(voice.audioUrl || ""), videoFileUrl: String(rendered.videoUrl || ""),
-        thumbnailUrl: String(thumb.thumbnailUrl || ""), subCategory: settings.subCategory,
-      };
+    const retryAfterSec = cooldownRemainingSec(userId);
 
-      if (!settings.isAutoApprove) {
-        await prisma.video.update({ where: { id: videoRecord.id }, data: { ...commonVideoData, status: "pending-approval" } });
-        results.push({ userId: settings.userId, videoId: videoRecord.id, status: "pending-approval" });
-        continue;
-      }
+    return NextResponse.json({
+      ok: true,
+      requestId,
+      durationMs: Date.now() - startedAt,
+      readiness,
+      vaultStats: {
+        pendingApprovalCount,
+        completedVideosCount,
+        approvedVideosCount,
+      },
+      pendingApprovalCount,
+      completedVideosCount,
+      slaAndCost,
+      recentJobs: readiness.recentJobs,
+      cooldown: { active: retryAfterSec > 0, retryAfterSec },
+      defaults: {
+        durationSec: DEFAULT_DURATION_SEC,
+        minDurationSec: MIN_DURATION_SEC,
+        maxDurationSec: MAX_DURATION_SEC,
+        maxBatchCount: MAX_BATCH_COUNT,
+        allowedLanguages: ALLOWED_LANGUAGES,
+      },
+    });
+  } catch (err: unknown) {
+    console.error(`[AUTOPILOT RUN GET FAILED] requestId=${requestId}`, err);
+    return NextResponse.json(
+      {
+        ok: false,
+        requestId,
+        code: "READINESS_CHECK_FAILED",
+        error: "Unable to inspect Autopilot run readiness.",
+        durationMs: Date.now() - startedAt,
+      },
+      { status: 500 }
+    );
+  }
+}
 
-      let accessToken: string;
-      if (!account.accessTokenExpiry || account.accessTokenExpiry.getTime() < Date.now() + 120000) {
-        if (!account.refreshToken) throw new Error("YouTube token expired and no refresh token is stored. Reconnect YouTube.");
-        const refreshed = await refreshAccessToken(decryptSocialToken(account.refreshToken));
-        accessToken = refreshed.access_token;
-        await prisma.socialAccount.update({ where: { id: account.id }, data: { accessToken: encryptSocialToken(accessToken), accessTokenExpiry: new Date(Date.now() + Number(refreshed.expires_in || 3600) * 1000) } });
-      } else accessToken = decryptSocialToken(account.accessToken);
+export async function POST(request: NextRequest) {
+  const runId = randomUUID();
+  const startedAt = Date.now();
 
-      const fileName = path.basename(String(rendered.videoUrl || ""));
-      const videoPath = path.resolve(process.cwd(), "storage", "videos", fileName);
-      if (!fileName || !videoPath.startsWith(path.resolve(process.cwd(), "storage", "videos") + path.sep) || !existsSync(videoPath)) throw new Error("Rendered video file is missing from local storage.");
-      const youtubeVideoId = await uploadToYouTube(videoPath, accessToken, { title: commonVideoData.title, description: commonVideoData.description, tags: JSON.parse(commonVideoData.tags) });
-      await prisma.video.update({ where: { id: videoRecord.id }, data: { ...commonVideoData, status: "published", userApproved: true, userApprovedAt: now, youtubeVideoId, youtubeUrl: `https://www.youtube.com/watch?v=${youtubeVideoId}`, uploadedAt: new Date() } });
-      results.push({ userId: settings.userId, videoId: videoRecord.id, status: "published", youtubeUrl: `https://www.youtube.com/watch?v=${youtubeVideoId}` });
-    } catch (error) {
-      const message = error instanceof Error ? error.message : "Unknown autopilot failure";
-      if (videoRecord) await prisma.video.update({ where: { id: videoRecord.id }, data: { status: "failed", uploadError: message.slice(0, 1000) } }).catch(() => undefined);
-      results.push({ userId: settings.userId, status: "failed", error: message });
+  const userId = await getUserId();
+  if (!userId) return unauthorized("runId", runId);
+
+  const parsed = await readJsonBody(request);
+  if (!parsed.ok) {
+    return NextResponse.json(
+      { ok: false, runId, code: "INVALID_JSON", error: "Malformed JSON request body." },
+      { status: 400 }
+    );
+  }
+
+  const validation = validateRunPayload(parsed.body);
+  if (!validation.ok) {
+    return NextResponse.json(
+      {
+        ok: false,
+        runId,
+        code: "INVALID_PARAMETERS",
+        error: validation.error,
+        durationMs: Date.now() - startedAt,
+      },
+      { status: 400 }
+    );
+  }
+
+  const payload = validation.data;
+
+  // Step 1: Optional stale render job recovery before pre-flight evaluation
+  let recoveryReport = { recoveredCount: 0, recoveredIds: [] as string[] };
+  if (payload.autoRecoverStale) {
+    recoveryReport = await recoverStaleAutopilotJobs(userId);
+    if (recoveryReport.recoveredCount > 0) {
+      lastTriggerByUser.delete(userId);
     }
   }
 
-  return NextResponse.json({ success: true, checkedAt: now.toISOString(), timeZone, matchedUsers: results.length, results });
+  // Step 2: Dry-run simulation & SLA estimate without locking credits
+  if (payload.dryRunCheckOnly) {
+    const readiness = await buildFullReadinessSnapshot(userId, {
+      allowConcurrent: payload.allowConcurrent,
+      forceBypassCircuit: payload.forceBypassCircuit,
+      requestedBatchCount: payload.batchCount,
+      requestedDurationSec: payload.durationSec,
+    });
+    const effectiveLang = payload.overrideLanguage || readiness.configuredLanguage;
+    const slaAndCost = computeRenderSlaAndCost(
+      payload.durationSec,
+      effectiveLang,
+      payload.batchCount,
+      readiness.velocity.activeNowCount
+    );
+
+    return NextResponse.json({
+      ok: true,
+      runId,
+      dryRunCheckOnly: true,
+      recoveryReport,
+      readiness,
+      effectiveParameters: {
+        category: payload.overrideCategory || readiness.configuredCategory,
+        subCategory: payload.overrideSubCategory || readiness.configuredSubCategory,
+        language: effectiveLang,
+        durationSec: payload.durationSec,
+        batchCount: payload.batchCount,
+        customTopicHint: payload.customTopicHint || null,
+      },
+      slaAndCost,
+      durationMs: Date.now() - startedAt,
+    });
+  }
+
+  // Step 3: Anti-double-click cooldown.
+  // The slot is reserved HERE, before any await. Reserving it after the readiness check (as the
+  // old code did) let two quick clicks both pass the check and start two renders.
+  let slotReserved = false;
+  const releaseSlot = () => {
+    if (slotReserved) {
+      lastTriggerByUser.delete(userId);
+      slotReserved = false;
+    }
+  };
+
+  if (!payload.allowConcurrent) {
+    const retryAfterSec = cooldownRemainingSec(userId);
+    if (retryAfterSec > 0) {
+      return NextResponse.json(
+        {
+          ok: false,
+          runId,
+          code: "RATE_LIMITED",
+          retryAfterSec,
+          error: `Autopilot was just triggered. Please wait ${retryAfterSec}s before starting another run.`,
+          durationMs: Date.now() - startedAt,
+        },
+        {
+          status: 429,
+          headers: { "Retry-After": String(retryAfterSec) },
+        }
+      );
+    }
+    lastTriggerByUser.set(userId, Date.now());
+    slotReserved = true;
+  }
+
+  // Step 4: Full Pre-Flight Readiness & Circuit Breaker Gate
+  let readiness: Awaited<ReturnType<typeof buildFullReadinessSnapshot>>;
+  try {
+    readiness = await buildFullReadinessSnapshot(userId, {
+      allowConcurrent: payload.allowConcurrent,
+      forceBypassCircuit: payload.forceBypassCircuit,
+      requestedBatchCount: payload.batchCount,
+      requestedDurationSec: payload.durationSec,
+    });
+  } catch (err: unknown) {
+    releaseSlot();
+    console.error(`[AUTOPILOT PREFLIGHT FAILED] runId=${runId}`, err);
+    return NextResponse.json(
+      {
+        ok: false,
+        runId,
+        code: "PREFLIGHT_FAILED",
+        error: "Could not complete the Autopilot pre-flight check. Please try again.",
+        durationMs: Date.now() - startedAt,
+      },
+      { status: 500 }
+    );
+  }
+
+  if (!readiness.canRunNow) {
+    releaseSlot();
+    const primaryReason = readiness.blockingReasons[0] || "Autopilot pre-flight check failed.";
+    const statusCode = readiness.hasCriticalIncident
+      ? 403
+      : !readiness.hasConnectedPlatform
+      ? 400
+      : readiness.circuitBreaker.state === "OPEN"
+      ? 503
+      : 409;
+
+    return NextResponse.json(
+      {
+        ok: false,
+        runId,
+        code: "PREFLIGHT_BLOCKED",
+        error: primaryReason,
+        blockingReasons: readiness.blockingReasons,
+        warnings: readiness.warnings,
+        activeJob: readiness.activeJob,
+        circuitBreaker: readiness.circuitBreaker,
+        recoveryReport,
+        durationMs: Date.now() - startedAt,
+      },
+      { status: statusCode }
+    );
+  }
+
+  try {
+    const firstResult = await executeAutopilotRun({
+      userId,
+      source: "autopilot",
+      forceManualTest: payload.manualRun,
+      allowConcurrent: payload.allowConcurrent,
+      overrideCategory: payload.overrideCategory,
+      overrideSubCategory: payload.overrideSubCategory,
+      overrideLanguage: payload.overrideLanguage,
+      durationSec: payload.durationSec,
+    });
+
+    const batchRuns: Array<Record<string, unknown>> = [
+      firstResult as unknown as Record<string, unknown>,
+    ];
+    const batchErrors: Array<{ index: number; error: string }> = [];
+
+    if (payload.batchCount > 1) {
+      for (let i = 1; i < payload.batchCount; i++) {
+        try {
+          const nextRun = await executeAutopilotRun({
+            userId,
+            source: "autopilot",
+            forceManualTest: payload.manualRun,
+            allowConcurrent: true,
+            overrideCategory: payload.overrideCategory,
+            overrideSubCategory: payload.overrideSubCategory,
+            overrideLanguage: payload.overrideLanguage,
+            durationSec: payload.durationSec,
+          });
+          batchRuns.push(nextRun as unknown as Record<string, unknown>);
+        } catch (batchErr: unknown) {
+          const msg = batchErr instanceof Error ? batchErr.message : "Batch item failed";
+          batchErrors.push({ index: i + 1, error: msg });
+          break;
+        }
+      }
+    }
+
+    const effectiveLang = payload.overrideLanguage || readiness.configuredLanguage;
+    const slaAndCost = computeRenderSlaAndCost(
+      payload.durationSec,
+      effectiveLang,
+      batchRuns.length,
+      readiness.velocity.activeNowCount
+    );
+
+    await prisma.notification
+      .create({
+        data: {
+          userId,
+          type: "autopilot_run_started",
+          title:
+            batchRuns.length > 1
+              ? `Autopilot Batch Queued (${batchRuns.length} Shorts)`
+              : `Autopilot Render Started (${payload.durationSec}s)`,
+          message: `Topic: "${firstResult.topic}" | Engine: 1080x1920 9:16 | Est. Ready in ~${slaAndCost.estimatedTotalQueueSeconds}s.`,
+          link: "/dashboard/autopilot",
+        },
+      })
+      .catch(() => undefined);
+
+    console.info(
+      `[AUTOPILOT RUN QUEUED] runId=${runId} queued=${batchRuns.length}/${payload.batchCount} durationMs=${Date.now() - startedAt}`
+    );
+
+    return NextResponse.json(
+      {
+        ...firstResult,
+        ok: true,
+        runId,
+        recoveryReport,
+        queuedCount: batchRuns.length,
+        batchRuns,
+        batchErrors,
+        slaAndCost,
+        durationMs: Date.now() - startedAt,
+        executionMeta: {
+          manualRun: payload.manualRun,
+          allowConcurrent: payload.allowConcurrent,
+          durationSec: payload.durationSec,
+          batchCountRequested: payload.batchCount,
+          batchCountQueued: batchRuns.length,
+          connectedPlatforms: readiness.connectedPlatforms.map((p) => p.provider),
+        },
+      },
+      { status: 200 }
+    );
+  } catch (err: unknown) {
+    // The run did not start, so the user may try again right away.
+    releaseSlot();
+
+    if (err instanceof AutopilotPipelineError) {
+      const errorCode = classifyPipelineError(err);
+      return NextResponse.json(
+        {
+          ok: false,
+          runId,
+          code: errorCode,
+          error: err.message,
+          durationMs: Date.now() - startedAt,
+          ...(err.extra || {}),
+        },
+        { status: err.status }
+      );
+    }
+
+    console.error(`[AUTOPILOT RUN FAILED] runId=${runId}`, err);
+    const message = err instanceof Error ? err.message : "AUTOPILOT_RUN_FAILED";
+    return NextResponse.json(
+      {
+        ok: false,
+        runId,
+        code: "AUTOPILOT_RUN_FAILED",
+        error: message,
+        durationMs: Date.now() - startedAt,
+      },
+      { status: 500 }
+    );
+  }
+}
+
+export async function PATCH(request: NextRequest) {
+  const requestId = randomUUID();
+  try {
+    const userId = await getUserId();
+    if (!userId) return unauthorized("requestId", requestId);
+
+    const body = (await request.json().catch(() => ({}))) as { jobId?: string };
+    const specificJobId = typeof body.jobId === "string" && body.jobId.trim() ? body.jobId.trim() : undefined;
+
+    const recovery = await recoverStaleAutopilotJobs(userId, specificJobId);
+    lastTriggerByUser.delete(userId);
+
+    return NextResponse.json({
+      ok: true,
+      requestId,
+      recoveredStaleJobs: recovery.recoveredCount,
+      recoveredIds: recovery.recoveredIds,
+      cooldownCleared: true,
+    });
+  } catch (err: unknown) {
+    console.error(`[AUTOPILOT RUN PATCH FAILED] requestId=${requestId}`, err);
+    return NextResponse.json(
+      {
+        ok: false,
+        requestId,
+        code: "STALE_RECOVERY_FAILED",
+        error: "Failed to recover stale render jobs.",
+      },
+      { status: 500 }
+    );
+  }
+}
+
+export async function DELETE(request: NextRequest) {
+  const requestId = randomUUID();
+  try {
+    const userId = await getUserId();
+    if (!userId) return unauthorized("requestId", requestId);
+
+    const { searchParams } = new URL(request.url);
+    const jobId = searchParams.get("jobId")?.trim();
+    if (!jobId) {
+      return NextResponse.json(
+        { ok: false, requestId, code: "MISSING_JOB_ID", error: "Provide ?jobId=<id> to abort a job." },
+        { status: 400 }
+      );
+    }
+
+    const aborted = await recoverStaleAutopilotJobs(userId, jobId);
+    lastTriggerByUser.delete(userId);
+
+    return NextResponse.json({
+      ok: true,
+      requestId,
+      abortedCount: aborted.recoveredCount,
+      abortedJobIds: aborted.recoveredIds,
+    });
+  } catch (err: unknown) {
+    console.error(`[AUTOPILOT RUN DELETE FAILED] requestId=${requestId}`, err);
+    return NextResponse.json(
+      {
+        ok: false,
+        requestId,
+        code: "JOB_ABORT_FAILED",
+        error: "Failed to abort render job.",
+      },
+      { status: 500 }
+    );
+  }
 }

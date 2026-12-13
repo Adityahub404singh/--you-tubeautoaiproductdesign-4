@@ -1,6 +1,10 @@
-﻿
+
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
+import { createHmac, timingSafeEqual } from "crypto";
+import { prisma } from "@/lib/prisma";
+import { encryptSocialToken } from "@/lib/social-account-crypto";
+import { analyzeAndConfigureAutopilot } from "@/lib/autopilot/profile-analyzer";
 
 export const runtime = "nodejs";
 
@@ -54,7 +58,11 @@ export async function GET(request) {
     );
   }
 
-  if (!savedState || !returnedState || savedState !== returnedState) {
+  const [nonce, userId, signature] = String(savedState || "").split(".");
+  const secret = process.env.NEXTAUTH_SECRET || "";
+  const expectedSignature = nonce && userId && secret ? createHmac("sha256", secret).update(`${nonce}.${userId}`).digest("hex") : "";
+  const signatureMatches = Boolean(signature && expectedSignature && Buffer.from(signature).length === Buffer.from(expectedSignature).length && timingSafeEqual(Buffer.from(signature), Buffer.from(expectedSignature)));
+  if (!savedState || !returnedState || savedState !== returnedState || !signatureMatches) {
     return clearStateCookie(
       dashboardRedirect(appUrl, "error", "OAuth state validation failed")
     );
@@ -81,6 +89,7 @@ export async function GET(request) {
         code,
       }),
       cache: "no-store",
+      signal: AbortSignal.timeout(15000),
     });
 
     const tokenData = await tokenResponse.json();
@@ -101,7 +110,7 @@ export async function GET(request) {
 
     const longResponse = await fetch(
       `${GRAPH}/oauth/access_token?${longTokenParams}`,
-      { cache: "no-store" }
+      { cache: "no-store", signal: AbortSignal.timeout(15000) }
     );
 
     const longData = await longResponse.json();
@@ -124,7 +133,7 @@ export async function GET(request) {
 
     const pagesResponse = await fetch(
       `${GRAPH}/me/accounts?${pagesParams}`,
-      { cache: "no-store" }
+      { cache: "no-store", signal: AbortSignal.timeout(15000) }
     );
 
     const pagesData = await pagesResponse.json();
@@ -157,7 +166,7 @@ export async function GET(request) {
 
     const profileResponse = await fetch(
       `${GRAPH}/${encodeURIComponent(igUserId)}?${profileParams}`,
-      { cache: "no-store" }
+      { cache: "no-store", signal: AbortSignal.timeout(15000) }
     );
 
     const profileData = await profileResponse.json();
@@ -168,33 +177,17 @@ export async function GET(request) {
       );
     }
 
+    await prisma.socialAccount.upsert({
+      where: { provider_platformUserId: { provider: "instagram", platformUserId: String(igUserId) } },
+      create: { userId, provider: "instagram", platformUserId: String(igUserId), accountName: profileData.username || profileData.name || "Instagram Account", accessToken: encryptSocialToken(pageToken), accessTokenExpiry: expiry, scopes: "instagram_basic,instagram_content_publish,pages_show_list,pages_read_engagement", isConnected: true },
+      update: { userId, accountName: profileData.username || profileData.name || "Instagram Account", accessToken: encryptSocialToken(pageToken), accessTokenExpiry: expiry, isConnected: true },
+    });
+
+    await analyzeAndConfigureAutopilot(userId, false).catch(() => {});
     const response = dashboardRedirect(appUrl, "connected");
-
-    response.cookies.set("ig_access_token", pageToken, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      path: "/",
-      expires: expiry,
-    });
-
-    response.cookies.set("ig_user_id", igUserId, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      path: "/",
-      expires: expiry,
-    });
+    for (const name of ["ig_access_token", "ig_user_id", "ig_expiry"]) response.cookies.set(name, "", { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: 0 });
 
     response.cookies.set("ig_connected", "true", {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      path: "/",
-      expires: expiry,
-    });
-
-    response.cookies.set("ig_expiry", expiry.toISOString(), {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
       sameSite: "lax",
@@ -214,16 +207,13 @@ export async function GET(request) {
 
     return response;
   } catch (error) {
-    console.error(
-      "Instagram callback error:",
-      error instanceof Error ? error.message : "Unknown error"
-    );
+    console.error("Instagram account connection failed.", { name: error instanceof Error ? error.name : "Error" });
 
     return clearStateCookie(
       dashboardRedirect(
         appUrl,
         "error",
-        error instanceof Error ? error.message : "Instagram connection failed"
+        "Instagram connection failed"
       )
     );
   }

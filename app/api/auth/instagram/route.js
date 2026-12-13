@@ -1,10 +1,15 @@
 
 import { NextResponse } from "next/server";
-import { randomBytes } from "crypto";
+import { randomBytes, createHmac } from "crypto";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
 
 export const runtime = "nodejs";
 
 export async function GET(request) {
+  const session = await getServerSession(authOptions);
+  const userId = session?.user?.id;
+  if (!userId) return NextResponse.json({ error: "Authentication required." }, { status: 401 });
   const { searchParams, origin } = new URL(request.url);
   const action = searchParams.get("action");
 
@@ -30,7 +35,11 @@ export async function GET(request) {
     process.env.INSTAGRAM_REDIRECT_URI ||
     `${appUrl}/api/auth/instagram/callback`;
 
-  const state = randomBytes(32).toString("hex");
+  const secret = process.env.NEXTAUTH_SECRET;
+  if (!secret) return NextResponse.json({ error: "Instagram OAuth state cannot be secured." }, { status: 503 });
+  const nonce = randomBytes(32).toString("hex");
+  const signature = createHmac("sha256", secret).update(`${nonce}.${userId}`).digest("hex");
+  const state = `${nonce}.${userId}.${signature}`;
 
   const params = new URLSearchParams({
     client_id: appId,

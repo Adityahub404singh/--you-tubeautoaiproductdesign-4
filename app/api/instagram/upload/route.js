@@ -1,14 +1,18 @@
 import { NextResponse } from "next/server";
-import { cookies } from "next/headers";
 import { existsSync, createReadStream } from "fs";
 import { exec } from "child_process";
 import { promisify } from "util";
 import path from "path";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
+import { prisma } from "@/lib/prisma";
+import { decryptSocialToken } from "@/lib/social-account-crypto";
+import { assertPublishApproval } from "@/lib/publishing-state.mjs";
 
 const execAsync = promisify(exec);
 const GRAPH   = "https://graph.facebook.com/v19.0";
-const FFMPEG = process.platform === "win32" ? "C:\\Users\\alc\\AppData\\Local\\Microsoft\\WinGet\\Packages\\Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe\\ffmpeg-8.1-full_build\\bin\\ffmpeg.exe" : "ffmpeg";
-const FFPROBE = process.platform === "win32" ? "C:\\Users\\alc\\AppData\\Local\\Microsoft\\WinGet\\Packages\\Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe\\ffmpeg-8.1-full_build\\bin\\ffprobe.exe" : "ffprobe";
+const FFMPEG = process.env.FFMPEG_PATH || "ffmpeg";
+const FFPROBE = process.env.FFPROBE_PATH || "ffprobe";
 
 const CAT_TAGS = {
   cinematic:       "#cinematic #stoicism #mindset #motivation #darkpsychology #sigmagrindset #reels #viral #shorts #aesthetic",
@@ -95,16 +99,26 @@ async function uploadToCloudinary(filePath, videoId) {
 }
 
 export async function POST(req) {
+  let publishRecordId = null;
   try {
-    const cookieStore = await cookies();
+    const session = await getServerSession(authOptions);
+    const userId = session?.user?.id;
+    if (!userId) return NextResponse.json({ error: "Please log in first." }, { status: 401 });
     const body        = await req.json();
-    const token       = body.accessToken || cookieStore.get("ig_access_token")?.value;
-    const igUserId    = body.igAccountId || cookieStore.get("ig_user_id")?.value || process.env.INSTAGRAM_USER_ID;
+    publishRecordId = typeof body.publishRecordId === "string" ? body.publishRecordId : null;
+    if (!publishRecordId) return NextResponse.json({ error: "Create and explicitly approve a persisted publish draft before upload." }, { status: 403 });
+    const approvalRecord = await prisma.publishRecord.findFirst({ where: { id: publishRecordId, userId, platform: "instagram" } });
+    const rawUrl = body.cloudUrl || body.videoUrl || "";
+    const approval = assertPublishApproval(approvalRecord, { platform: "instagram", videoUrl: rawUrl });
+    if (!approval.approved) return NextResponse.json({ error: "Stored user approval for this exact Instagram video is required." }, { status: 403 });
+    await prisma.publishRecord.update({ where: { id: publishRecordId }, data: { state: "publishing" } });
+    const account = await prisma.socialAccount.findFirst({ where: { userId, provider: "instagram", isConnected: true, ...(body.igAccountId ? { platformUserId: body.igAccountId } : {}) } });
+    const token = account ? decryptSocialToken(account.accessToken) : null;
+    const igUserId = account?.platformUserId;
 
     if (!token)    return NextResponse.json({ error: "Instagram not connected." }, { status: 401 });
     if (!igUserId) return NextResponse.json({ error: "Instagram User ID missing." }, { status: 400 });
 
-    const rawUrl = body.cloudUrl || body.videoUrl || "";
     const { caption, category, videoId, title } = body;
     if (!rawUrl) return NextResponse.json({ error: "videoUrl required" }, { status: 400 });
 
@@ -121,9 +135,13 @@ export async function POST(req) {
     if (rawUrl.includes("cloudinary.com")) {
       publicUrl = rawUrl;
     } else {
-      const localPart = rawUrl.replace(/^\/storage\//, "").replace(/https?:\/\/[^\/]+\/storage\//, "");
-      const filePath  = path.join(storageDir, localPart);
-      if (!existsSync(filePath)) return NextResponse.json({ error: "File not found: " + filePath }, { status: 404 });
+      const localPart = path.basename(rawUrl.split("?")[0]);
+      if (!/^[a-zA-Z0-9_-]+\.(mp4|mov|webm|m4v)$/i.test(localPart)) return NextResponse.json({ error: "Invalid video file." }, { status: 400 });
+      const videoDir = path.resolve(storageDir, "videos");
+      const filePath = path.resolve(videoDir, localPart);
+      if (!filePath.startsWith(videoDir + path.sep) || !existsSync(filePath)) return NextResponse.json({ error: "Video file not found." }, { status: 404 });
+      const { statSync } = await import("fs");
+      if (statSync(filePath).size > 100 * 1024 * 1024) return NextResponse.json({ error: "Video exceeds the 100 MB upload limit." }, { status: 413 });
       encoded = await encodeForInstagram(filePath, outPath, 59);
     }
 
@@ -132,7 +150,8 @@ export async function POST(req) {
         console.log("Uploading Instagram trim to Cloudinary...");
         publicUrl = await uploadToCloudinary(encoded.path, igVid);
       } else {
-        const domain = process.env.NEXT_PUBLIC_APP_URL || "https://hyperaemic-jann-involuntary.ngrok-free.dev";
+        const domain = process.env.NEXT_PUBLIC_APP_URL;
+        if (!domain) return NextResponse.json({ error: "Set NEXT_PUBLIC_APP_URL or configure Cloudinary to publish an Instagram video." }, { status: 503 });
         publicUrl = `${domain}/storage/temp/${path.basename(encoded.path)}`;
       }
     }
@@ -161,6 +180,7 @@ export async function POST(req) {
         const publishRes = await fetch(`${GRAPH}/${igUserId}/media_publish`, {
           method: "POST", headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ creation_id: container.id, access_token: token }),
+          signal: AbortSignal.timeout(30000),
         });
         published = await publishRes.json();
         if (published.id) break;
@@ -175,6 +195,7 @@ export async function POST(req) {
       if (existsSync(outPath)) await unlink(outPath);
     } catch {}
 
+    await prisma.publishRecord.update({ where: { id: publishRecordId }, data: { state: "published", publishedAt: new Date(), externalId: published?.id } });
     return NextResponse.json({
       success: true,
       postId: published?.id,
@@ -182,7 +203,8 @@ export async function POST(req) {
     });
 
   } catch(err) {
-    console.error("Instagram error:", err.message);
-    return NextResponse.json({ error: err.message }, { status: 500 });
+    if (publishRecordId) await prisma.publishRecord.update({ where: { id: publishRecordId }, data: { state: "failed", errorCode: "instagram_upload_failed", retryCount: { increment: 1 } } }).catch(() => undefined);
+    console.error("Instagram publish failed.", { name: err?.name || "Error", code: typeof err?.code === "string" ? err.code : "provider_error" });
+    return NextResponse.json({ error: "Instagram publishing failed. Check account authorization and provider status." }, { status: 502 });
   }
 }

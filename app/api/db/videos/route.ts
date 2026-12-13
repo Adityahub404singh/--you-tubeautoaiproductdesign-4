@@ -1,6 +1,6 @@
-﻿import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
-import { authOptions } from "@/app/api/auth/[...nextauth]/route";
+import { authOptions } from "@/lib/auth";
 import prisma from "@/lib/db";
 
 export const runtime = "nodejs";
@@ -42,6 +42,8 @@ export async function POST(req: NextRequest) {
     if (!body || typeof body !== "object" || Array.isArray(body))
       return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
     const input = body as Record<string, unknown>;
+    if (input.videoType !== undefined && input.videoType !== "shorts" && input.videoType !== "long")
+      return NextResponse.json({ error: "videoType must be shorts or long." }, { status: 400 });
     if (typeof input.channelId !== "string" || !input.channelId ||
         typeof input.title !== "string" || !input.title.trim() ||
         typeof input.topic !== "string" || !input.topic.trim()) {
@@ -88,6 +90,8 @@ export async function PATCH(req: NextRequest) {
 
     const existing = await prisma.video.findFirst({ where: { id: input.id, userId }, select: { id: true } });
     if (!existing) return NextResponse.json({ error: "Video not found." }, { status: 404 });
+    if (input.videoType !== undefined && input.videoType !== "shorts" && input.videoType !== "long")
+      return NextResponse.json({ error: "videoType must be shorts or long." }, { status: 400 });
 
     const data: Record<string, unknown> = {};
     const stringLimits: Record<string, number> = {
@@ -107,6 +111,23 @@ export async function PATCH(req: NextRequest) {
         }
       }
     }
+    if (typeof input.status === "string" && ["pending_review", "approved", "rejected", "live", "failed"].includes(input.status)) {
+      data.status = input.status;
+    }
+    if (typeof input.adminApproved === "boolean") {
+      data.adminApproved = input.adminApproved;
+      if (input.adminApproved) {
+        data.adminApprovedBy = userId;
+        data.adminApprovedAt = new Date();
+      }
+    }
+    if (typeof input.youtubeUrl === "string" && input.youtubeUrl.length <= 2000) {
+      data.youtubeUrl = input.youtubeUrl;
+    }
+    if (typeof input.youtubeVideoId === "string" && input.youtubeVideoId.length <= 200) {
+      data.youtubeVideoId = input.youtubeVideoId;
+    }
+
     if (Object.keys(data).length === 0)
       return NextResponse.json({ error: "No allowed fields to update." }, { status: 400 });
 

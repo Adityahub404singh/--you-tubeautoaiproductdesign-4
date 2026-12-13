@@ -1,4 +1,4 @@
-﻿"use client"
+"use client"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Plus, RefreshCw, Settings, Calendar, Lock, Video } from "lucide-react"
@@ -30,13 +30,13 @@ export function QuickActions() {
   const allowed = canCreateVideo()
 
   return (
-    <Card>
+    <Card className="yta-quick-actions-card overflow-hidden">
       <CardHeader>
         <CardTitle>Quick Actions</CardTitle>
         <CardDescription>Manage your content automation</CardDescription>
       </CardHeader>
       <CardContent>
-        <div className="flex flex-wrap gap-3">
+        <div className="yta-quick-actions flex flex-wrap gap-3">
           <Button onClick={handleNewPrompt} className="relative">
             {allowed
               ? <Plus className="h-4 w-4 mr-2" />

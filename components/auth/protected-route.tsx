@@ -4,7 +4,6 @@ import { useEffect } from "react"
 import { useRouter, usePathname } from "next/navigation"
 import { useAuth } from "@/lib/auth-context"
 
-const FREE_ROUTES = ["/dashboard", "/dashboard/settings", "/dashboard/channels", "/upgrade", "/onboarding"]
 const PAID_ONLY_ROUTES = ["/dashboard/new-prompt", "/dashboard/calendar", "/dashboard/billing"]
 
 export function ProtectedRoute({ children }: { children: React.ReactNode }) {

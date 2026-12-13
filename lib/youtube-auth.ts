@@ -1,5 +1,4 @@
-﻿import { YOUTUBE_CONFIG } from "./constants"
-
+﻿
 export interface YouTubeChannel {
   id: string
   title: string
@@ -16,9 +15,7 @@ export class YouTubeAuth {
   private accessToken: string | null = null
 
   private constructor() {
-    if (typeof window !== "undefined") {
-      this.accessToken = localStorage.getItem("youtube_access_token")
-    }
+    // OAuth tokens are server managed and must not be persisted in browser storage.
   }
 
   static getInstance(): YouTubeAuth {
@@ -44,13 +41,7 @@ export class YouTubeAuth {
   }
 
   handleCallback(hash: string): boolean {
-    const params = new URLSearchParams(hash.substring(1))
-    const accessToken = params.get("access_token")
-    if (accessToken) {
-      this.accessToken = accessToken
-      localStorage.setItem("youtube_access_token", accessToken)
-      return true
-    }
+    void hash;
     return false
   }
 
@@ -79,30 +70,7 @@ export class YouTubeAuth {
         videoCount: data.channel.totalVideos || "0",
         viewCount: "0",
       }]
-    } catch (error: any) {
-      // Fallback: localStorage token try karo
-      if (this.accessToken) {
-        const response = await fetch("https://www.googleapis.com/youtube/v3/channels?part=snippet,statistics&mine=true", {
-          headers: { Authorization: `Bearer ${this.accessToken}` },
-        })
-        if (response.ok) {
-          const data = await response.json()
-          if (data.items?.length > 0) {
-            return data.items.map((item: any) => ({
-              id: item.id,
-              title: item.snippet.title,
-              description: item.snippet.description,
-              customUrl: item.snippet.customUrl || "",
-              thumbnailUrl: item.snippet.thumbnails?.default?.url || "",
-              subscriberCount: item.statistics?.subscriberCount || "0",
-              videoCount: item.statistics?.videoCount || "0",
-              viewCount: item.statistics?.viewCount || "0",
-            }))
-          }
-        }
-      }
-      throw error
-    }
+    } catch { throw new Error("Unable to read YouTube channel status.") }
   }
 
   async uploadVideo(
@@ -115,44 +83,17 @@ export class YouTubeAuth {
       privacyStatus: "public" | "private" | "unlisted"
     },
   ): Promise<{ videoId: string; url: string }> {
-    // Server-side upload API use karo
-    const formData = new FormData()
-    formData.append("video", videoBlob, "video.mp4")
-    formData.append("title", metadata.title)
-    formData.append("description", metadata.description)
-    formData.append("tags", JSON.stringify(metadata.tags))
-    formData.append("categoryId", metadata.categoryId || "22")
-    formData.append("privacyStatus", metadata.privacyStatus)
-
-    // Convert blob to URL and use existing upload API
-    const videoUrl = URL.createObjectURL(videoBlob)
-
-    const res = await fetch("/api/youtube/upload", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        videoUrl,
-        title: metadata.title,
-        description: metadata.description,
-        tags: metadata.tags,
-        categoryId: metadata.categoryId || "22",
-        privacyStatus: metadata.privacyStatus,
-      }),
-    })
-
-    const data = await res.json()
-    if (!data.success) throw new Error(data.error || "Upload failed")
-
-    return { videoId: data.videoId, url: data.youtubeUrl }
+    void videoBlob;
+    void metadata;
+    throw new Error("Client blob uploads are not supported. Upload a reviewed video stored on the server.")
   }
 
   isAuthenticated(): boolean {
-    return !!this.accessToken
+    return false
   }
 
   logout(): void {
     this.accessToken = null
-    localStorage.removeItem("youtube_access_token")
   }
 }
 

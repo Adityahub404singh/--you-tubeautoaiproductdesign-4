@@ -21,7 +21,7 @@ function AuthCallbackInner() {
         else router.push("/dashboard?youtube=connected")
       })
       .catch(() => router.push("/dashboard?youtube=error"))
-  }, [])
+  }, [router, searchParams])
 
   return (
     <div className="min-h-screen flex items-center justify-center">

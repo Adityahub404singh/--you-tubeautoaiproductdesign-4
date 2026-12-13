@@ -18,7 +18,7 @@ export default function ContactPage() {
           <div className="text-center mb-16">
             <h1 className="text-4xl font-bold mb-4 text-balance">Get in Touch</h1>
             <p className="text-lg text-muted-foreground leading-relaxed">
-              Have questions? Need support? We're here to help you automate your YouTube success.
+              Have questions? Need support? We&apos;re here to help you automate your YouTube success.
             </p>
           </div>
 
@@ -74,7 +74,7 @@ export default function ContactPage() {
             <Card>
               <CardHeader>
                 <CardTitle>Send Us a Message</CardTitle>
-                <CardDescription>We'll get back to you within 24 hours</CardDescription>
+                <CardDescription>We&apos;ll get back to you within 24 hours</CardDescription>
               </CardHeader>
               <CardContent>
                 <form className="space-y-4">

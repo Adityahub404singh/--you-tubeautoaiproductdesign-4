@@ -4,12 +4,14 @@ import { execFile } from "child_process";
 import { existsSync, statSync } from "fs";
 import { mkdir, writeFile, unlink } from "fs/promises";
 import path from "path";
+import { buildCrossSceneTransitionFilters, classifyProviderError } from "../../../../lib/video-pipeline.mjs";
 
 const execFileAsync = promisify(execFile);
 
 const FFMPEG =
   process.env.FFMPEG_PATH ||
-  "C:\\Users\\alc\\AppData\\Local\\Microsoft\\WinGet\\Packages\\Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe\\ffmpeg-8.1-full_build\\bin\\ffmpeg.exe";
+  "ffmpeg";
+const FFPROBE = process.env.FFPROBE_PATH || "ffprobe";
 
 const KLING_BASE =
   "https://api-singapore.klingai.com/v1/videos/text2video";
@@ -17,6 +19,8 @@ const KLING_BASE =
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 async function createKlingTask(prompt, aspectRatio, apiKey) {
+  const model = process.env.KLING_MODEL?.trim();
+  if (!model) throw new Error("Kling is unavailable: KLING_MODEL must be explicitly configured.");
   const response = await fetch(KLING_BASE, {
     method: "POST",
     headers: {
@@ -24,7 +28,7 @@ async function createKlingTask(prompt, aspectRatio, apiKey) {
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
-      model_name: "kling-v1",
+      model_name: model,
       prompt: prompt.slice(0, 500),
       negative_prompt:
         "blurry, low quality, distorted, text, watermark, flicker",
@@ -38,9 +42,10 @@ async function createKlingTask(prompt, aspectRatio, apiKey) {
   const data = await response.json().catch(() => ({}));
 
   if (!response.ok) {
-    throw new Error(
-      `Kling task creation failed (${response.status}): ${JSON.stringify(data).slice(0, 500)}`
-    );
+    const failure = classifyProviderError(data, response.status);
+    const error = new Error(failure.userMessage);
+    error.code = failure.category;
+    throw error;
   }
 
   const taskId = data?.data?.task_id;
@@ -67,9 +72,10 @@ async function pollKlingTask(taskId, apiKey, maxWaitMs = 240000) {
     const data = await response.json().catch(() => ({}));
 
     if (!response.ok) {
-      throw new Error(
-        `Kling status check failed (${response.status}): ${JSON.stringify(data).slice(0, 300)}`
-      );
+      const failure = classifyProviderError(data, response.status);
+      const error = new Error(failure.userMessage);
+      error.code = failure.category;
+      throw error;
     }
 
     const task = data?.data;
@@ -88,9 +94,10 @@ async function pollKlingTask(taskId, apiKey, maxWaitMs = 240000) {
     }
 
     if (status === "failed") {
-      throw new Error(
-        `Kling generation failed: ${JSON.stringify(task).slice(0, 400)}`
-      );
+      const failure = classifyProviderError(task?.task_status_msg || task?.error || "provider task failed");
+      const error = new Error(failure.userMessage);
+      error.code = failure.category;
+      throw error;
     }
 
     await sleep(8000);
@@ -144,15 +151,16 @@ function splitIntoScenes(script, sceneCount = 2) {
 }
 
 async function runFFmpeg(args, timeout = 180000) {
-  if (!existsSync(FFMPEG)) {
-    throw new Error(`FFmpeg executable not found: ${FFMPEG}`);
+  try {
+    await execFileAsync(FFMPEG, args, {
+      timeout,
+      windowsHide: true,
+      maxBuffer: 10 * 1024 * 1024,
+    });
+  } catch (error) {
+    if (error?.code === "ENOENT") throw new Error("FFmpeg is not installed or FFMPEG_PATH is invalid.");
+    throw error;
   }
-
-  await execFileAsync(FFMPEG, args, {
-    timeout,
-    windowsHide: true,
-    maxBuffer: 10 * 1024 * 1024,
-  });
 }
 
 export async function renderKlingVideo(
@@ -166,7 +174,9 @@ export async function renderKlingVideo(
   outputPath,
   conf,
   storageDir,
-  videoId
+  videoId,
+  plannedScenes = [],
+  renderOptions = {}
 ) {
   const apiKey = process.env.KLING_API_KEY;
 
@@ -185,8 +195,22 @@ export async function renderKlingVideo(
   await mkdir(subtitlesDir, { recursive: true });
   await mkdir(path.dirname(outputPath), { recursive: true });
 
-  const aspectRatio = W === 1080 ? "9:16" : "16:9";
-  const scenes = splitIntoScenes(hindiScript, 2);
+  const frameRate = [24, 30, 60].includes(Number(renderOptions.frameRate)) ? Number(renderOptions.frameRate) : 30;
+  const aspectRatio = W === H ? "1:1" : W < H ? "9:16" : "16:9";
+  const scenes = Array.isArray(plannedScenes) && plannedScenes.length
+    ? plannedScenes.map((scene) => ({
+        narration: scene.narration,
+        visual: scene.visualPrompt || scene.visualDirection,
+        transitionBefore: scene.transitionBefore || "cut",
+      }))
+    : splitIntoScenes(hindiScript, 2).map((narration) => ({ narration, visual: "" }));
+  if (scenes.some((scene) => !scene.narration || !scene.visual)) {
+    throw new Error("Kling scene plan is incomplete.");
+  }
+  const estimatedVisualDuration = scenes.length * 5;
+  if (estimatedVisualDuration < Number(duration) - Math.max(1.5, Number(duration) * 0.02)) {
+    throw new Error("Kling scene clips cannot cover the requested narration duration; using the configured local scene renderer.");
+  }
   const queries =
     Array.isArray(conf?.queries) && conf.queries.length
       ? conf.queries
@@ -208,8 +232,8 @@ export async function renderKlingVideo(
       // Include the actual video title and corresponding script segment.
       const prompt =
         `Video topic: ${title}. ` +
-        `Scene description: ${scenes[i]}. ` +
-        `Visual direction: ${visualQuery}, ${stylePrefix}`;
+        `Scene narration: ${scenes[i].narration}. ` +
+        `Scene visual direction: ${scenes[i].visual}. Continuity palette: ${visualQuery}, ${stylePrefix}`;
 
       console.log(`Requesting Kling scene ${i + 1}/${scenes.length}`);
 
@@ -257,7 +281,7 @@ export async function renderKlingVideo(
           "-i",
           clipPaths[i],
           "-vf",
-          `scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H},setsar=1,fps=30`,
+          `scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H},setsar=1,fps=${frameRate},settb=AVTB,format=yuv420p`,
           "-an",
           "-c:v",
           "libx264",
@@ -284,47 +308,33 @@ export async function renderKlingVideo(
       normalizedPaths.push(normalizedPath);
     }
 
-    // Build a concat list using FFmpeg's concat demuxer.
-    const listPath = path.join(tempDir, `${videoId}_concat.txt`);
-
-    const listContent = normalizedPaths
-      .map((file) => {
-        const safePath = file.replace(/\\/g, "/").replace(/'/g, "'\\''");
-        return `file '${safePath}'`;
-      })
-      .join("\n");
-
-    await writeFile(listPath, listContent, "utf8");
-
     const silentVideoPath = path.join(
       tempDir,
       `${videoId}_joined.mp4`
     );
-
-    await runFFmpeg(
-      [
-        "-y",
-        "-f",
-        "concat",
-        "-safe",
-        "0",
-        "-i",
-        listPath,
-        "-c:v",
-        "libx264",
-        "-preset",
-        "veryfast",
-        "-crf",
-        "23",
-        "-pix_fmt",
-        "yuv420p",
-        "-an",
-        "-movflags",
-        "+faststart",
-        silentVideoPath,
-      ],
-      180000
-    );
+    const transitionInputs = ["-y"];
+    const transitionFilters = normalizedPaths.map((normalizedPath, index) => {
+      transitionInputs.push("-i", normalizedPath);
+      return `[${index}:v]settb=AVTB,fps=${frameRate},format=yuv420p[k${index}]`;
+    });
+    const sceneDurations = [];
+    for (const normalizedPath of normalizedPaths) {
+      const { stdout } = await execFileAsync(FFPROBE, ["-v", "error", "-show_entries", "stream=duration", "-select_streams", "v:0", "-of", "default=noprint_wrappers=1:nokey=1", normalizedPath], { timeout: 15000, windowsHide: true });
+      sceneDurations.push(Number(String(stdout).trim()));
+    }
+    const profileDefault = /dissolv/i.test(conf?.profile?.transitionProfile || "") ? "dissolve" : "cut";
+    const transitionPlan = buildCrossSceneTransitionFilters({
+      labels: normalizedPaths.map((_, index) => `[k${index}]`),
+      durations: sceneDurations,
+      transitions: scenes.map((scene, index) => index === 0 ? "none" : (["cut", "dissolve", "fade", "wipe"].includes(scene.transitionBefore) ? scene.transitionBefore : profileDefault)),
+      frameRate,
+    });
+    if (!transitionPlan) throw new Error("Kling scene durations do not support the selected transitions.");
+    transitionFilters.push(...transitionPlan.filters);
+    await runFFmpeg([
+      ...transitionInputs, "-filter_complex", transitionFilters.join(";"), "-map", transitionPlan.outputLabel,
+      "-c:v", "libx264", "-preset", "veryfast", "-crf", "23", "-pix_fmt", "yuv420p", "-an", "-movflags", "+faststart", silentVideoPath,
+    ], 180000);
 
     if (
       !existsSync(silentVideoPath) ||
@@ -373,8 +383,16 @@ export async function renderKlingVideo(
     console.log(
       `Kling AI render completed: ${outputPath} (${clipPaths.length} scenes)`
     );
-
-    return true;
+    const { stdout: probeOutput } = await execFileAsync(FFPROBE, [
+      "-v", "error", "-show_entries", "stream=codec_type,duration", "-of", "json", outputPath,
+    ], { timeout: 15000, windowsHide: true });
+    const media = JSON.parse(probeOutput);
+    const videoStream = media.streams?.find((stream) => stream.codec_type === "video");
+    const videoDuration = Number(videoStream?.duration);
+    if (!Number.isFinite(videoDuration) || Math.abs(videoDuration - Number(duration)) > Math.max(1.5, Number(duration) * 0.02)) {
+      throw new Error("Kling output does not cover the requested scene timeline; falling back to local rendering.");
+    }
+    return scenes.length;
   } catch (error) {
     // Remove an incomplete output so it cannot be mistaken for a success.
     try {

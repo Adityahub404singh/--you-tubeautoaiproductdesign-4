@@ -64,7 +64,7 @@ export function ContentCalendar({ channelId }: ContentCalendarProps) {
   }
 
   return (
-    <Card>
+    <Card className="yta-content-calendar overflow-hidden">
       <CardHeader>
         <div className="flex items-center justify-between">
           <div>
@@ -91,7 +91,7 @@ export function ContentCalendar({ channelId }: ContentCalendarProps) {
             videos.map((video) => (
               <div
                 key={video.id}
-                className="flex items-start justify-between p-4 rounded-lg border hover:bg-muted/50 transition-colors"
+                className="yta-calendar-item flex items-start justify-between p-4 rounded-lg border hover:bg-muted/50 transition-colors"
               >
                 <div className="flex-1 space-y-1">
                   <div className="flex items-center gap-2">

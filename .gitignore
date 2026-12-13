@@ -3,6 +3,10 @@ node_modules/
 .env
 .env.local
 storage/
+!app/api/storage/
+!app/api/storage/**/
+!app/api/storage/**/route.*
+app/api/storage/**/route.*.bak
 /lib/generated/prisma
 *.mp4
 *.mp3
@@ -12,9 +16,143 @@ prisma/dev.db
 public/**/*.ttf
 .vercel
 .env*
+!.env.example
 
 # local utility scripts
 add-password-column.js
 check-user.js
 gen-hash.js
 set-password.js
+
+# User-uploaded private Hypit reference videos
+hypit-references/
+
+# Local backups and temporary files
+*.bak
+*.bak-*
+*.backup
+*.backup-*
+*.before-*
+*.patched-copy
+*.tsbuildinfo
+debug.log
+
+# Local backup directories
+backups/
+archive/
+.studio-backup/
+.render-*/
+.typography-test-safety-*/
+_setup-backup-*/
+backup-*/
+before-*/
+homepage-backup-*/
+fix-backup-*/
+groq-fix-temp/
+groq-tpm-fix-temp/
+cinematic-fix-temp/
+typography-fix-temp/
+youtubeauto-patch-backup-*/
+youtubeauto-local.backup-*
+youtubeauto-local.bak*
+yta-assets-backup-*/
+yta-assets-before-*/
+yta-assets-original-backup/
+
+# Local diagnostic scripts
+check_kitten_err.ps1
+direct_kitten.ps1
+finish_kitten.ps1
+hf_kitten.ps1
+inspect_kitten.ps1
+inspect_ui.ps1
+play_kitten.ps1
+read_*.ps1
+run_d_cache.ps1
+setup_kitten.ps1
+test_kitten.ps1
+verify_speech.ps1
+
+
+# Additional local backup files
+*.backup.js
+*.backup.ts
+*.bak.js
+*.bak.ts
+*.tsbuildinfo
+
+# Local temporary folders
+hypit_patch_install_*/
+youtubeauto-catalog-fix-backup-*/
+kage-footer-fixed/
+landing-pages-before-restore/
+
+
+# Local runtime and generated files
+youtubeauto-local
+*.backup
+*.bak
+*.tmp
+*.log
+*.tsbuildinfo
+*.pre-*
+*.before-*
+*-before-*.html
+*-debug.mjs
+*-diagnostic.mjs
+edge-tts-test.mjs
+package.json.pre-*
+debug.log
+dev.db*
+backups/
+landing-pages-before-restore/
+
+# Backup folders and files
+_setup-backup-*/
+*.backup
+*.backup-*
+*.asset-backup
+*.v2-backup
+*.v3-backup
+*.before-*
+*-before-*.html
+package*.bak
+prisma.config.ts.bak
+upload-route-backup.txt
+model-refs.txt
+powershell.cmd
+
+# Additional local backups
+.autopilot-patch-backup-*.zip
+_setup-backup-*/
+*.backup
+*.backup-*
+*.asset-backup
+*.v2-backup
+*.v3-backup
+
+# Local-only integrations and generated files
+integrations/
+tsconfig.tsbuildinfo
+public/landing-pages/kage-backup.html
+
+# Local admin and credential test scripts
+add-admin.mjs
+reset-pwd.mjs
+set-password.mjs
+test-login.mjs
+# Local admin and credential scripts
+.env.*
+# Local admin and credential scripts
+add-admin.mjs
+reset-pwd.mjs
+set-password.mjs
+test-login.mjs
+
+# Local backups and environment files
+*.bak
+.env
+.env.*
+!.env.example
+
+*.bak

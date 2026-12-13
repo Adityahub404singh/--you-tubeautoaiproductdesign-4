@@ -1,136 +1,111 @@
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
-import { Check } from "lucide-react"
+import { Check, X } from "lucide-react"
 import Link from "next/link"
+import { Shell } from "./shell"
+import { SectionCTA } from "./section-cta"
 
-const plans = [
+type Feature = { text: string; included?: boolean }
+
+const plans: {
+  name: string; price: string; period: string; description: string
+  features: Feature[]; cta: string; href: string; popular: boolean; color: string
+}[] = [
   {
-    name: "Free",
-    price: "₹0",
-    period: "/month",
-    description: "Perfect to get started",
+    name: "Free", price: "₹0", period: "/month", description: "Try it with no risk",
     features: [
-      "2 videos per month",
-      "720p export quality",
-      "Watermark on videos",
-      "1 YouTube channel",
-      "Basic AI script",
-      "No bulk scheduling",
+      { text: "2 videos per month" }, { text: "720p export quality" }, { text: "Basic AI script" },
+      { text: "1 YouTube channel" }, { text: "Watermark on videos" },
+      { text: "Instagram auto-post", included: false },
+      { text: "Upload your own video", included: false },
+      { text: "Bulk scheduling", included: false },
     ],
-    cta: "Start Free",
-    href: "/signup",
-    popular: false,
-    color: "border-border",
+    cta: "Sign up free", href: "/signup", popular: false, color: "border-border",
   },
   {
-    name: "Starter",
-    price: "₹499",
-    period: "/month",
-    description: "Perfect for small creators",
+    name: "Starter", price: "₹499", period: "/month", description: "For small creators",
     features: [
-      "20 videos per month",
-      "1080p export quality",
-      "No watermark",
-      "Auto post YouTube + Instagram",
-      "Basic AI voice",
-      "1 YouTube + 1 Instagram account",
+      { text: "20 videos per month" }, { text: "1080p export quality" }, { text: "No watermark" },
+      { text: "Auto-post to YouTube + Instagram" }, { text: "Use your own sample video" },
+      { text: "Basic AI voice" }, { text: "1 YouTube + 1 Instagram account" },
     ],
-    cta: "Get Started",
-    href: "/upgrade",
-    popular: false,
-    color: "border-green-500",
+    cta: "Get started", href: "/upgrade", popular: false, color: "border-green-500",
   },
   {
-    name: "Pro",
-    price: "₹999",
-    period: "/month",
-    description: "For growing creators",
+    name: "Pro", price: "₹999", period: "/month", description: "For growing creators",
     features: [
-      "60 videos per month",
-      "Premium AI voice",
-      "Bulk scheduling",
-      "Analytics dashboard",
-      "2 YouTube + 2 Instagram accounts",
-      "Priority support",
+      { text: "60 videos per month" }, { text: "Everything in Starter" },
+      { text: "Premium AI voice and voice cloning" }, { text: "Turn long videos into Shorts and Reels" },
+      { text: "Bulk scheduling" }, { text: "Analytics dashboard" },
+      { text: "2 YouTube + 2 Instagram accounts" }, { text: "Priority support" },
     ],
-    cta: "Go Pro",
-    href: "/upgrade",
-    popular: true,
-    color: "border-blue-500",
+    cta: "Go Pro", href: "/upgrade", popular: true, color: "border-blue-500",
   },
   {
-    name: "Creator",
-    price: "₹1999",
-    period: "/month",
-    description: "For agencies & heavy users",
+    name: "Creator", price: "₹1999", period: "/month", description: "For agencies and heavy users",
     features: [
-      "150 videos per month",
-      "Fast rendering queue",
-      "Priority processing",
-      "5 YouTube + 5 Instagram accounts",
-      "Advanced analytics",
-      "Dedicated account manager",
+      { text: "150 videos per month" }, { text: "Everything in Pro" }, { text: "Fast rendering queue" },
+      { text: "Priority processing" }, { text: "5 YouTube + 5 Instagram accounts" },
+      { text: "Advanced analytics" }, { text: "Dedicated account manager" },
     ],
-    cta: "Go Creator",
-    href: "/upgrade",
-    popular: false,
-    color: "border-red-500",
+    cta: "Go Creator", href: "/upgrade", popular: false, color: "border-red-500",
   },
 ]
 
 export function Pricing() {
   return (
-    <section id="pricing" className="container px-4 py-24 lg:px-8 bg-secondary/30">
-      <div className="mx-auto max-w-2xl text-center mb-16">
-        <h2 className="text-3xl font-bold md:text-4xl lg:text-5xl mb-4 text-balance">Simple, Transparent Pricing</h2>
-        <p className="text-lg text-muted-foreground leading-relaxed">
-          Start free. Upgrade anytime. No hidden charges.
-        </p>
-      </div>
+    <section id="pricing" className="scroll-mt-20 py-20 md:py-28">
+      <Shell>
+        <div className="mx-auto mb-14 max-w-2xl text-center">
+          <h2 className="mb-4 text-balance text-3xl font-bold md:text-4xl lg:text-5xl">Simple, transparent pricing</h2>
+          <p className="text-lg leading-relaxed text-muted-foreground">
+            Start free. Upgrade any time. One plan covers both YouTube and Instagram.
+          </p>
+        </div>
 
-      <div className="grid gap-8 md:grid-cols-4 max-w-7xl mx-auto">
-        {plans.map((plan, index) => (
-          <Card
-            key={index}
-            className={`relative ${plan.popular ? `${plan.color} shadow-lg shadow-blue-500/20` : plan.color}`}
-          >
-            {plan.popular && (
-              <div className="absolute -top-4 left-1/2 -translate-x-1/2 bg-blue-500 text-white px-4 py-1 rounded-full text-sm font-medium">
-                Most Popular
-              </div>
-            )}
-            <CardHeader className="pb-4">
-              <CardTitle className="text-2xl">{plan.name}</CardTitle>
-              <CardDescription>{plan.description}</CardDescription>
-              <div className="mt-4">
-                <span className="text-4xl font-bold">{plan.price}</span>
-                <span className="text-muted-foreground">{plan.period}</span>
-              </div>
-            </CardHeader>
-            <CardContent>
-              <ul className="space-y-3">
-                {plan.features.map((feature, featureIndex) => (
-                  <li key={featureIndex} className="flex items-start gap-3">
-                    <Check className="h-5 w-5 text-accent shrink-0 mt-0.5" />
-                    <span className="text-sm">{feature}</span>
-                  </li>
-                ))}
-              </ul>
-            </CardContent>
-            <CardFooter>
-              <Button asChild className="w-full" variant={plan.popular ? "default" : "outline"}>
-                <Link href={plan.href}>{plan.cta}</Link>
-              </Button>
-            </CardFooter>
-          </Card>
-        ))}
-      </div>
+        <div className="grid gap-6 pt-4 sm:grid-cols-2 lg:grid-cols-4">
+          {plans.map((plan) => (
+            <Card key={plan.name} className={`relative flex flex-col ${plan.color} ${plan.popular ? "shadow-lg shadow-blue-500/20" : ""}`}>
+              {plan.popular && (
+                <div className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-blue-500 px-4 py-1 text-sm font-medium text-white">
+                  Most popular
+                </div>
+              )}
+              <CardHeader className="pb-4">
+                <CardTitle className="text-2xl">{plan.name}</CardTitle>
+                <CardDescription>{plan.description}</CardDescription>
+                <div className="mt-4">
+                  <span className="text-4xl font-bold">{plan.price}</span>
+                  <span className="text-muted-foreground">{plan.period}</span>
+                </div>
+              </CardHeader>
+              <CardContent className="flex-1">
+                <ul className="space-y-3">
+                  {plan.features.map((f) => {
+                    const on = f.included !== false
+                    return (
+                      <li key={f.text} className="flex items-start gap-3">
+                        {on ? <Check className="mt-0.5 h-5 w-5 shrink-0 text-accent" /> : <X className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" />}
+                        <span className={`text-sm ${on ? "" : "text-muted-foreground line-through"}`}>{f.text}</span>
+                      </li>
+                    )
+                  })}
+                </ul>
+              </CardContent>
+              <CardFooter>
+                <Button asChild className="w-full" variant={plan.popular ? "default" : "outline"}>
+                  <Link href={plan.href}>{plan.cta}</Link>
+                </Button>
+              </CardFooter>
+            </Card>
+          ))}
+        </div>
 
-      <div className="mt-16 max-w-3xl mx-auto text-center">
-        <p className="text-sm text-muted-foreground leading-relaxed">
-          Daily & monthly limits apply on all plans. Upgrade anytime to unlock more videos and features.
+        <p className="mx-auto mt-12 max-w-3xl text-center text-sm leading-relaxed text-muted-foreground">
+          Daily and monthly limits apply on all plans. Prices are in Indian rupees. Upgrade any time to unlock more videos and features.
         </p>
-      </div>
+      <SectionCTA source="pricing" title="Start free, upgrade when you grow" text="Begin with 2 free videos every month. Move to a paid plan any time." />
+      </Shell>
     </section>
   )
 }

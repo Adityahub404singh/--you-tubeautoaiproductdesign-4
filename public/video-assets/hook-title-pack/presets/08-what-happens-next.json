@@ -1,0 +1,40 @@
+{
+  "id": "08-what-happens-next",
+  "name": "What Happens Next?",
+  "format": "9:16",
+  "canvas": {
+    "width": 1080,
+    "height": 1920
+  },
+  "text": {
+    "eyebrow": null,
+    "line1": "WHAT",
+    "line2": "HAPPENS NEXT?",
+    "fontRole": "bold-condensed",
+    "maxLines": 2,
+    "alignment": "center",
+    "safeArea": {
+      "top": 180,
+      "bottom": 240,
+      "left": 100,
+      "right": 100
+    }
+  },
+  "style": {
+    "background": "#101114",
+    "foreground": "#F5F2EA",
+    "accent": "#E34D91",
+    "secondary": "#8A8B8D",
+    "graphic": "question",
+    "grain": 0.035
+  },
+  "animation": {
+    "in": "mask-reveal-up",
+    "lineStaggerMs": 110,
+    "accent": "underline-draw",
+    "holdMs": 850,
+    "out": "fade-through-black"
+  },
+  "captionMode": "word",
+  "usage": "Use for suspense"
+}

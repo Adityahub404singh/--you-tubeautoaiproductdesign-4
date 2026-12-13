@@ -36,6 +36,19 @@
     ".next/dev/types/**/*.ts"
   ],
   "exclude": [
-    "node_modules"
+    "node_modules",
+    "integrations/**",
+    ".hypit/**",
+    "backups/**",
+    "backup-before-3d-*/**",
+    "homepage-backup-*/**",
+    "fix-backup-*/**",
+    ".autopilot-patch-backup-*/**",
+    "**/*.bak",
+    "**/*.backup*",
+    "_setup-backup-*",
+    "backup-duration-fix-*",
+    "groq-fix-temp",
+    "groq-tpm-fix-temp"
   ]
 }

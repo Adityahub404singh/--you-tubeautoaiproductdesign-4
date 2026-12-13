@@ -1,4 +1,3 @@
-
 generator client {
   provider = "prisma-client-js"
 }
@@ -9,29 +8,39 @@ datasource db {
 }
 
 model User {
-  id                String             @id @default(cuid())
-  email             String             @unique
+  id                String                 @id @default(cuid())
+  email             String                 @unique
   password          String?
   name              String
-  phone             String             @default("")
-  role              String             @default("user")
-  plan              String             @default("free")
-  hasCompletedSetup Boolean            @default(false)
-  freeVideosUsed    Int                @default(0)
-  paidVideoCredits  Int                @default(0)
-  totalSpent        Float              @default(0)
-  youtubeMonetized  Boolean            @default(false)
-  youtubeEarnings   Float              @default(0)
-  youtubeShareOwed  Float              @default(0)
-  lastActive        DateTime           @default(now())
-  createdAt         DateTime           @default(now())
+  phone             String                 @default("")
+  role              String                 @default("user")
+  plan              String                 @default("free")
+  hasCompletedSetup Boolean                @default(false)
+  freeVideosUsed    Int                    @default(0)
+  paidVideoCredits  Int                    @default(0)
+  totalSpent        Float                  @default(0)
+  youtubeMonetized  Boolean                @default(false)
+  youtubeEarnings   Float                  @default(0)
+  youtubeShareOwed  Float                  @default(0)
+  lastActive        DateTime               @default(now())
+  createdAt         DateTime               @default(now())
   autopilotSettings AutopilotSettings?
   channels          Channel[]
   conceptHistory    ConceptHistory[]
   creditLedgers     CreditLedger[]
   payments          Payment[]
   videos            Video[]
+  qualityAnalyses   VideoQualityAnalysis[]
   socialAccounts    SocialAccount[]
+  studioProjects    Project[]
+  studioAssets      Asset[]
+  studioRenderJobs  RenderJob[]
+  publishRecords    PublishRecord[]
+  usageLedgers      UsageLedger[]
+  channelProfiles   ChannelProfile[]
+  reviewDecisions   ReviewDecision[]
+  incidents         Incident[]
+  notifications     Notification[]
 }
 
 model Channel {
@@ -53,44 +62,62 @@ model Channel {
 }
 
 model Video {
-  id              String    @id @default(cuid())
+  id              String                @id @default(cuid())
   channelId       String
   userId          String
   title           String
-  status          String    @default("pending-approval")
-  riskLevel       String    @default("low")
-  scheduledDate   DateTime  @default(now())
-  views           Int       @default(0)
-  likes           Int       @default(0)
-  comments        Int       @default(0)
-  retentionRate   Float     @default(0.0)
-  thumbnail       String    @default("")
+  status          String                @default("pending-approval")
+  riskLevel       String                @default("low")
+  scheduledDate   DateTime              @default(now())
+  views           Int                   @default(0)
+  likes           Int                   @default(0)
+  comments        Int                   @default(0)
+  retentionRate   Float                 @default(0.0)
+  thumbnail       String                @default("")
   topic           String
-  subCategory     String    @default("general")
-  description     String    @default("")
-  tags            String    @default("[]")
-  aiScore         Int       @default(75)
-  adminApproved   Boolean   @default(false)
+  subCategory     String                @default("general")
+  description     String                @default("")
+  tags            String                @default("[]")
+  aiScore         Int                   @default(75)
+  adminApproved   Boolean               @default(false)
   adminApprovedBy String?
   adminApprovedAt DateTime?
-  userApproved    Boolean   @default(false)
+  userApproved    Boolean               @default(false)
   userApprovedAt  DateTime?
-  cost            Float     @default(0)
-  isFree          Boolean   @default(true)
-  audioUrl        String    @default("")
-  thumbnailUrl    String    @default("")
-  script          String    @default("")
-  hook            String    @default("")
-  videoType       String    @default("long")
+  cost            Float                 @default(0)
+  isFree          Boolean               @default(true)
+  audioUrl        String                @default("")
+  thumbnailUrl    String                @default("")
+  script          String                @default("")
+  hook            String                @default("")
+  videoType       String                @default("long")
   scheduledTime   String?
   youtubeUrl      String?
   youtubeVideoId  String?
   uploadedAt      DateTime?
   uploadError     String?
   videoFileUrl    String?
-  createdAt       DateTime  @default(now())
-  user            User      @relation(fields: [userId], references: [id])
-  channel         Channel   @relation(fields: [channelId], references: [id])
+  createdAt       DateTime              @default(now())
+  user            User                  @relation(fields: [userId], references: [id])
+  channel         Channel               @relation(fields: [channelId], references: [id])
+  qualityAnalysis VideoQualityAnalysis?
+}
+
+model VideoQualityAnalysis {
+  id              String   @id @default(cuid())
+  videoId         String   @unique
+  userId          String
+  status          String   @default("queued")
+  model           String
+  technicalReport String?
+  semanticReport  String?
+  errorCode       String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  video           Video    @relation(fields: [videoId], references: [id], onDelete: Cascade)
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, status])
 }
 
 model Payment {
@@ -140,7 +167,7 @@ model CreditLedger {
 }
 
 model SocialAccount {
-  id                String   @id @default(cuid())
+  id                String    @id @default(cuid())
   userId            String
   provider          String
   platformUserId    String
@@ -148,13 +175,292 @@ model SocialAccount {
   accessToken       String
   refreshToken      String?
   accessTokenExpiry DateTime?
-  scopes            String   @default("")
-  isConnected       Boolean  @default(true)
-  createdAt         DateTime @default(now())
-  updatedAt         DateTime @updatedAt
+  scopes            String    @default("")
+  isConnected       Boolean   @default(true)
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([provider, platformUserId])
   @@index([userId, provider])
+}
+
+model Project {
+  id                 String          @id @default(cuid())
+  userId             String
+  title              String          @default("")
+  topic              String
+  categoryId         String
+  subcategoryId      String
+  language           String          @default("unknown")
+  targetDurationSec  Float           @default(45)
+  formatPresetId     String          @default("vertical-1080")
+  status             String          @default("draft")
+  scriptJson         String          @default("{}")
+  settingsJson       String          @default("{}")
+  styleBibleJson     String          @default("{}")
+  localStorageImport Boolean         @default(false)
+  createdAt          DateTime        @default(now())
+  updatedAt          DateTime        @updatedAt
+  user               User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category           Category        @relation(fields: [categoryId], references: [id])
+  subcategory        Subcategory     @relation(fields: [subcategoryId], references: [id])
+  scenes             Scene[]
+  assets             Asset[]
+  renderJobs         RenderJob[]
+  publishRecords     PublishRecord[]
+
+  @@index([userId, status, updatedAt])
+  @@index([categoryId, subcategoryId])
+}
+
+model Scene {
+  id                    String   @id @default(cuid())
+  projectId             String
+  sceneNumber           Int
+  narration             String   @default("")
+  purpose               String   @default("")
+  visualDescription     String   @default("")
+  imagePrompt           String   @default("")
+  videoPrompt           String   @default("")
+  cameraAngle           String   @default("")
+  cameraMovement        String   @default("")
+  lighting              String   @default("")
+  environment           String   @default("")
+  characterNotes        String   @default("")
+  animationInstructions String   @default("")
+  durationSeconds       Float    @default(0)
+  transition            String   @default("cut")
+  soundEffectsJson      String   @default("[]")
+  status                String   @default("draft")
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+  project               Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, sceneNumber])
+  @@index([projectId, status])
+}
+
+model Asset {
+  id           String   @id @default(cuid())
+  projectId    String?
+  userId       String
+  sceneId      String?
+  provider     String
+  model        String?
+  kind         String
+  license      String?
+  storageKey   String
+  mimeType     String
+  sha256       String?
+  sizeBytes    Int      @default(0)
+  metadataJson String   @default("{}")
+  createdAt    DateTime @default(now())
+  project      Project? @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([projectId, kind])
+  @@index([sceneId])
+}
+
+model RenderJob {
+  id                    String    @id @default(cuid())
+  projectId             String
+  userId                String
+  queueJobId            String?   @unique
+  status                String    @default("queued")
+  stage                 String    @default("queued")
+  progress              Int       @default(0)
+  attempt               Int       @default(0)
+  cancellationRequested Boolean   @default(false)
+  checkpointJson        String    @default("{}")
+  errorCode             String?
+  startedAt             DateTime?
+  completedAt           DateTime?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+  project               Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, status, createdAt])
+  @@index([projectId, status])
+}
+
+model PublishRecord {
+  id           String    @id @default(cuid())
+  projectId    String
+  userId       String
+  platform     String
+  state        String    @default("draft")
+  userApproved Boolean   @default(false)
+  approvedById String?
+  approvedAt   DateTime?
+  scheduledAt  DateTime?
+  publishedAt  DateTime?
+  externalId   String?
+  metadataJson String    @default("{}")
+  errorCode    String?
+  retryCount   Int       @default(0)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  project      Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, state, scheduledAt])
+  @@index([projectId, platform, state])
+}
+
+model Category {
+  id              String        @id
+  name            String
+  version         Int           @default(1)
+  displayOrder    Int           @default(0)
+  facelessDefault Boolean       @default(false)
+  isActive        Boolean       @default(true)
+  configJson      String        @default("{}")
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  subcategories   Subcategory[]
+  projects        Project[]
+  presets         Preset[]
+}
+
+model Subcategory {
+  id                    String    @id
+  categoryId            String
+  name                  String
+  version               Int       @default(1)
+  displayOrder          Int       @default(0)
+  faceless              Boolean   @default(false)
+  scriptTemplate        String    @default("")
+  hookTypesJson         String    @default("[]")
+  sceneRulesJson        String    @default("{}")
+  visualStyleGuide      String    @default("")
+  defaultVoiceStyle     String    @default("natural")
+  captionPreset         String    @default("minimal")
+  musicCategory         String    @default("ambient")
+  thumbnailThemeJson    String    @default("{}")
+  visualEnginesJson     String    @default("[]")
+  legacyEngine          String    @default("cinematic")
+  freeModeNote          String    @default("")
+  isActive              Boolean   @default(true)
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+  category              Category  @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  projects              Project[]
+
+  @@index([categoryId, isActive, displayOrder])
+}
+
+model Preset {
+  id         String    @id
+  kind       String
+  version    Int       @default(1)
+  categoryId String?
+  configJson String    @default("{}")
+  isActive   Boolean   @default(true)
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  category   Category? @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@unique([kind, id, version])
+  @@index([kind, isActive])
+}
+
+model UsageLedger {
+  id           String   @id @default(cuid())
+  userId       String
+  projectId    String?
+  renderJobId  String?
+  provider     String
+  model        String
+  operation    String
+  inputUnits   Float    @default(0)
+  outputUnits  Float    @default(0)
+  costUsd      Float    @default(0)
+  costInr      Float    @default(0)
+  creditsUsed  Int      @default(0)
+  status       String   @default("success")
+  metadataJson String   @default("{}")
+  createdAt    DateTime @default(now())
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([provider, createdAt])
+}
+
+model ChannelProfile {
+  id                  String   @id @default(cuid())
+  userId              String
+  socialAccountId     String?  @unique
+  platform            String
+  detectedNiche       String   @default("")
+  audienceLanguage    String   @default("en")
+  contentStyle        String   @default("")
+  bestTopicsJson      String   @default("[]")
+  underperformingJson String   @default("[]")
+  contentGapsJson     String   @default("[]")
+  calendarPlanJson    String   @default("[]")
+  lastAnalyzedAt      DateTime @default(now())
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+  user                User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, platform])
+}
+
+model ReviewDecision {
+  id               String   @id @default(cuid())
+  targetType       String
+  targetId         String
+  userId           String
+  reviewerId       String
+  decision         String
+  affectedSection  String?
+  reason           String   @default("")
+  feedback         String   @default("")
+  safetyReportJson String   @default("{}")
+  createdAt        DateTime @default(now())
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([targetType, targetId])
+  @@index([userId, createdAt])
+}
+
+model Incident {
+  id              String   @id @default(cuid())
+  userId          String
+  socialAccountId String?
+  projectId       String?
+  videoId         String?
+  platform        String
+  type            String
+  severity        String   @default("warning")
+  status          String   @default("open")
+  autopilotPaused Boolean  @default(false)
+  details         String   @default("")
+  resolutionNotes String   @default("")
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, status])
+  @@index([platform, type])
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  type      String
+  title     String
+  message   String
+  link      String?
+  isRead    Boolean  @default(false)
+  emailSent Boolean  @default(false)
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isRead, createdAt])
 }

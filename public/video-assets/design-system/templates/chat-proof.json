@@ -1,0 +1,26 @@
+{
+  "id": "chat-proof",
+  "name": "Chat Proof",
+  "category": [
+    "psychology",
+    "social",
+    "storytelling"
+  ],
+  "palette": {
+    "background": "#20242A",
+    "primary": "#F3F0E8",
+    "accent": "#8FE0D1",
+    "secondary": "#E77AAB"
+  },
+  "fonts": {
+    "headline": "Manrope",
+    "body": "Inter"
+  },
+  "layout": "message-bubble + speaker-label + pause",
+  "motion": [
+    "bubble-rise",
+    "typing-reveal",
+    "gentle-fade"
+  ],
+  "captionMode": "word"
+}

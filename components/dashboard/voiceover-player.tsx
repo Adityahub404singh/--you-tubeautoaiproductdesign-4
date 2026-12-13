@@ -1,14 +1,13 @@
 ﻿"use client"
 import { useState, useRef } from "react"
 import { Button } from "@/components/ui/button"
-import { Play, Pause, Square, Volume2, Mic } from "lucide-react"
+import { Play, Pause, Square, Mic } from "lucide-react"
 
 interface VoiceoverPlayerProps {
   script: string
-  title: string
 }
 
-export default function VoiceoverPlayer({ script, title }: VoiceoverPlayerProps) {
+export default function VoiceoverPlayer({ script }: VoiceoverPlayerProps) {
   const [playing, setPlaying] = useState(false)
   const [supported] = useState(() => typeof window !== "undefined" && "speechSynthesis" in window)
   const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null)

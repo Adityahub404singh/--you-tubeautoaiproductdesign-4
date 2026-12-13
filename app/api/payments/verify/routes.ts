@@ -4,7 +4,7 @@ import { getServerSession } from "next-auth";
 import { createHmac, timingSafeEqual } from "crypto";
 import Razorpay from "razorpay";
 import prisma from "@/lib/db";
-import { authOptions } from "@/app/api/auth/[...nextauth]/route";
+import { authOptions } from "@/lib/auth";
 
 export const runtime = "nodejs";
 

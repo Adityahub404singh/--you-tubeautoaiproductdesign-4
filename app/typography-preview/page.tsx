@@ -1,8 +1,10 @@
 "use client"
 import { AnimatePresence, motion } from "framer-motion"
-import { useState, useEffect, useRef } from "react"
+import { useState, useEffect } from "react"
 
 // Shin-chan Diving sticker
+const DURATIONS = [5500, 5500, 5500, 5500, 6000]
+
 function StickerDiving({ size = 52 }: { size?: number }) {
   return (
     <svg width={size} height={size * 1.1} viewBox="0 0 60 66" style={{ transform: "rotate(175deg) scaleX(-1)" }}>
@@ -233,7 +235,6 @@ function Scene({ scene, idx }: { scene: typeof SCENES[0]; idx: number }) {
 }
 
 export default function TypographyPreview() {
-  const DURATIONS = [5500, 5500, 5500, 5500, 6000]
   const [current, setCurrent] = useState(0)
   const [ended, setEnded] = useState(false)
 
@@ -248,11 +249,10 @@ export default function TypographyPreview() {
       }
     }, DURATIONS[current])
     return () => clearTimeout(timer)
-  }, [current, ended])
+  }, [current, ended, DURATIONS])
 
   return (
     <div style={{ width: "100%", height: "100vh", overflow: "hidden", display: "flex", alignItems: "center", justifyContent: "center", background: "#1a1a1a" }}>
-      <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Inter:wght@400;700;800&display=swap" rel="stylesheet" />
       <div style={{
         position: "relative", overflow: "hidden",
         aspectRatio: "16/9", width: "100%",

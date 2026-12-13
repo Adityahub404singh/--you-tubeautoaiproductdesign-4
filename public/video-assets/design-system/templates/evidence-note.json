@@ -1,0 +1,26 @@
+{
+  "id": "evidence-note",
+  "name": "Evidence Note",
+  "category": [
+    "documentary",
+    "history",
+    "education"
+  ],
+  "palette": {
+    "background": "#18202A",
+    "primary": "#F2EEE4",
+    "accent": "#C8A66A",
+    "secondary": "#B7C2C4"
+  },
+  "fonts": {
+    "headline": "Fraunces",
+    "body": "Inter"
+  },
+  "layout": "paper-note-card + editorial-label + underline",
+  "motion": [
+    "paper-slide-in",
+    "soft-shadow",
+    "underline-draw"
+  ],
+  "captionMode": "word"
+}

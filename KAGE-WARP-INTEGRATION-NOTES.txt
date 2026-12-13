@@ -1,0 +1,15 @@
+YouTubeAuto.ai Kage + Warp Field integration
+
+Root route (/): YouTubeAuto.ai product landing page, with the registered ThreeUI Warp Field renderer used as a brand-tuned Letter Storm layer in the hero and a streak field layer in the final CTA.
+
+Kage showcase remains available at /kage.
+
+Preserved exact registered source files:
+- src/shaders/warp-field/WarpFieldBackground.tsx
+  SHA-256 c78637ee3419deed6c364f4252ed77adfda3a215eb1b82510450a9b7fadefcbe
+- src/shaders/warp-field/warpFieldRenderer.ts
+  SHA-256 c9872c53dd505dea2d87c79e34b9eedd358b5dc32b385d48280fe252f595a44e
+
+The existing src/shaders/threeui.css in the uploaded project does not match the supplied registered CSS hash. It was left untouched. The two canvas layout rules needed by WarpFieldBackground were scoped in app/youtubeauto-runway.css to avoid overwriting existing project styles.
+
+Build/browser verification was not run in this environment because node_modules was not included in the uploaded project archive.

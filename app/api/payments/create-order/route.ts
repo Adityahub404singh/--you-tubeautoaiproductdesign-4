@@ -2,13 +2,20 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import Razorpay from "razorpay";
-import { authOptions } from "@/app/api/auth/[...nextauth]/route";
+import { authOptions } from "@/lib/auth";
+import { prisma } from "@/lib/prisma";
 
 export const runtime = "nodejs";
 
 const PLAN_PRICES: Record<string, number> = {
   starter: 499,
   pro: 999,
+  creator: 1999,
+};
+const PLAN_CREDITS: Record<string, number> = {
+  starter: 20,
+  pro: 60,
+  creator: 150,
 };
 
 export async function POST(req: NextRequest) {
@@ -22,10 +29,10 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const body = await req.json();
-    const plan = body?.plan;
+    const body: unknown = await req.json();
+    const plan = body && typeof body === "object" && !Array.isArray(body) ? (body as Record<string, unknown>).plan : undefined;
 
-    if (typeof plan !== "string" || !(plan in PLAN_PRICES)) {
+    if (typeof plan !== "string" || !Object.hasOwn(PLAN_PRICES, plan)) {
       return NextResponse.json(
         { error: "Invalid plan selected." },
         { status: 400 }
@@ -36,8 +43,6 @@ export async function POST(req: NextRequest) {
     const keySecret = process.env.RAZORPAY_KEY_SECRET;
 
     if (!keyId || !keySecret) {
-      console.error("Razorpay server credentials are missing.");
-
       return NextResponse.json(
         { error: "Payment gateway is not configured." },
         { status: 500 }
@@ -50,24 +55,32 @@ export async function POST(req: NextRequest) {
     });
 
     const amount = PLAN_PRICES[plan] * 100;
+    const user = await prisma.user.findUnique({ where: { email: session.user.email }, select: { id: true } });
+    if (!user) return NextResponse.json({ error: "User account was not found." }, { status: 404 });
 
+    const customerEmail = session.user.email;
     const order = await razorpay.orders.create({
       amount,
       currency: "INR",
       receipt: `plan_${plan}_${Date.now()}`,
       notes: {
         plan,
-        customerEmail: session.user.email,
+        customerEmail,
+        credits: String(PLAN_CREDITS[plan]),
       },
     });
 
+    await prisma.payment.create({ data: { id: order.id, userId: user.id, type: plan, amount: PLAN_PRICES[plan], status: "pending" } });
+
     return NextResponse.json({
+      success: true,
       id: order.id,
+      orderId: order.id,
       amount: order.amount,
       currency: order.currency,
     });
-  } catch (error) {
-    console.error("Razorpay order creation failed:", error);
+    } catch {
+    console.error("Razorpay order creation failed.");
 
     return NextResponse.json(
       { error: "Unable to create payment order." },

@@ -56,9 +56,9 @@ const PLANS: Plan[] = [
     accentBg: "bg-slate-400/[0.06]",
     borderColor: "border-white/[0.08]",
     icon: <Zap className="h-5 w-5 text-slate-400" />,
-    limit: "2 free videos",
+    limit: "10 free video generations",
     features: [
-      "2 AI-generated videos",
+      "Up to 10 free video generations",
       "All content categories",
       "Hindi / English / Hinglish",
       "720p quality",
@@ -108,7 +108,7 @@ const PLANS: Plan[] = [
       "AI thumbnails + captions",
       "Script + voiceover",
       "YouTube + Instagram upload",
-      "Autopilot scheduling",
+      "Content calendar and scheduling tools",
       "Priority support",
     ],
   },
@@ -142,12 +142,6 @@ const cardCls =
   "rounded-2xl border border-white/[0.08] bg-[#10121b]/90 shadow-[0_18px_60px_rgba(0,0,0,0.18)]"
 
 // â”€â”€â”€ Razorpay loader â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-
-declare global {
-  interface Window {
-    Razorpay: any
-  }
-}
 
 function loadRazorpay(): Promise<boolean> {
   return new Promise((resolve) => {
@@ -200,14 +194,19 @@ export default function BillingPage() {
       const orderRes = await fetch("/api/payments/create-order", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ amount: plan.price, plan: plan.id }),
+        body: JSON.stringify({ plan: plan.id }),
       })
       const orderData = await orderRes.json()
       if (!orderRes.ok) throw new Error(orderData.error || "Order creation failed.")
 
       // Open Razorpay
       await new Promise<void>((resolve, reject) => {
-        const rzp = new window.Razorpay({
+        const RazorpayCheckout = window.Razorpay
+        if (!RazorpayCheckout) {
+          reject(new Error("Payment gateway is unavailable."))
+          return
+        }
+        const rzp = new RazorpayCheckout({
           key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,
           amount: orderData.amount,
           currency: "INR",
@@ -219,7 +218,7 @@ export default function BillingPage() {
             email: session?.user?.email || "",
           },
           theme: { color: "#7c3aed" },
-          handler: async (response: any) => {
+          handler: async (response: RazorpayCheckoutResponse) => {
             try {
               const verifyRes = await fetch("/api/payments/razorpay/verify", {
                 method: "POST",
@@ -236,16 +235,17 @@ export default function BillingPage() {
               setSuccess(`ðŸŽ‰ Welcome to ${plan.name}! Your plan is now active.`)
               setUserPlan((u) => u ? { ...u, plan: plan.id } : u)
               resolve()
-            } catch (e: any) {
-              reject(e)
+            } catch (caught: unknown) {
+              reject(caught instanceof Error ? caught : new Error("Payment verification failed."))
             }
           },
           modal: { ondismiss: () => reject(new Error("Payment cancelled.")) },
         })
         rzp.open()
       })
-    } catch (e: any) {
-      if (e.message !== "Payment cancelled.") setError(e.message)
+    } catch (caught: unknown) {
+      const message = caught instanceof Error ? caught.message : "Payment failed. Please try again."
+      if (message !== "Payment cancelled.") setError(message)
     } finally {
       setPaying(null)
     }

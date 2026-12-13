@@ -1,0 +1,5633 @@
+{
+  "version": 1,
+  "generatedAt": "seed-v1",
+  "categories": [
+    {
+      "id": "cinematic",
+      "name": "Cinematic",
+      "order": 0,
+      "version": 1,
+      "facelessDefault": false,
+      "subcategoryIds": [
+        "cinematic-cinematic-storytelling",
+        "cinematic-luxury",
+        "cinematic-travel",
+        "cinematic-nature",
+        "cinematic-cars",
+        "cinematic-business-documentaries",
+        "cinematic-historical-documentaries",
+        "cinematic-motivational-cinema",
+        "cinematic-emotional-storytelling",
+        "cinematic-dark-cinematic",
+        "cinematic-realistic-film-scenes",
+        "cinematic-architecture-and-lifestyle"
+      ]
+    },
+    {
+      "id": "ai-generated",
+      "name": "AI Generated",
+      "order": 1,
+      "version": 1,
+      "facelessDefault": false,
+      "subcategoryIds": [
+        "ai-generated-text-to-video",
+        "ai-generated-image-to-video",
+        "ai-generated-ai-generated-scenes",
+        "ai-generated-ai-storytelling",
+        "ai-generated-ai-characters",
+        "ai-generated-ai-environments",
+        "ai-generated-ai-advertisements",
+        "ai-generated-ai-product-videos",
+        "ai-generated-ai-news-explainers",
+        "ai-generated-ai-fantasy",
+        "ai-generated-ai-science-fiction",
+        "ai-generated-ai-horror",
+        "ai-generated-ai-pov"
+      ]
+    },
+    {
+      "id": "animation",
+      "name": "3D and Animation",
+      "order": 2,
+      "version": 1,
+      "facelessDefault": false,
+      "subcategoryIds": [
+        "animation-realistic-3d",
+        "animation-stylized-3d",
+        "animation-original-animated-characters",
+        "animation-3d-environments",
+        "animation-3d-product-animation",
+        "animation-3d-explainer-videos",
+        "animation-2d-animation",
+        "animation-cartoon-animation",
+        "animation-motion-graphics",
+        "animation-abstract-animation",
+        "animation-whiteboard-animation",
+        "animation-infographic-animation"
+      ]
+    },
+    {
+      "id": "typography",
+      "name": "Typography and Faceless",
+      "order": 3,
+      "version": 1,
+      "facelessDefault": true,
+      "subcategoryIds": [
+        "typography-kinetic-typography",
+        "typography-animated-quotes",
+        "typography-motivational-typography",
+        "typography-stoicism",
+        "typography-psychology",
+        "typography-philosophy",
+        "typography-business-facts",
+        "typography-finance-facts",
+        "typography-educational-typography",
+        "typography-minimal-typography",
+        "typography-text-based-storytelling",
+        "typography-typography-with-animated-objects",
+        "typography-typography-with-abstract-elements",
+        "typography-typography-with-sound-synchronization"
+      ]
+    },
+    {
+      "id": "faceless",
+      "name": "Faceless Content",
+      "order": 4,
+      "version": 1,
+      "facelessDefault": true,
+      "subcategoryIds": [
+        "faceless-facts",
+        "faceless-mystery",
+        "faceless-horror-stories",
+        "faceless-history",
+        "faceless-science",
+        "faceless-technology",
+        "faceless-psychology",
+        "faceless-finance",
+        "faceless-business",
+        "faceless-motivation",
+        "faceless-reddit-style-stories",
+        "faceless-educational-explainers",
+        "faceless-documentary-voiceovers",
+        "faceless-cinematic-b-roll-storytelling"
+      ]
+    },
+    {
+      "id": "trending",
+      "name": "Trending",
+      "order": 5,
+      "version": 1,
+      "facelessDefault": true,
+      "subcategoryIds": [
+        "trending-ai-trends",
+        "trending-technology-trends",
+        "trending-social-media-trends",
+        "trending-current-topics",
+        "trending-trending-educational-topics",
+        "trending-viral-storytelling-formats",
+        "trending-trending-products",
+        "trending-popular-content-formats",
+        "trending-news-explainers"
+      ]
+    },
+    {
+      "id": "additional",
+      "name": "Additional",
+      "order": 6,
+      "version": 1,
+      "facelessDefault": false,
+      "subcategoryIds": [
+        "additional-tutorials",
+        "additional-how-to-videos",
+        "additional-product-reviews",
+        "additional-app-demonstrations",
+        "additional-gaming-videos",
+        "additional-travel-guides",
+        "additional-food-videos",
+        "additional-fitness-education",
+        "additional-real-estate",
+        "additional-corporate-presentations",
+        "additional-brand-advertisements",
+        "additional-historical-timelines",
+        "additional-maps-and-geographical-storytelling"
+      ]
+    }
+  ],
+  "subcategories": [
+    {
+      "id": "cinematic-cinematic-storytelling",
+      "categoryId": "cinematic",
+      "name": "cinematic storytelling",
+      "version": 1,
+      "order": 0,
+      "scriptTemplate": "measured-documentary: introduce the specific topic, build a clear narrative, and finish with a complete conclusion and call to action.",
+      "hookTypes": [
+        "curiosity",
+        "question",
+        "problem",
+        "story-opening",
+        "educational-promise"
+      ],
+      "sceneRules": {
+        "requireNarrationOrPurpose": true,
+        "relevanceRequired": true,
+        "maintainStyleBible": true
+      },
+      "visualStyleGuide": "cinematic storytelling; coherent palette, lighting, camera grammar, and scene-to-scene continuity.",
+      "defaultVoiceStyle": "documentary",
+      "captionPreset": "documentary",
+      "musicCategory": "horror",
+      "thumbnailTheme": {
+        "palette": [
+          "#10131C",
+          "#E7B75A"
+        ],
+        "textLimitWords": 4
+      },
+      "faceless": false,
+      "legacyEngine": "cinematic",
+      "visualEngines": [
+        {
+          "id": "stock",
+          "availability": "conditional",
+          "label": "Limited in free mode"
+        },
+        {
+          "id": "procedural",
+          "availability": "available",
+          "label": "Available in free mode"
+        },
+        {
+          "id": "motion-graphics",
+          "availability": "limited",
+          "label": "Limited in free mode"
+        },
+        {
+          "id": "imported-clip",
+          "availability": "limited",
+          "label": "Limited in free mode"
+        }
+      ],
+      "freeModeNote": "Unavailable engines are shown as limited and are never silently substituted."
+    },
+    {
+      "id": "cinematic-luxury",
+      "categoryId": "cinematic",
+      "name": "luxury",
+      "version": 1,
+      "order": 1,
+      "scriptTemplate": "measured-documentary: introduce the specific topic, build a clear narrative, and finish with a complete conclusion and call to action.",
+      "hookTypes": [
+        "curiosity",
+        "question",
+        "problem",
+        "story-opening",
+        "educational-promise"
+      ],
+      "sceneRules": {
+        "requireNarrationOrPurpose": true,
+        "relevanceRequired": true,
+        "maintainStyleBible": true
+      },
+      "visualStyleGuide": "luxury; coherent palette, lighting, camera grammar, and scene-to-scene continuity.",
+      "defaultVoiceStyle": "documentary",
+      "captionPreset": "documentary",
+      "musicCategory": "suspense",
+      "thumbnailTheme": {
+        "palette": [
+          "#10131C",
+          "#E7B75A"
+        ],
+        "textLimitWords": 4
+      },
+      "faceless": false,
+      "legacyEngine": "cinematic",
+      "visualEngines": [
+        {
+          "id": "stock",
+          "availability": "conditional",
+          "label": "Limited in free mode"
+        },
+        {
+          "id": "procedural",
+          "availability": "available",
+          "label": "Available in free mode"
+        },
+        {
+          "id": "motion-graphics",
+          "availability": "limited",
+          "label": "Limited in free mode"
+        },
+        {
+          "id": "imported-clip",
+          "availability": "limited",
+          "label": "Limited in free mode"
+        }
+      ],
+      "freeModeNote": "Unavailable engines are shown as limited and are never silently substituted."
+    },
+    {
+      "id": "cinematic-travel",
+      "categoryId": "cinematic",
+      "name": "travel",
+      "version": 1,
+      "order": 2,
+      "scriptTemplate": "measured-documentary: introduce the specific topic, build a clear narrative, and finish with a complete conclusion and call to action.",
+      "hookTypes": [
+        "curiosity",
+        "question",
+        "problem",
+        "story-opening",
+        "educational-promise"
+      ],
+      "sceneRules": {
+        "requireNarrationOrPurpose": true,
+        "relevanceRequired": true,
+        "maintainStyleBible": true
+      },
+      "visualStyleGuide": "travel; coherent palette, lighting, camera grammar, and scene-to-scene continuity.",
+      "defaultVoiceStyle": "documentary",
+      "captionPreset": "documentary",
+      "musicCategory": "emotional",
+      "thumbnailTheme": {
+        "palette": [
+          "#10131C",
+          "#E7B75A"
+        ],
+        "textLimitWords": 4
+      },
+      "faceless": false,
+      "legacyEngine": "cinematic",
+      "visualEngines": [
+        {
+          "id": "stock",
+          "availability": "conditional",
+          "label": "Limited in free mode"
+        },
+        {
+          "id": "procedural",
+          "availability": "available",
+          "label": "Available in free mode"
+        },
+        {
+          "id": "motion-graphics",
+          "availability": "limited",
+          "label": "Limited in free mode"
+        },
+        {
+          "id": "imported-clip",
+          "availability": "limited",
+          "label": "Limited in free mode"
+        }
+      ],
+      "freeModeNote": "Unavailable engines are shown as limited and are never silently substituted."
+    },
+    {
+      "id": "cinematic-nature",
+      "categoryId": "cinematic",
+      "name": "nature",
+      "version": 1,
+      "order": 3,
+      "scriptTemplate": "measured-documentary: introduce the specific topic, build a clear narrative, and finish with a complete conclusion and call to action.",
+      "hookTypes": [
+        "curiosity",
+        "question",
+        "problem",
+        "story-opening",
+        "educational-promise"
+      ],
+      "sceneRules": {
+        "requireNarrationOrPurpose": true,
+        "relevanceRequired": true,
+        "maintainStyleBible": true
+      },
+      "visualStyleGuide": "nature; coherent palette, lighting, camera grammar, and scene-to-scene continuity.",
+      "defaultVoiceStyle": "documentary",
+      "captionPreset": "documentary",
+      "musicCategory": "motivational",
+      "thumbnailTheme": {
+        "palette": [
+          "#10131C",
+          "#E7B75A"
+        ],
+        "textLimitWords": 4
+      },
+      "faceless": false,
+      "legacyEngine": "cinematic",
+      "visualEngines": [
+        {
+          "id": "stock",
+          "availability": "conditional",
+          "label": "Limited in free mode"
+        },
+        {
+          "id": "procedural",
+          "availability": "available",
+          "label": "Available in free mode"
+        },
+        {
+          "id": "motion-graphics",
+          "availability": "limited",
+          "label": "Limited in free mode"
+        },
+        {
+          "id": "imported-clip",
+          "availability": "limited",
+          "label": "Limited in free mode"
+        }
+      ],
+      "freeModeNote": "Unavailable engines are shown as limited and are never silently substituted."
+    },
+    {
+      "id": "cinematic-cars",
+      "categoryId": "cinematic",
+      "name": "cars",
+      "version": 1,
+      "order": 4,
+      "scriptTemplate": "measured-documentary: introduce the specific topic, build a clear narrative, and finish with a complete conclusion and call to action.",
+      "hookTypes": [
+        "curiosity",
+        "question",
+        "problem",
+        "story-opening",
+        "educational-promise"
+      ],
+      "sceneRules": {
+        "requireNarrationOrPurpose": true,
+        "relevanceRequired": true,
+        "maintainStyleBible": true
+      },
+      "visualStyleGuide": "cars; coherent palette, lighting, camera grammar, and scene-to-scene continuity.",
+      "defaultVoiceStyle": "documentary",
+      "captionPreset": "documentary",
+      "musicCategory": "documentary",
+      "thumbnailTheme": {
+        "palette": [
+          "#10131C",
+          "#E7B75A"
+        ],
+        "textLimitWords": 4
+      },
+      "faceless": false,
+      "legacyEngine": "cinematic",
+      "visualEngines": [
+        {
+          "id": "stock",
+          "availability": "conditional",
+          "label": "Limited in free mode"
+        },
+        {
+          "id": "procedural",
+          "availability": "available",
+          "label": "Available in free mode"
+        },
+        {
+          "id": "motion-graphics",
+          "availability": "limited",
+          "label": "Limited in free mode"
+        },
+        {
+          "id": "imported-clip",
+          "availability": "limited",
+          "label": "Limited in free mode"
+        }
+      ],
+      "freeModeNote": "Unavailable engines are shown as limited and are never silently substituted."
+    },
+    {
+      "id": "cinematic-business-documentaries",
+      "categoryId": "cinematic",
+      "name": "business documentaries",
+      "version": 1,
+      "order": 5,
+      "scriptTemplate": "measured-documentary: introduce the specific topic, build a clear narrative, and finish with a complete conclusion and call to action.",
+      "hookTypes": [
+        "curiosity",
+        "question",
+        "problem",
+        "story-opening",
+        "educational-promise"
+      ],
+      "sceneRules": {
+        "requireNarrationOrPurpose": true,
+        "relevanceRequired": true,
+        "maintainStyleBible": true
+      },
+      "visualStyleGuide": "business documentaries; coherent palette, lighting, camera grammar, and scene-to-scene continuity.",
+      "defaultVoiceStyle": "documentary",
+      "captionPreset": "documentary",
+      "musicCategory": "corporate",
+      "thumbnailTheme": {
+        "palette": [
+          "#10131C",
+          "#E7B75A"
+        ],
+        "textLimitWords": 4
+      },
+      "faceless": false,
+      "legacyEngine": "cinematic",
+      "visualEngines": [
+        {
+          "id": "stock",
+          "availability": "conditional",
+          "label": "Limited in free mode"
+        },
+        {
+          "id": "procedural",
+          "availability": "available",
+          "label": "Available in free mode"
+        },
+        {
+          "id": "motion-graphics",
+          "availability": "limited",
+          "label": "Limited in free mode"
+        },
+        {
+          "id": "imported-clip",
+          "availability": "limited",
+          "label": "Limited in free mode"
+        }
+      ],
+      "freeModeNote": "Unavailable engines are shown as limited and are never silently substituted."
+    },
+    {
+      "id": "cinematic-historical-documentaries",
+      "categoryId": "cinematic",
+      "name": "historical documentaries",
+      "version": 1,
+      "order": 6,
+      "scriptTemplate": "measured-documentary: introduce the specific topic, build a clear narrative, and finish with a complete conclusion and call to action.",
+      "hookTypes": [
+        "curiosity",
+        "question",
+        "problem",
+        "story-opening",
+        "educational-promise"
+      ],
+      "sceneRules": {
+        "requireNarrationOrPurpose": true,
+        "relevanceRequired": true,
+        "maintainStyleBible": true
+      },
+      "visualStyleGuide": "historical documentaries; coherent palette, lighting, camera grammar, and scene-to-scene continuity.",
+      "defaultVoiceStyle": "documentary",
+      "captionPreset": "documentary",
+      "musicCategory": "ambient",
+      "thumbnailTheme": {
+        "palette": [
+          "#10131C",
+          "#E7B75A"
+        ],
+        "textLimitWords": 4
+      },
+      "faceless": false,
+      "legacyEngine": "cinematic",
+      "visualEngines": [
+        {
+          "id": "stock",
+          "availability": "conditional",
+          "label": "Limited in free mode"
+        },
+        {
+          "id": "procedural",
+          "availability": "available",
+          "label": "Available in free mode"
+        },
+        {
+          "id": "motion-graphics",
+          "availability": "limited",
+          "label": "Limited in free mode"
+        },
+        {
+          "id": "imported-clip",
+          "availability": "limited",
+          "label": "Limited in free mode"
+        }
+      ],
+      "freeModeNote": "Unavailable engines are shown as limited and are never silently substituted."
+    },
+    {
+      "id": "cinematic-motivational-cinema",
+      "categoryId": "cinematic",
+      "name": "motivational cinema",
+      "version": 1,
+      "order": 7,
+      "scriptTemplate": "measured-documentary: introduce the specific topic, build a clear narrative, and finish with a complete conclusion and call to action.",
+      "hookTypes": [
+        "curiosity",
+        "question",
+        "problem",
+        "story-opening",
+        "educational-promise"
+      ],
+      "sceneRules": {
+        "requireNarrationOrPurpose": true,
+        "relevanceRequired": true,
+        "maintainStyleBible": true
+      },
+      "visualStyleGuide": "motivational cinema; coherent palette, lighting, camera grammar, and scene-to-scene continuity.",
+      "defaultVoiceStyle": "documentary",
+      "captionPreset": "documentary",
+      "musicCategory": "horror",
+      "thumbnailTheme": {
+        "palette": [
+          "#10131C",
+          "#E7B75A"
+        ],
+        "textLimitWords": 4
+      },
+      "faceless": false,
+      "legacyEngine": "cinematic",
+      "visualEngines": [
+        {
+          "id": "stock",
+          "availability": "conditional",
+          "label": "Limited in free mode"
+        },
+        {
+          "id": "procedural",
+          "availability": "available",
+          "label": "Available in free mode"
+        },
+        {
+          "id": "motion-graphics",
+          "availability": "limited",
+          "label": "Limited in free mode"
+        },
+        {
+          "id": "imported-clip",
+          "availability": "limited",
+          "label": "Limited in free mode"
+        }
+      ],
+      "freeModeNote": "Unavailable engines are shown as limited and are never silently substituted."
+    },
+    {
+      "id": "cinematic-emotional-storytelling",
+      "categoryId": "cinematic",
+      "name": "emotional storytelling",
+      "version": 1,
+      "order": 8,
+      "scriptTemplate": "measured-documentary: introduce the specific topic, build a clear narrative, and finish with a complete conclusion and call to action.",
+      "hookTypes": [
+        "curiosity",
+        "question",
+        "problem",
+        "story-opening",
+        "educational-promise"
+      ],
+      "sceneRules": {
+        "requireNarrationOrPurpose": true,
+        "relevanceRequired": true,
+        "maintainStyleBible": true
+      },
+      "visualStyleGuide": "emotional storytelling; coherent palette, lighting, camera grammar, and scene-to-scene continuity.",
+      "defaultVoiceStyle": "documentary",
+      "captionPreset": "documentary",
+      "musicCategory": "suspense",
+      "thumbnailTheme": {
+        "palette": [
+          "#10131C",
+          "#E7B75A"
+        ],
+        "textLimitWords": 4
+      },
+      "faceless": false,
+      "legacyEngine": "cinematic",
+      "visualEngines": [
+        {
+          "id": "stock",
+          "availability": "conditional",
+          "label": "Limited in free mode"
+        },
+        {
+          "id": "procedural",
+          "availability": "available",
+          "label": "Available in free mode"
+        },
+        {
+          "id": "motion-graphics",
+          "availability": "limited",
+          "label": "Limited in free mode"
+        },
+        {
+          "id": "imported-clip",
+          "availability": "limited",
+          "label": "Limited in free mode"
+        }
+      ],
+      "freeModeNote": "Unavailable engines are shown as limited and are never silently substituted."
+    },
+    {
+      "id": "cinematic-dark-cinematic",
+      "categoryId": "cinematic",
+      "name": "dark cinematic",
+      "version": 1,
+      "order": 9,
+      "scriptTemplate": "measured-documentary: introduce the specific topic, build a clear narrative, and finish with a complete conclusion and call to action.",
+      "hookTypes": [
+        "curiosity",
+        "question",
+        "problem",
+        "story-opening",
+        "educational-promise"
+      ],
+      "sceneRules": {
+        "requireNarrationOrPurpose": true,
+        "relevanceRequired": true,
+        "maintainStyleBible": true
+      },
+      "visualStyleGuide": "dark cinematic; coherent palette, lighting, camera grammar, and scene-to-scene continuity.",
+      "defaultVoiceStyle": "documentary",
+      "captionPreset": "documentary",
+      "musicCategory": "emotional",
+      "thumbnailTheme": {
+        "palette": [
+          "#10131C",
+          "#E7B75A"
+        ],
+        "textLimitWords": 4
+      },
+      "faceless": false,
+      "legacyEngine": "cinematic",
+      "visualEngines": [
+        {
+          "id": "stock",
+          "availability": "conditional",
+          "label": "Limited in free mode"
+        },
+        {
+          "id": "procedural",
+          "availability": "available",
+          "label": "Available in free mode"
+        },
+        {
+          "id": "motion-graphics",
+          "availability": "limited",
+          "label": "Limited in free mode"
+        },
+        {
+          "id": "imported-clip",
+          "availability": "limited",
+          "label": "Limited in free mode"
+        }
+      ],
+      "freeModeNote": "Unavailable engines are shown as limited and are never silently substituted."
+    },
+    {
+      "id": "cinematic-realistic-film-scenes",
+      "categoryId": "cinematic",
+      "name": "realistic film scenes",
+      "version": 1,
+      "order": 10,
+      "scriptTemplate": "measured-documentary: introduce the specific topic, build a clear narrative, and finish with a complete conclusion and call to action.",
+      "hookTypes": [
+        "curiosity",
+        "question",
+        "problem",
+        "story-opening",
+        "educational-promise"
+      ],
+      "sceneRules": {
+        "requireNarrationOrPurpose": true,
+        "relevanceRequired": true,
+        "maintainStyleBible": true
+      },
+      "visualStyleGuide": "realistic film scenes; coherent palette, lighting, camera grammar, and scene-to-scene continuity.",
+      "defaultVoiceStyle": "documentary",
+      "captionPreset": "documentary",
+      "musicCategory": "motivational",
+      "thumbnailTheme": {
+        "palette": [
+          "#10131C",
+          "#E7B75A"
+        ],
+        "textLimitWords": 4
+      },
+      "faceless": false,
+      "legacyEngine": "cinematic",
+      "visualEngines": [
+        {
+          "id": "stock",
+          "availability": "conditional",
+          "label": "Limited in free mode"
+        },
+        {
+          "id": "procedural",
+          "availability": "available",
+          "label": "Available in free mode"
+        },
+        {
+          "id": "motion-graphics",
+          "availability": "limited",
+          "label": "Limited in free mode"
+        },
+        {
+          "id": "imported-clip",
+          "availability": "limited",
+          "label": "Limited in free mode"
+        }
+      ],
+      "freeModeNote": "Unavailable engines are shown as limited and are never silently substituted."
+    },
+    {
+      "id": "cinematic-architecture-and-lifestyle",
+      "categoryId": "cinematic",
+      "name": "architecture and lifestyle",
+      "version": 1,
+      "order": 11,
+      "scriptTemplate": "measured-documentary: introduce the specific topic, build a clear narrative, and finish with a complete conclusion and call to action.",
+      "hookTypes": [
+        "curiosity",
+        "question",
+        "problem",
+        "story-opening",
+        "educational-promise"
+      ],
+      "sceneRules": {
+        "requireNarrationOrPurpose": true,
+        "relevanceRequired": true,
+        "maintainStyleBible": true
+      },
+      "visualStyleGuide": "architecture and lifestyle; coherent palette, lighting, camera grammar, and scene-to-scene continuity.",
+      "defaultVoiceStyle": "documentary",
+      "captionPreset": "documentary",
+      "musicCategory": "documentary",
+      "thumbnailTheme": {
+        "palette": [
+          "#10131C",
+          "#E7B75A"
+        ],
+        "textLimitWords": 4
+      },
+      "faceless": false,
+      "legacyEngine": "cinematic",
+      "visualEngines": [
+        {
+          "id": "stock",
+          "availability": "conditional",
+          "label": "Limited in free mode"
+        },
+        {
+          "id": "procedural",
+          "availability": "available",
+          "label": "Available in free mode"
+        },
+        {
+          "id": "motion-graphics",
+          "availability": "limited",
+          "label": "Limited in free mode"
+        },
+        {
+          "id": "imported-clip",
+          "availability": "limited",
+          "label": "Limited in free mode"
+        }
+      ],
+      "freeModeNote": "Unavailable engines are shown as limited and are never silently substituted."
+    },
+    {
+      "id": "ai-generated-text-to-video",
+      "categoryId": "ai-generated",
+      "name": "text-to-video",
+      "version": 1,
+      "order": 0,
+      "scriptTemplate": "clear-explanatory: introduce the specific topic, build a clear narrative, and finish with a complete conclusion and call to action.",
+      "hookTypes": [
+        "curiosity",
+        "question",
+        "problem",
+        "story-opening",
+        "educational-promise"
+      ],
+      "sceneRules": {
+        "requireNarrationOrPurpose": true,
+        "relevanceRequired": true,
+        "maintainStyleBible": true
+      },
+      "visualStyleGuide": "text-to-video; coherent palette, lighting, camera grammar, and scene-to-scene continuity.",
+      "defaultVoiceStyle": "natural",
+      "captionPreset": "modern-social",
+      "musicCategory": "horror",
+      "thumbnailTheme": {
+        "palette": [
+          "#10131C",
+          "#E7B75A"
+        ],
+        "textLimitWords": 4
+      },
+      "faceless": false,
+      "legacyEngine": "genai",
+      "visualEngines": [
+        {
+          "id": "imported-clip",
+          "availability": "limited",
+          "label": "Limited in free mode"
+        }
+      ],
+      "freeModeNote": "Text-to-video is unavailable in free mode; import an externally generated clip."
+    },
+    {
+      "id": "ai-generated-image-to-video",
+      "categoryId": "ai-generated",
+      "name": "image-to-video",
+      "version": 1,
+      "order": 1,
+      "scriptTemplate": "clear-explanatory: introduce the specific topic, build a clear narrative, and finish with a complete conclusion and call to action.",
+      "hookTypes": [
+        "curiosity",
+        "question",
+        "problem",
+        "story-opening",
+        "educational-promise"
+      ],
+      "sceneRules": {
+        "requireNarrationOrPurpose": true,
+        "relevanceRequired": true,
+        "maintainStyleBible": true
+      },
+      "visualStyleGuide": "image-to-video; coherent palette, lighting, camera grammar, and scene-to-scene continuity.",
+      "defaultVoiceStyle": "natural",
+      "captionPreset": "modern-social",
+      "musicCategory": "suspense",
+      "thumbnailTheme": {
+        "palette": [
+          "#10131C",
+          "#E7B75A"
+        ],
+        "textLimitWords": 4
+      },
+      "faceless": false,
+      "legacyEngine": "genai",
+      "visualEngines": [
+        {
+          "id": "pollinations",
+          "availability": "limited",
+          "label": "Limited in free mode"
+        },
+        {
+          "id": "procedural",
+          "availability": "available",
+          "label": "Available in free mode"
+        },
+        {
+          "id": "imported-clip",
+          "availability": "limited",
+          "label": "Limited in free mode"
+        }
+      ],
+      "freeModeNote": "Unavailable engines are shown as limited and are never silently substituted."
+    },
+    {
+      "id": "ai-generated-ai-generated-scenes",
+      "categoryId": "ai-generated",
+      "name": "AI-generated scenes",
+      "version": 1,
+      "order": 2,
+      "scriptTemplate": "clear-explanatory: introduce the specific topic, build a clear narrative, and finish with a complete conclusion and call to action.",
+      "hookTypes": [
+        "curiosity",
+        "question",
+        "problem",
+        "story-opening",
+        "educational-promise"
+      ],
+      "sceneRules": {
+        "requireNarrationOrPurpose": true,
+        "relevanceRequired": true,
+        "maintainStyleBible": true
+      },
+      "visualStyleGuide": "AI-generated scenes; coherent palette, lighting, camera grammar, and scene-to-scene continuity.",
+      "defaultVoiceStyle": "natural",
+      "captionPreset": "modern-social",
+      "musicCategory": "emotional",
+      "thumbnailTheme": {
+        "palette": [
+          "#10131C",
+          "#E7B75A"
+        ],
+        "textLimitWords": 4
+      },
+      "faceless": false,
+      "legacyEngine": "genai",
+      "visualEngines": [
+        {
+          "id": "pollinations",
+          "availability": "limited",
+          "label": "Limited in free mode"
+        },
+        {
+          "id": "procedural",
+          "availability": "available",
+          "label": "Available in free mode"
+        },
+        {
+          "id": "imported-clip",
+          "availability": "limited",
+          "label": "Limited in free mode"
+        }
+      ],
+      "freeModeNote": "Unavailable engines are shown as limited and are never silently substituted."
+    },
+    {
+      "id": "ai-generated-ai-storytelling",
+      "categoryId": "ai-generated",
+      "name": "AI storytelling",
+      "version": 1,
+      "order": 3,
+      "scriptTemplate": "clear-explanatory: introduce the specific topic, build a clear narrative, and finish with a complete conclusion and call to action.",
+      "hookTypes": [
+        "curiosity",
+        "question",
+        "problem",
+        "story-opening",
+        "educational-promise"
+      ],
+      "sceneRules": {
+        "requireNarrationOrPurpose": true,
+        "relevanceRequired": true,
+        "maintainStyleBible": true
+      },
+      "visualStyleGuide": "AI storytelling; coherent palette, lighting, camera grammar, and scene-to-scene continuity.",
+      "defaultVoiceStyle": "natural",
+      "captionPreset": "modern-social",
+      "musicCategory": "motivational",
+      "thumbnailTheme": {
+        "palette": [
+          "#10131C",
+          "#E7B75A"
+        ],
+        "textLimitWords": 4
+      },
+      "faceless": false,
+      "legacyEngine": "genai",
+      "visualEngines": [
+        {
+          "id": "pollinations",
+          "availability": "limited",
+          "label": "Limited in free mode"
+        },
+        {
+          "id": "procedural",
+          "availability": "available",
+          "label": "Available in free mode"
+        },
+        {
+          "id": "imported-clip",
+          "availability": "limited",
+          "label": "Limited in free mode"
+        }
+      ],
+      "freeModeNote": "Unavailable engines are shown as limited and are never silently substituted."
+    },
+    {
+      "id": "ai-generated-ai-characters",
+      "categoryId": "ai-generated",
+      "name": "AI characters",
+      "version": 1,
+      "order": 4,
+      "scriptTemplate": "clear-explanatory: introduce the specific topic, build a clear narrative, and finish with a complete conclusion and call to action.",
+      "hookTypes": [
+        "curiosity",
+        "question",
+        "problem",
+        "story-opening",
+        "educational-promise"
+      ],
+      "sceneRules": {
+        "requireNarrationOrPurpose": true,
+        "relevanceRequired": true,
+        "maintainStyleBible": true
+      },
+      "visualStyleGuide": "AI characters; coherent palette, lighting, camera grammar, and scene-to-scene continuity.",
+      "defaultVoiceStyle": "natural",
+      "captionPreset": "modern-social",
+      "musicCategory": "documentary",
+      "thumbnailTheme": {
+        "palette": [
+          "#10131C",
+          "#E7B75A"
+        ],
+        "textLimitWords": 4
+      },
+      "faceless": false,
+      "legacyEngine": "genai",
+      "visualEngines": [
+        {
+          "id": "pollinations",
+          "availability": "limited",
+          "label": "Limited in free mode"
+        },
+        {
+          "id": "procedural",
+          "availability": "available",
+          "label": "Available in free mode"
+        },
+        {
+          "id": "imported-clip",
+          "availability": "limited",
+          "label": "Limited in free mode"
+        }
+      ],
+      "freeModeNote": "Unavailable engines are shown as limited and are never silently substituted."
+    },
+    {
+      "id": "ai-generated-ai-environments",
+      "categoryId": "ai-generated",
+      "name": "AI environments",
+      "version": 1,
+      "order": 5,
+      "scriptTemplate": "clear-explanatory: introduce the specific topic, build a clear narrative, and finish with a complete conclusion and call to action.",
+      "hookTypes": [
+        "curiosity",
+        "question",
+        "problem",
+        "story-opening",
+        "educational-promise"
+      ],
+      "sceneRules": {
+        "requireNarrationOrPurpose": true,
+        "relevanceRequired": true,
+        "maintainStyleBible": true
+      },
+      "visualStyleGuide": "AI environments; coherent palette, lighting, camera grammar, and scene-to-scene continuity.",
+      "defaultVoiceStyle": "natural",
+      "captionPreset": "modern-social",
+      "musicCategory": "corporate",
+      "thumbnailTheme": {
+        "palette": [
+          "#10131C",
+          "#E7B75A"
+        ],
+        "textLimitWords": 4
+      },
+      "faceless": false,
+      "legacyEngine": "genai",
+      "visualEngines": [
+        {
+          "id": "pollinations",
+          "availability": "limited",
+          "label": "Limited in free mode"
+        },
+        {
+          "id": "procedural",
+          "availability": "available",
+          "label": "Available in free mode"
+        },
+        {
+          "id": "imported-clip",
+          "availability": "limited",
+          "label": "Limited in free mode"
+        }
+      ],
+      "freeModeNote": "Unavailable engines are shown as limited and are never silently substituted."
+    },
+    {
+      "id": "ai-generated-ai-advertisements",
+      "categoryId": "ai-generated",
+      "name": "AI advertisements",
+      "version": 1,
+      "order": 6,
+      "scriptTemplate": "clear-explanatory: introduce the specific topic, build a clear narrative, and finish with a complete conclusion and call to action.",
+      "hookTypes": [
+        "curiosity",
+        "question",
+        "problem",
+        "story-opening",
+        "educational-promise"
+      ],
+      "sceneRules": {
+        "requireNarrationOrPurpose": true,
+        "relevanceRequired": true,
+        "maintainStyleBible": true
+      },
+      "visualStyleGuide": "AI advertisements; coherent palette, lighting, camera grammar, and scene-to-scene continuity.",
+      "defaultVoiceStyle": "natural",
+      "captionPreset": "modern-social",
+      "musicCategory": "ambient",
+      "thumbnailTheme": {
+        "palette": [
+          "#10131C",
+          "#E7B75A"
+        ],
+        "textLimitWords": 4
+      },
+      "faceless": false,
+      "legacyEngine": "genai",
+      "visualEngines": [
+        {
+          "id": "pollinations",
+          "availability": "limited",
+          "label": "Limited in free mode"
+        },
+        {
+          "id": "procedural",
+          "availability": "available",
+          "label": "Available in free mode"
+        },
+        {
+          "id": "imported-clip",
+          "availability": "limited",
+          "label": "Limited in free mode"
+        }
+      ],
+      "freeModeNote": "Unavailable engines are shown as limited and are never silently substituted."
+    },
+    {
+      "id": "ai-generated-ai-product-videos",
+      "categoryId": "ai-generated",
+      "name": "AI product videos",
+      "version": 1,
+      "order": 7,
+      "scriptTemplate": "clear-explanatory: introduce the specific topic, build a clear narrative, and finish with a complete conclusion and call to action.",
+      "hookTypes": [
+        "curiosity",
+        "question",
+        "problem",
+        "story-opening",
+        "educational-promise"
+      ],
+      "sceneRules": {
+        "requireNarrationOrPurpose": true,
+        "relevanceRequired": true,
+        "maintainStyleBible": true
+      },
+      "visualStyleGuide": "AI product videos; coherent palette, lighting, camera grammar, and scene-to-scene continuity.",
+      "defaultVoiceStyle": "natural",
+      "captionPreset": "modern-social",
+      "musicCategory": "horror",
+      "thumbnailTheme": {
+        "palette": [
+          "#10131C",
+          "#E7B75A"
+        ],
+        "textLimitWords": 4
+      },
+      "faceless": false,
+      "legacyEngine": "genai",
+      "visualEngines": [
+        {
+          "id": "pollinations",
+          "availability": "limited",
+          "label": "Limited in free mode"
+        },
+        {
+          "id": "procedural",
+          "availability": "available",
+          "label": "Available in free mode"
+        },
+        {
+          "id": "imported-clip",
+          "availability": "limited",
+          "label": "Limited in free mode"
+        }
+      ],
+      "freeModeNote": "Unavailable engines are shown as limited and are never silently substituted."
+    },
+    {
+      "id": "ai-generated-ai-news-explainers",
+      "categoryId": "ai-generated",
+      "name": "AI news explainers",
+      "version": 1,
+      "order": 8,
+      "scriptTemplate": "clear-explanatory: introduce the specific topic, build a clear narrative, and finish with a complete conclusion and call to action.",
+      "hookTypes": [
+        "curiosity",
+        "question",
+        "problem",
+        "story-opening",
+        "educational-promise"
+      ],
+      "sceneRules": {
+        "requireNarrationOrPurpose": true,
+        "relevanceRequired": true,
+        "maintainStyleBible": true
+      },
+      "visualStyleGuide": "AI news explainers; coherent palette, lighting, camera grammar, and scene-to-scene continuity.",
+      "defaultVoiceStyle": "natural",
+      "captionPreset": "modern-social",
+      "musicCategory": "suspense",
+      "thumbnailTheme": {
+        "palette": [
+          "#10131C",
+          "#E7B75A"
+        ],
+        "textLimitWords": 4
+      },
+      "faceless": false,
+      "legacyEngine": "genai",
+      "visualEngines": [
+        {
+          "id": "pollinations",
+          "availability": "limited",
+          "label": "Limited in free mode"
+        },
+        {
+          "id": "procedural",
+          "availability": "available",
+          "label": "Available in free mode"
+        },
+        {
+          "id": "imported-clip",
+          "availability": "limited",
+          "label": "Limited in free mode"
+        }
+      ],
+      "freeModeNote": "Unavailable engines are shown as limited and are never silently substituted."
+    },
+    {
+      "id": "ai-generated-ai-fantasy",
+      "categoryId": "ai-generated",
+      "name": "AI fantasy",
+      "version": 1,
+      "order": 9,
+      "scriptTemplate": "clear-explanatory: introduce the specific topic, build a clear narrative, and finish with a complete conclusion and call to action.",
+      "hookTypes": [
+        "curiosity",
+        "question",
+        "problem",
+        "story-opening",
+        "educational-promise"
+      ],
+      "sceneRules": {
+        "requireNarrationOrPurpose": true,
+        "relevanceRequired": true,
+        "maintainStyleBible": true
+      },
+      "visualStyleGuide": "AI fantasy; coherent palette, lighting, camera grammar, and scene-to-scene continuity.",
+      "defaultVoiceStyle": "natural",
+      "captionPreset": "modern-social",
+      "musicCategory": "emotional",
+      "thumbnailTheme": {
+        "palette": [
+          "#10131C",
+          "#E7B75A"
+        ],
+        "textLimitWords": 4
+      },
+      "faceless": false,
+      "legacyEngine": "genai",
+      "visualEngines": [
+        {
+          "id": "pollinations",
+          "availability": "limited",
+          "label": "Limited in free mode"
+        },
+        {
+          "id": "procedural",
+          "availability": "available",
+          "label": "Available in free mode"
+        },
+        {
+          "id": "imported-clip",
+          "availability": "limited",
+          "label": "Limited in free mode"
+        }
+      ],
+      "freeModeNote": "Unavailable engines are shown as limited and are never silently substituted."
+    },
+    {
+      "id": "ai-generated-ai-science-fiction",
+      "categoryId": "ai-generated",
+      "name": "AI science fiction",
+      "version": 1,
+      "order": 10,
+      "scriptTemplate": "clear-explanatory: introduce the specific topic, build a clear narrative, and finish with a complete conclusion and call to action.",
+      "hookTypes": [
+        "curiosity",
+        "question",
+        "problem",
+        "story-opening",
+        "educational-promise"
+      ],
+      "sceneRules": {
+        "requireNarrationOrPurpose": true,
+        "relevanceRequired": true,
+        "maintainStyleBible": true
+      },
+      "visualStyleGuide": "AI science fiction; coherent palette, lighting, camera grammar, and scene-to-scene continuity.",
+      "defaultVoiceStyle": "natural",
+      "captionPreset": "modern-social",
+      "musicCategory": "motivational",
+      "thumbnailTheme": {
+        "palette": [
+          "#10131C",
+          "#E7B75A"
+        ],
+        "textLimitWords": 4
+      },
+      "faceless": false,
+      "legacyEngine": "genai",
+      "visualEngines": [
+        {
+          "id": "pollinations",
+          "availability": "limited",
+          "label": "Limited in free mode"
+        },
+        {
+          "id": "procedural",
+          "availability": "available",
+          "label": "Available in free mode"
+        },
+        {
+          "id": "imported-clip",
+          "availability": "limited",
+          "label": "Limited in free mode"
+        }
+      ],
+      "freeModeNote": "Unavailable engines are shown as limited and are never silently substituted."
+    },
+    {
+      "id": "ai-generated-ai-horror",
+      "categoryId": "ai-generated",
+      "name": "AI horror",
+      "version": 1,
+      "order": 11,
+      "scriptTemplate": "clear-explanatory: introduce the specific topic, build a clear narrative, and finish with a complete conclusion and call to action.",
+      "hookTypes": [
+        "curiosity",
+        "question",
+        "problem",
+        "story-opening",
+        "educational-promise"
+      ],
+      "sceneRules": {
+        "requireNarrationOrPurpose": true,
+        "relevanceRequired": true,
+        "maintainStyleBible": true
+      },
+      "visualStyleGuide": "AI horror; coherent palette, lighting, camera grammar, and scene-to-scene continuity.",
+      "defaultVoiceStyle": "natural",
+      "captionPreset": "modern-social",
+      "musicCategory": "documentary",
+      "thumbnailTheme": {
+        "palette": [
+          "#10131C",
+          "#E7B75A"
+        ],
+        "textLimitWords": 4
+      },
+      "faceless": false,
+      "legacyEngine": "genai",
+      "visualEngines": [
+        {
+          "id": "pollinations",
+          "availability": "limited",
+          "label": "Limited in free mode"
+        },
+        {
+          "id": "procedural",
+          "availability": "available",
+          "label": "Available in free mode"
+        },
+        {
+          "id": "imported-clip",
+          "availability": "limited",
+          "label": "Limited in free mode"
+        }
+      ],
+      "freeModeNote": "Unavailable engines are shown as limited and are never silently substituted."
+    },
+    {
+      "id": "ai-generated-ai-pov",
+      "categoryId": "ai-generated",
+      "name": "AI POV",
+      "version": 1,
+      "order": 12,
+      "scriptTemplate": "clear-explanatory: introduce the specific topic, build a clear narrative, and finish with a complete conclusion and call to action.",
+      "hookTypes": [
+        "curiosity",
+        "question",
+        "problem",
+        "story-opening",
+        "educational-promise"
+      ],
+      "sceneRules": {
+        "requireNarrationOrPurpose": true,
+        "relevanceRequired": true,
+        "maintainStyleBible": true
+      },
+      "visualStyleGuide": "AI POV; coherent palette, lighting, camera grammar, and scene-to-scene continuity.",
+      "defaultVoiceStyle": "natural",
+      "captionPreset": "modern-social",
+      "musicCategory": "corporate",
+      "thumbnailTheme": {
+        "palette": [
+          "#10131C",
+          "#E7B75A"
+        ],
+        "textLimitWords": 4
+      },
+      "faceless": false,
+      "legacyEngine": "genai",
+      "visualEngines": [
+        {
+          "id": "pollinations",
+          "availability": "limited",
+          "label": "Limited in free mode"
+        },
+        {
+          "id": "procedural",
+          "availability": "available",
+          "label": "Available in free mode"
+        },
+        {
+          "id": "imported-clip",
+          "availability": "limited",
+          "label": "Limited in free mode"
+        }
+      ],
+      "freeModeNote": "Unavailable engines are shown as limited and are never silently substituted."
+    },
+    {
+      "id": "animation-realistic-3d",
+      "categoryId": "animation",
+      "name": "realistic 3D",
+      "version": 1,
+      "order": 0,
+      "scriptTemplate": "visual-explainer: introduce the specific topic, build a clear narrative, and finish with a complete conclusion and call to action.",
+      "hookTypes": [
+        "curiosity",
+        "question",
+        "problem",
+        "story-opening",
+        "educational-promise"
+      ],
+      "sceneRules": {
+        "requireNarrationOrPurpose": true,
+        "relevanceRequired": true,
+        "maintainStyleBible": true
+      },
+      "visualStyleGuide": "realistic 3D; coherent palette, lighting, camera grammar, and scene-to-scene continuity.",
+      "defaultVoiceStyle": "conversational",
+      "captionPreset": "animated",
+      "musicCategory": "horror",
+      "thumbnailTheme": {
+        "palette": [
+          "#10131C",
+          "#E7B75A"
+        ],
+        "textLimitWords": 4
+      },
+      "faceless": false,
+      "legacyEngine": "animation",
+      "visualEngines": [
+        {
+          "id": "procedural",
+          "availability": "available",
+          "label": "Available in free mode"
+        },
+        {
+          "id": "motion-graphics",
+          "availability": "limited",
+          "label": "Limited in free mode"
+        },
+        {
+          "id": "imported-clip",
+          "availability": "limited",
+          "label": "Limited in free mode"
+        }
+      ],
+      "freeModeNote": "Unavailable engines are shown as limited and are never silently substituted."
+    },
+    {
+      "id": "animation-stylized-3d",
+      "categoryId": "animation",
+      "name": "stylized 3D",
+      "version": 1,
+      "order": 1,
+      "scriptTemplate": "visual-explainer: introduce the specific topic, build a clear narrative, and finish with a complete conclusion and call to action.",
+      "hookTypes": [
+        "curiosity",
+        "question",
+        "problem",
+        "story-opening",
+        "educational-promise"
+      ],
+      "sceneRules": {
+        "requireNarrationOrPurpose": true,
+        "relevanceRequired": true,
+        "maintainStyleBible": true
+      },
+      "visualStyleGuide": "stylized 3D; coherent palette, lighting, camera grammar, and scene-to-scene continuity.",
+      "defaultVoiceStyle": "conversational",
+      "captionPreset": "animated",
+      "musicCategory": "suspense",
+      "thumbnailTheme": {
+        "palette": [
+          "#10131C",
+          "#E7B75A"
+        ],
+        "textLimitWords": 4
+      },
+      "faceless": false,
+      "legacyEngine": "animation",
+      "visualEngines": [
+        {
+          "id": "procedural",
+          "availability": "available",
+          "label": "Available in free mode"
+        },
+        {
+          "id": "motion-graphics",
+          "availability": "limited",
+          "label": "Limited in free mode"
+        },
+        {
+          "id": "imported-clip",
+          "availability": "limited",
+          "label": "Limited in free mode"
+        }
+      ],
+      "freeModeNote": "Unavailable engines are shown as limited and are never silently substituted."
+    },
+    {
+      "id": "animation-original-animated-characters",
+      "categoryId": "animation",
+      "name": "original animated characters",
+      "version": 1,
+      "order": 2,
+      "scriptTemplate": "visual-explainer: introduce the specific topic, build a clear narrative, and finish with a complete conclusion and call to action.",
+      "hookTypes": [
+        "curiosity",
+        "question",
+        "problem",
+        "story-opening",
+        "educational-promise"
+      ],
+      "sceneRules": {
+        "requireNarrationOrPurpose": true,
+        "relevanceRequired": true,
+        "maintainStyleBible": true
+      },
+      "visualStyleGuide": "original animated characters; coherent palette, lighting, camera grammar, and scene-to-scene continuity.",
+      "defaultVoiceStyle": "conversational",
+      "captionPreset": "animated",
+      "musicCategory": "emotional",
+      "thumbnailTheme": {
+        "palette": [
+          "#10131C",
+          "#E7B75A"
+        ],
+        "textLimitWords": 4
+      },
+      "faceless": false,
+      "legacyEngine": "animation",
+      "visualEngines": [
+        {
+          "id": "procedural",
+          "availability": "available",
+          "label": "Available in free mode"
+        },
+        {
+          "id": "motion-graphics",
+          "availability": "limited",
+          "label": "Limited in free mode"
+        },
+        {
+          "id": "imported-clip",
+          "availability": "limited",
+          "label": "Limited in free mode"
+        }
+      ],
+      "freeModeNote": "Unavailable engines are shown as limited and are never silently substituted."
+    },
+    {
+      "id": "animation-3d-environments",
+      "categoryId": "animation",
+      "name": "3D environments",
+      "version": 1,
+      "order": 3,
+      "scriptTemplate": "visual-explainer: introduce the specific topic, build a clear narrative, and finish with a complete conclusion and call to action.",
+      "hookTypes": [
+        "curiosity",
+        "question",
+        "problem",
+        "story-opening",
+        "educational-promise"
+      ],
+      "sceneRules": {
+        "requireNarrationOrPurpose": true,
+        "relevanceRequired": true,
+        "maintainStyleBible": true
+      },
+      "visualStyleGuide": "3D environments; coherent palette, lighting, camera grammar, and scene-to-scene continuity.",
+      "defaultVoiceStyle": "conversational",
+      "captionPreset": "animated",
+      "musicCategory": "motivational",
+      "thumbnailTheme": {
+        "palette": [
+          "#10131C",
+          "#E7B75A"
+        ],
+        "textLimitWords": 4
+      },
+      "faceless": false,
+      "legacyEngine": "animation",
+      "visualEngines": [
+        {
+          "id": "procedural",
+          "availability": "available",
+          "label": "Available in free mode"
+        },
+        {
+          "id": "motion-graphics",
+          "availability": "limited",
+          "label": "Limited in free mode"
+        },
+        {
+          "id": "imported-clip",
+          "availability": "limited",
+          "label": "Limited in free mode"
+        }
+      ],
+      "freeModeNote": "Unavailable engines are shown as limited and are never silently substituted."
+    },
+    {
+      "id": "animation-3d-product-animation",
+      "categoryId": "animation",
+      "name": "3D product animation",
+      "version": 1,
+      "order": 4,
+      "scriptTemplate": "visual-explainer: introduce the specific topic, build a clear narrative, and finish with a complete conclusion and call to action.",
+      "hookTypes": [
+        "curiosity",
+        "question",
+        "problem",
+        "story-opening",
+        "educational-promise"
+      ],
+      "sceneRules": {
+        "requireNarrationOrPurpose": true,
+        "relevanceRequired": true,
+        "maintainStyleBible": true
+      },
+      "visualStyleGuide": "3D product animation; coherent palette, lighting, camera grammar, and scene-to-scene continuity.",
+      "defaultVoiceStyle": "conversational",
+      "captionPreset": "animated",
+      "musicCategory": "documentary",
+      "thumbnailTheme": {
+        "palette": [
+          "#10131C",
+          "#E7B75A"
+        ],
+        "textLimitWords": 4
+      },
+      "faceless": false,
+      "legacyEngine": "animation",
+      "visualEngines": [
+        {
+          "id": "procedural",
+          "availability": "available",
+          "label": "Available in free mode"
+        },
+        {
+          "id": "motion-graphics",
+          "availability": "limited",
+          "label": "Limited in free mode"
+        },
+        {
+          "id": "imported-clip",
+          "availability": "limited",
+          "label": "Limited in free mode"
+        }
+      ],
+      "freeModeNote": "Unavailable engines are shown as limited and are never silently substituted."
+    },
+    {
+      "id": "animation-3d-explainer-videos",
+      "categoryId": "animation",
+      "name": "3D explainer videos",
+      "version": 1,
+      "order": 5,
+      "scriptTemplate": "visual-explainer: introduce the specific topic, build a clear narrative, and finish with a complete conclusion and call to action.",
+      "hookTypes": [
+        "curiosity",
+        "question",
+        "problem",
+        "story-opening",
+        "educational-promise"
+      ],
+      "sceneRules": {
+        "requireNarrationOrPurpose": true,
+        "relevanceRequired": true,
+        "maintainStyleBible": true
+      },
+      "visualStyleGuide": "3D explainer videos; coherent palette, lighting, camera grammar, and scene-to-scene continuity.",
+      "defaultVoiceStyle": "conversational",
+      "captionPreset": "animated",
+      "musicCategory": "corporate",
+      "thumbnailTheme": {
+        "palette": [
+          "#10131C",
+          "#E7B75A"
+        ],
+        "textLimitWords": 4
+      },
+      "faceless": false,
+      "legacyEngine": "animation",
+      "visualEngines": [
+        {
+          "id": "procedural",
+          "availability": "available",
+          "label": "Available in free mode"
+        },
+        {
+          "id": "motion-graphics",
+          "availability": "limited",
+          "label": "Limited in free mode"
+        },
+        {
+          "id": "imported-clip",
+          "availability": "limited",
+          "label": "Limited in free mode"
+        }
+      ],
+      "freeModeNote": "Unavailable engines are shown as limited and are never silently substituted."
+    },
+    {
+      "id": "animation-2d-animation",
+      "categoryId": "animation",
+      "name": "2D animation",
+      "version": 1,
+      "order": 6,
+      "scriptTemplate": "visual-explainer: introduce the specific topic, build a clear narrative, and finish with a complete conclusion and call to action.",
+      "hookTypes": [
+        "curiosity",
+        "question",
+        "problem",
+        "story-opening",
+        "educational-promise"
+      ],
+      "sceneRules": {
+        "requireNarrationOrPurpose": true,
+        "relevanceRequired": true,
+        "maintainStyleBible": true
+      },
+      "visualStyleGuide": "2D animation; coherent palette, lighting, camera grammar, and scene-to-scene continuity.",
+      "defaultVoiceStyle": "conversational",
+      "captionPreset": "animated",
+      "musicCategory": "ambient",
+      "thumbnailTheme": {
+        "palette": [
+          "#10131C",
+          "#E7B75A"
+        ],
+        "textLimitWords": 4
+      },
+      "faceless": false,
+      "legacyEngine": "animation",
+      "visualEngines": [
+        {
+          "id": "procedural",
+          "availability": "available",
+          "label": "Available in free mode"
+        },
+        {
+          "id": "motion-graphics",
+          "availability": "limited",
+          "label": "Limited in free mode"
+        },
+        {
+          "id": "imported-clip",
+          "availability": "limited",
+          "label": "Limited in free mode"
+        }
+      ],
+      "freeModeNote": "Unavailable engines are shown as limited and are never silently substituted."
+    },
+    {
+      "id": "animation-cartoon-animation",
+      "categoryId": "animation",
+      "name": "cartoon animation",
+      "version": 1,
+      "order": 7,
+      "scriptTemplate": "visual-explainer: introduce the specific topic, build a clear narrative, and finish with a complete conclusion and call to action.",
+      "hookTypes": [
+        "curiosity",
+        "question",
+        "problem",
+        "story-opening",
+        "educational-promise"
+      ],
+      "sceneRules": {
+        "requireNarrationOrPurpose": true,
+        "relevanceRequired": true,
+        "maintainStyleBible": true
+      },
+      "visualStyleGuide": "cartoon animation; coherent palette, lighting, camera grammar, and scene-to-scene continuity.",
+      "defaultVoiceStyle": "conversational",
+      "captionPreset": "animated",
+      "musicCategory": "horror",
+      "thumbnailTheme": {
+        "palette": [
+          "#10131C",
+          "#E7B75A"
+        ],
+        "textLimitWords": 4
+      },
+      "faceless": false,
+      "legacyEngine": "animation",
+      "visualEngines": [
+        {
+          "id": "procedural",
+          "availability": "available",
+          "label": "Available in free mode"
+        },
+        {
+          "id": "motion-graphics",
+          "availability": "limited",
+          "label": "Limited in free mode"
+        },
+        {
+          "id": "imported-clip",
+          "availability": "limited",
+          "label": "Limited in free mode"
+        }
+      ],
+      "freeModeNote": "Unavailable engines are shown as limited and are never silently substituted."
+    },
+    {
+      "id": "animation-motion-graphics",
+      "categoryId": "animation",
+      "name": "motion graphics",
+      "version": 1,
+      "order": 8,
+      "scriptTemplate": "visual-explainer: introduce the specific topic, build a clear narrative, and finish with a complete conclusion and call to action.",
+      "hookTypes": [
+        "curiosity",
+        "question",
+        "problem",
+        "story-opening",
+        "educational-promise"
+      ],
+      "sceneRules": {
+        "requireNarrationOrPurpose": true,
+        "relevanceRequired": true,
+        "maintainStyleBible": true
+      },
+      "visualStyleGuide": "motion graphics; coherent palette, lighting, camera grammar, and scene-to-scene continuity.",
+      "defaultVoiceStyle": "conversational",
+      "captionPreset": "animated",
+      "musicCategory": "suspense",
+      "thumbnailTheme": {
+        "palette": [
+          "#10131C",
+          "#E7B75A"
+        ],
+        "textLimitWords": 4
+      },
+      "faceless": false,
+      "legacyEngine": "animation",
+      "visualEngines": [
+        {
+          "id": "procedural",
+          "availability": "available",
+          "label": "Available in free mode"
+        },
+        {
+          "id": "motion-graphics",
+          "availability": "limited",
+          "label": "Limited in free mode"
+        },
+        {
+          "id": "imported-clip",
+          "availability": "limited",
+          "label": "Limited in free mode"
+        }
+      ],
+      "freeModeNote": "Unavailable engines are shown as limited and are never silently substituted."
+    },
+    {
+      "id": "animation-abstract-animation",
+      "categoryId": "animation",
+      "name": "abstract animation",
+      "version": 1,
+      "order": 9,
+      "scriptTemplate": "visual-explainer: introduce the specific topic, build a clear narrative, and finish with a complete conclusion and call to action.",
+      "hookTypes": [
+        "curiosity",
+        "question",
+        "problem",
+        "story-opening",
+        "educational-promise"
+      ],
+      "sceneRules": {
+        "requireNarrationOrPurpose": true,
+        "relevanceRequired": true,
+        "maintainStyleBible": true
+      },
+      "visualStyleGuide": "abstract animation; coherent palette, lighting, camera grammar, and scene-to-scene continuity.",
+      "defaultVoiceStyle": "conversational",
+      "captionPreset": "animated",
+      "musicCategory": "emotional",
+      "thumbnailTheme": {
+        "palette": [
+          "#10131C",
+          "#E7B75A"
+        ],
+        "textLimitWords": 4
+      },
+      "faceless": true,
+      "legacyEngine": "animation",
+      "visualEngines": [
+        {
+          "id": "procedural",
+          "availability": "available",
+          "label": "Available in free mode"
+        },
+        {
+          "id": "motion-graphics",
+          "availability": "limited",
+          "label": "Limited in free mode"
+        },
+        {
+          "id": "imported-clip",
+          "availability": "limited",
+          "label": "Limited in free mode"
+        }
+      ],
+      "freeModeNote": "Unavailable engines are shown as limited and are never silently substituted."
+    },
+    {
+      "id": "animation-whiteboard-animation",
+      "categoryId": "animation",
+      "name": "whiteboard animation",
+      "version": 1,
+      "order": 10,
+      "scriptTemplate": "visual-explainer: introduce the specific topic, build a clear narrative, and finish with a complete conclusion and call to action.",
+      "hookTypes": [
+        "curiosity",
+        "question",
+        "problem",
+        "story-opening",
+        "educational-promise"
+      ],
+      "sceneRules": {
+        "requireNarrationOrPurpose": true,
+        "relevanceRequired": true,
+        "maintainStyleBible": true
+      },
+      "visualStyleGuide": "whiteboard animation; coherent palette, lighting, camera grammar, and scene-to-scene continuity.",
+      "defaultVoiceStyle": "conversational",
+      "captionPreset": "animated",
+      "musicCategory": "motivational",
+      "thumbnailTheme": {
+        "palette": [
+          "#10131C",
+          "#E7B75A"
+        ],
+        "textLimitWords": 4
+      },
+      "faceless": true,
+      "legacyEngine": "animation",
+      "visualEngines": [
+        {
+          "id": "procedural",
+          "availability": "available",
+          "label": "Available in free mode"
+        },
+        {
+          "id": "motion-graphics",
+          "availability": "limited",
+          "label": "Limited in free mode"
+        },
+        {
+          "id": "imported-clip",
+          "availability": "limited",
+          "label": "Limited in free mode"
+        }
+      ],
+      "freeModeNote": "Unavailable engines are shown as limited and are never silently substituted."
+    },
+    {
+      "id": "animation-infographic-animation",
+      "categoryId": "animation",
+      "name": "infographic animation",
+      "version": 1,
+      "order": 11,
+      "scriptTemplate": "visual-explainer: introduce the specific topic, build a clear narrative, and finish with a complete conclusion and call to action.",
+      "hookTypes": [
+        "curiosity",
+        "question",
+        "problem",
+        "story-opening",
+        "educational-promise"
+      ],
+      "sceneRules": {
+        "requireNarrationOrPurpose": true,
+        "relevanceRequired": true,
+        "maintainStyleBible": true
+      },
+      "visualStyleGuide": "infographic animation; coherent palette, lighting, camera grammar, and scene-to-scene continuity.",
+      "defaultVoiceStyle": "conversational",
+      "captionPreset": "animated",
+      "musicCategory": "documentary",
+      "thumbnailTheme": {
+        "palette": [
+          "#10131C",
+          "#E7B75A"
+        ],
+        "textLimitWords": 4
+      },
+      "faceless": true,
+      "legacyEngine": "animation",
+      "visualEngines": [
+        {
+          "id": "procedural",
+          "availability": "available",
+          "label": "Available in free mode"
+        },
+        {
+          "id": "motion-graphics",
+          "availability": "limited",
+          "label": "Limited in free mode"
+        },
+        {
+          "id": "imported-clip",
+          "availability": "limited",
+          "label": "Limited in free mode"
+        }
+      ],
+      "freeModeNote": "Unavailable engines are shown as limited and are never silently substituted."
+    },
+    {
+      "id": "typography-kinetic-typography",
+      "categoryId": "typography",
+      "name": "kinetic typography",
+      "version": 1,
+      "order": 0,
+      "scriptTemplate": "concise-reflective: introduce the specific topic, build a clear narrative, and finish with a complete conclusion and call to action.",
+      "hookTypes": [
+        "curiosity",
+        "question",
+        "problem",
+        "story-opening",
+        "educational-promise"
+      ],
+      "sceneRules": {
+        "requireNarrationOrPurpose": true,
+        "relevanceRequired": true,
+        "maintainStyleBible": true
+      },
+      "visualStyleGuide": "kinetic typography; coherent palette, lighting, camera grammar, and scene-to-scene continuity.",
+      "defaultVoiceStyle": "calm",
+      "captionPreset": "kinetic",
+      "musicCategory": "horror",
+      "thumbnailTheme": {
+        "palette": [
+          "#10131C",
+          "#E7B75A"
+        ],
+        "textLimitWords": 4
+      },
+      "faceless": true,
+      "legacyEngine": "typography",
+      "visualEngines": [
+        {
+          "id": "procedural",
+          "availability": "available",
+          "label": "Available in free mode"
+        },
+        {
+          "id": "motion-graphics",
+          "availability": "available",
+          "label": "Available in free mode"
+        }
+      ],
+      "freeModeNote": "Unavailable engines are shown as limited and are never silently substituted."
+    },
+    {
+      "id": "typography-animated-quotes",
+      "categoryId": "typography",
+      "name": "animated quotes",
+      "version": 1,
+      "order": 1,
+      "scriptTemplate": "concise-reflective: introduce the specific topic, build a clear narrative, and finish with a complete conclusion and call to action.",
+      "hookTypes": [
+        "curiosity",
+        "question",
+        "problem",
+        "story-opening",
+        "educational-promise"
+      ],
+      "sceneRules": {
+        "requireNarrationOrPurpose": true,
+        "relevanceRequired": true,
+        "maintainStyleBible": true
+      },
+      "visualStyleGuide": "animated quotes; coherent palette, lighting, camera grammar, and scene-to-scene continuity.",
+      "defaultVoiceStyle": "calm",
+      "captionPreset": "kinetic",
+      "musicCategory": "suspense",
+      "thumbnailTheme": {
+        "palette": [
+          "#10131C",
+          "#E7B75A"
+        ],
+        "textLimitWords": 4
+      },
+      "faceless": true,
+      "legacyEngine": "typography",
+      "visualEngines": [
+        {
+          "id": "procedural",
+          "availability": "available",
+          "label": "Available in free mode"
+        },
+        {
+          "id": "motion-graphics",
+          "availability": "available",
+          "label": "Available in free mode"
+        }
+      ],
+      "freeModeNote": "Unavailable engines are shown as limited and are never silently substituted."
+    },
+    {
+      "id": "typography-motivational-typography",
+      "categoryId": "typography",
+      "name": "motivational typography",
+      "version": 1,
+      "order": 2,
+      "scriptTemplate": "concise-reflective: introduce the specific topic, build a clear narrative, and finish with a complete conclusion and call to action.",
+      "hookTypes": [
+        "curiosity",
+        "question",
+        "problem",
+        "story-opening",
+        "educational-promise"
+      ],
+      "sceneRules": {
+        "requireNarrationOrPurpose": true,
+        "relevanceRequired": true,
+        "maintainStyleBible": true
+      },
+      "visualStyleGuide": "motivational typography; coherent palette, lighting, camera grammar, and scene-to-scene continuity.",
+      "defaultVoiceStyle": "calm",
+      "captionPreset": "kinetic",
+      "musicCategory": "emotional",
+      "thumbnailTheme": {
+        "palette": [
+          "#10131C",
+          "#E7B75A"
+        ],
+        "textLimitWords": 4
+      },
+      "faceless": true,
+      "legacyEngine": "typography",
+      "visualEngines": [
+        {
+          "id": "procedural",
+          "availability": "available",
+          "label": "Available in free mode"
+        },
+        {
+          "id": "motion-graphics",
+          "availability": "available",
+          "label": "Available in free mode"
+        }
+      ],
+      "freeModeNote": "Unavailable engines are shown as limited and are never silently substituted."
+    },
+    {
+      "id": "typography-stoicism",
+      "categoryId": "typography",
+      "name": "stoicism",
+      "version": 1,
+      "order": 3,
+      "scriptTemplate": "concise-reflective: introduce the specific topic, build a clear narrative, and finish with a complete conclusion and call to action.",
+      "hookTypes": [
+        "curiosity",
+        "question",
+        "problem",
+        "story-opening",
+        "educational-promise"
+      ],
+      "sceneRules": {
+        "requireNarrationOrPurpose": true,
+        "relevanceRequired": true,
+        "maintainStyleBible": true
+      },
+      "visualStyleGuide": "stoicism; coherent palette, lighting, camera grammar, and scene-to-scene continuity.",
+      "defaultVoiceStyle": "calm",
+      "captionPreset": "kinetic",
+      "musicCategory": "motivational",
+      "thumbnailTheme": {
+        "palette": [
+          "#10131C",
+          "#E7B75A"
+        ],
+        "textLimitWords": 4
+      },
+      "faceless": true,
+      "legacyEngine": "typography",
+      "visualEngines": [
+        {
+          "id": "procedural",
+          "availability": "available",
+          "label": "Available in free mode"
+        },
+        {
+          "id": "motion-graphics",
+          "availability": "available",
+          "label": "Available in free mode"
+        }
+      ],
+      "freeModeNote": "Unavailable engines are shown as limited and are never silently substituted."
+    },
+    {
+      "id": "typography-psychology",
+      "categoryId": "typography",
+      "name": "psychology",
+      "version": 1,
+      "order": 4,
+      "scriptTemplate": "concise-reflective: introduce the specific topic, build a clear narrative, and finish with a complete conclusion and call to action.",
+      "hookTypes": [
+        "curiosity",
+        "question",
+        "problem",
+        "story-opening",
+        "educational-promise"
+      ],
+      "sceneRules": {
+        "requireNarrationOrPurpose": true,
+        "relevanceRequired": true,
+        "maintainStyleBible": true
+      },
+      "visualStyleGuide": "psychology; coherent palette, lighting, camera grammar, and scene-to-scene continuity.",
+      "defaultVoiceStyle": "calm",
+      "captionPreset": "kinetic",
+      "musicCategory": "documentary",
+      "thumbnailTheme": {
+        "palette": [
+          "#10131C",
+          "#E7B75A"
+        ],
+        "textLimitWords": 4
+      },
+      "faceless": true,
+      "legacyEngine": "typography",
+      "visualEngines": [
+        {
+          "id": "procedural",
+          "availability": "available",
+          "label": "Available in free mode"
+        },
+        {
+          "id": "motion-graphics",
+          "availability": "available",
+          "label": "Available in free mode"
+        }
+      ],
+      "freeModeNote": "Unavailable engines are shown as limited and are never silently substituted."
+    },
+    {
+      "id": "typography-philosophy",
+      "categoryId": "typography",
+      "name": "philosophy",
+      "version": 1,
+      "order": 5,
+      "scriptTemplate": "concise-reflective: introduce the specific topic, build a clear narrative, and finish with a complete conclusion and call to action.",
+      "hookTypes": [
+        "curiosity",
+        "question",
+        "problem",
+        "story-opening",
+        "educational-promise"
+      ],
+      "sceneRules": {
+        "requireNarrationOrPurpose": true,
+        "relevanceRequired": true,
+        "maintainStyleBible": true
+      },
+      "visualStyleGuide": "philosophy; coherent palette, lighting, camera grammar, and scene-to-scene continuity.",
+      "defaultVoiceStyle": "calm",
+      "captionPreset": "kinetic",
+      "musicCategory": "corporate",
+      "thumbnailTheme": {
+        "palette": [
+          "#10131C",
+          "#E7B75A"
+        ],
+        "textLimitWords": 4
+      },
+      "faceless": true,
+      "legacyEngine": "typography",
+      "visualEngines": [
+        {
+          "id": "procedural",
+          "availability": "available",
+          "label": "Available in free mode"
+        },
+        {
+          "id": "motion-graphics",
+          "availability": "available",
+          "label": "Available in free mode"
+        }
+      ],
+      "freeModeNote": "Unavailable engines are shown as limited and are never silently substituted."
+    },
+    {
+      "id": "typography-business-facts",
+      "categoryId": "typography",
+      "name": "business facts",
+      "version": 1,
+      "order": 6,
+      "scriptTemplate": "concise-reflective: introduce the specific topic, build a clear narrative, and finish with a complete conclusion and call to action.",
+      "hookTypes": [
+        "curiosity",
+        "question",
+        "problem",
+        "story-opening",
+        "educational-promise"
+      ],
+      "sceneRules": {
+        "requireNarrationOrPurpose": true,
+        "relevanceRequired": true,
+        "maintainStyleBible": true
+      },
+      "visualStyleGuide": "business facts; coherent palette, lighting, camera grammar, and scene-to-scene continuity.",
+      "defaultVoiceStyle": "calm",
+      "captionPreset": "kinetic",
+      "musicCategory": "ambient",
+      "thumbnailTheme": {
+        "palette": [
+          "#10131C",
+          "#E7B75A"
+        ],
+        "textLimitWords": 4
+      },
+      "faceless": true,
+      "legacyEngine": "typography",
+      "visualEngines": [
+        {
+          "id": "procedural",
+          "availability": "available",
+          "label": "Available in free mode"
+        },
+        {
+          "id": "motion-graphics",
+          "availability": "available",
+          "label": "Available in free mode"
+        }
+      ],
+      "freeModeNote": "Unavailable engines are shown as limited and are never silently substituted."
+    },
+    {
+      "id": "typography-finance-facts",
+      "categoryId": "typography",
+      "name": "finance facts",
+      "version": 1,
+      "order": 7,
+      "scriptTemplate": "concise-reflective: introduce the specific topic, build a clear narrative, and finish with a complete conclusion and call to action.",
+      "hookTypes": [
+        "curiosity",
+        "question",
+        "problem",
+        "story-opening",
+        "educational-promise"
+      ],
+      "sceneRules": {
+        "requireNarrationOrPurpose": true,
+        "relevanceRequired": true,
+        "maintainStyleBible": true
+      },
+      "visualStyleGuide": "finance facts; coherent palette, lighting, camera grammar, and scene-to-scene continuity.",
+      "defaultVoiceStyle": "calm",
+      "captionPreset": "kinetic",
+      "musicCategory": "horror",
+      "thumbnailTheme": {
+        "palette": [
+          "#10131C",
+          "#E7B75A"
+        ],
+        "textLimitWords": 4
+      },
+      "faceless": true,
+      "legacyEngine": "typography",
+      "visualEngines": [
+        {
+          "id": "procedural",
+          "availability": "available",
+          "label": "Available in free mode"
+        },
+        {
+          "id": "motion-graphics",
+          "availability": "available",
+          "label": "Available in free mode"
+        }
+      ],
+      "freeModeNote": "Unavailable engines are shown as limited and are never silently substituted."
+    },
+    {
+      "id": "typography-educational-typography",
+      "categoryId": "typography",
+      "name": "educational typography",
+      "version": 1,
+      "order": 8,
+      "scriptTemplate": "concise-reflective: introduce the specific topic, build a clear narrative, and finish with a complete conclusion and call to action.",
+      "hookTypes": [
+        "curiosity",
+        "question",
+        "problem",
+        "story-opening",
+        "educational-promise"
+      ],
+      "sceneRules": {
+        "requireNarrationOrPurpose": true,
+        "relevanceRequired": true,
+        "maintainStyleBible": true
+      },
+      "visualStyleGuide": "educational typography; coherent palette, lighting, camera grammar, and scene-to-scene continuity.",
+      "defaultVoiceStyle": "calm",
+      "captionPreset": "kinetic",
+      "musicCategory": "suspense",
+      "thumbnailTheme": {
+        "palette": [
+          "#10131C",
+          "#E7B75A"
+        ],
+        "textLimitWords": 4
+      },
+      "faceless": true,
+      "legacyEngine": "typography",
+      "visualEngines": [
+        {
+          "id": "procedural",
+          "availability": "available",
+          "label": "Available in free mode"
+        },
+        {
+          "id": "motion-graphics",
+          "availability": "available",
+          "label": "Available in free mode"
+        }
+      ],
+      "freeModeNote": "Unavailable engines are shown as limited and are never silently substituted."
+    },
+    {
+      "id": "typography-minimal-typography",
+      "categoryId": "typography",
+      "name": "minimal typography",
+      "version": 1,
+      "order": 9,
+      "scriptTemplate": "concise-reflective: introduce the specific topic, build a clear narrative, and finish with a complete conclusion and call to action.",
+      "hookTypes": [
+        "curiosity",
+        "question",
+        "problem",
+        "story-opening",
+        "educational-promise"
+      ],
+      "sceneRules": {
+        "requireNarrationOrPurpose": true,
+        "relevanceRequired": true,
+        "maintainStyleBible": true
+      },
+      "visualStyleGuide": "minimal typography; coherent palette, lighting, camera grammar, and scene-to-scene continuity.",
+      "defaultVoiceStyle": "calm",
+      "captionPreset": "kinetic",
+      "musicCategory": "emotional",
+      "thumbnailTheme": {
+        "palette": [
+          "#10131C",
+          "#E7B75A"
+        ],
+        "textLimitWords": 4
+      },
+      "faceless": true,
+      "legacyEngine": "typography",
+      "visualEngines": [
+        {
+          "id": "procedural",
+          "availability": "available",
+          "label": "Available in free mode"
+        },
+        {
+          "id": "motion-graphics",
+          "availability": "available",
+          "label": "Available in free mode"
+        }
+      ],
+      "freeModeNote": "Unavailable engines are shown as limited and are never silently substituted."
+    },
+    {
+      "id": "typography-text-based-storytelling",
+      "categoryId": "typography",
+      "name": "text-based storytelling",
+      "version": 1,
+      "order": 10,
+      "scriptTemplate": "concise-reflective: introduce the specific topic, build a clear narrative, and finish with a complete conclusion and call to action.",
+      "hookTypes": [
+        "curiosity",
+        "question",
+        "problem",
+        "story-opening",
+        "educational-promise"
+      ],
+      "sceneRules": {
+        "requireNarrationOrPurpose": true,
+        "relevanceRequired": true,
+        "maintainStyleBible": true
+      },
+      "visualStyleGuide": "text-based storytelling; coherent palette, lighting, camera grammar, and scene-to-scene continuity.",
+      "defaultVoiceStyle": "calm",
+      "captionPreset": "kinetic",
+      "musicCategory": "motivational",
+      "thumbnailTheme": {
+        "palette": [
+          "#10131C",
+          "#E7B75A"
+        ],
+        "textLimitWords": 4
+      },
+      "faceless": true,
+      "legacyEngine": "typography",
+      "visualEngines": [
+        {
+          "id": "procedural",
+          "availability": "available",
+          "label": "Available in free mode"
+        },
+        {
+          "id": "motion-graphics",
+          "availability": "available",
+          "label": "Available in free mode"
+        }
+      ],
+      "freeModeNote": "Unavailable engines are shown as limited and are never silently substituted."
+    },
+    {
+      "id": "typography-typography-with-animated-objects",
+      "categoryId": "typography",
+      "name": "typography with animated objects",
+      "version": 1,
+      "order": 11,
+      "scriptTemplate": "concise-reflective: introduce the specific topic, build a clear narrative, and finish with a complete conclusion and call to action.",
+      "hookTypes": [
+        "curiosity",
+        "question",
+        "problem",
+        "story-opening",
+        "educational-promise"
+      ],
+      "sceneRules": {
+        "requireNarrationOrPurpose": true,
+        "relevanceRequired": true,
+        "maintainStyleBible": true
+      },
+      "visualStyleGuide": "typography with animated objects; coherent palette, lighting, camera grammar, and scene-to-scene continuity.",
+      "defaultVoiceStyle": "calm",
+      "captionPreset": "kinetic",
+      "musicCategory": "documentary",
+      "thumbnailTheme": {
+        "palette": [
+          "#10131C",
+          "#E7B75A"
+        ],
+        "textLimitWords": 4
+      },
+      "faceless": true,
+      "legacyEngine": "typography",
+      "visualEngines": [
+        {
+          "id": "procedural",
+          "availability": "available",
+          "label": "Available in free mode"
+        },
+        {
+          "id": "motion-graphics",
+          "availability": "available",
+          "label": "Available in free mode"
+        }
+      ],
+      "freeModeNote": "Unavailable engines are shown as limited and are never silently substituted."
+    },
+    {
+      "id": "typography-typography-with-abstract-elements",
+      "categoryId": "typography",
+      "name": "typography with abstract elements",
+      "version": 1,
+      "order": 12,
+      "scriptTemplate": "concise-reflective: introduce the specific topic, build a clear narrative, and finish with a complete conclusion and call to action.",
+      "hookTypes": [
+        "curiosity",
+        "question",
+        "problem",
+        "story-opening",
+        "educational-promise"
+      ],
+      "sceneRules": {
+        "requireNarrationOrPurpose": true,
+        "relevanceRequired": true,
+        "maintainStyleBible": true
+      },
+      "visualStyleGuide": "typography with abstract elements; coherent palette, lighting, camera grammar, and scene-to-scene continuity.",
+      "defaultVoiceStyle": "calm",
+      "captionPreset": "kinetic",
+      "musicCategory": "corporate",
+      "thumbnailTheme": {
+        "palette": [
+          "#10131C",
+          "#E7B75A"
+        ],
+        "textLimitWords": 4
+      },
+      "faceless": true,
+      "legacyEngine": "typography",
+      "visualEngines": [
+        {
+          "id": "procedural",
+          "availability": "available",
+          "label": "Available in free mode"
+        },
+        {
+          "id": "motion-graphics",
+          "availability": "available",
+          "label": "Available in free mode"
+        }
+      ],
+      "freeModeNote": "Unavailable engines are shown as limited and are never silently substituted."
+    },
+    {
+      "id": "typography-typography-with-sound-synchronization",
+      "categoryId": "typography",
+      "name": "typography with sound synchronization",
+      "version": 1,
+      "order": 13,
+      "scriptTemplate": "concise-reflective: introduce the specific topic, build a clear narrative, and finish with a complete conclusion and call to action.",
+      "hookTypes": [
+        "curiosity",
+        "question",
+        "problem",
+        "story-opening",
+        "educational-promise"
+      ],
+      "sceneRules": {
+        "requireNarrationOrPurpose": true,
+        "relevanceRequired": true,
+        "maintainStyleBible": true
+      },
+      "visualStyleGuide": "typography with sound synchronization; coherent palette, lighting, camera grammar, and scene-to-scene continuity.",
+      "defaultVoiceStyle": "calm",
+      "captionPreset": "kinetic",
+      "musicCategory": "ambient",
+      "thumbnailTheme": {
+        "palette": [
+          "#10131C",
+          "#E7B75A"
+        ],
+        "textLimitWords": 4
+      },
+      "faceless": true,
+      "legacyEngine": "typography",
+      "visualEngines": [
+        {
+          "id": "procedural",
+          "availability": "available",
+          "label": "Available in free mode"
+        },
+        {
+          "id": "motion-graphics",
+          "availability": "available",
+          "label": "Available in free mode"
+        }
+      ],
+      "freeModeNote": "Unavailable engines are shown as limited and are never silently substituted."
+    },
+    {
+      "id": "faceless-facts",
+      "categoryId": "faceless",
+      "name": "facts",
+      "version": 1,
+      "order": 0,
+      "scriptTemplate": "evidence-aware: introduce the specific topic, build a clear narrative, and finish with a complete conclusion and call to action.",
+      "hookTypes": [
+        "curiosity",
+        "question",
+        "problem",
+        "story-opening",
+        "educational-promise"
+      ],
+      "sceneRules": {
+        "requireNarrationOrPurpose": true,
+        "relevanceRequired": true,
+        "maintainStyleBible": true
+      },
+      "visualStyleGuide": "facts; coherent palette, lighting, camera grammar, and scene-to-scene continuity.",
+      "defaultVoiceStyle": "documentary",
+      "captionPreset": "documentary",
+      "musicCategory": "horror",
+      "thumbnailTheme": {
+        "palette": [
+          "#10131C",
+          "#E7B75A"
+        ],
+        "textLimitWords": 4
+      },
+      "faceless": true,
+      "legacyEngine": "faceless",
+      "visualEngines": [
+        {
+          "id": "procedural",
+          "availability": "available",
+          "label": "Available in free mode"
+        },
+        {
+          "id": "motion-graphics",
+          "availability": "available",
+          "label": "Available in free mode"
+        },
+        {
+          "id": "stock",
+          "availability": "conditional",
+          "label": "Limited in free mode"
+        }
+      ],
+      "freeModeNote": "Unavailable engines are shown as limited and are never silently substituted."
+    },
+    {
+      "id": "faceless-mystery",
+      "categoryId": "faceless",
+      "name": "mystery",
+      "version": 1,
+      "order": 1,
+      "scriptTemplate": "evidence-aware: introduce the specific topic, build a clear narrative, and finish with a complete conclusion and call to action.",
+      "hookTypes": [
+        "curiosity",
+        "question",
+        "problem",
+        "story-opening",
+        "educational-promise"
+      ],
+      "sceneRules": {
+        "requireNarrationOrPurpose": true,
+        "relevanceRequired": true,
+        "maintainStyleBible": true
+      },
+      "visualStyleGuide": "mystery; coherent palette, lighting, camera grammar, and scene-to-scene continuity.",
+      "defaultVoiceStyle": "documentary",
+      "captionPreset": "documentary",
+      "musicCategory": "suspense",
+      "thumbnailTheme": {
+        "palette": [
+          "#10131C",
+          "#E7B75A"
+        ],
+        "textLimitWords": 4
+      },
+      "faceless": true,
+      "legacyEngine": "faceless",
+      "visualEngines": [
+        {
+          "id": "procedural",
+          "availability": "available",
+          "label": "Available in free mode"
+        },
+        {
+          "id": "motion-graphics",
+          "availability": "available",
+          "label": "Available in free mode"
+        },
+        {
+          "id": "stock",
+          "availability": "conditional",
+          "label": "Limited in free mode"
+        }
+      ],
+      "freeModeNote": "Unavailable engines are shown as limited and are never silently substituted."
+    },
+    {
+      "id": "faceless-horror-stories",
+      "categoryId": "faceless",
+      "name": "horror stories",
+      "version": 1,
+      "order": 2,
+      "scriptTemplate": "evidence-aware: introduce the specific topic, build a clear narrative, and finish with a complete conclusion and call to action.",
+      "hookTypes": [
+        "curiosity",
+        "question",
+        "problem",
+        "story-opening",
+        "educational-promise"
+      ],
+      "sceneRules": {
+        "requireNarrationOrPurpose": true,
+        "relevanceRequired": true,
+        "maintainStyleBible": true
+      },
+      "visualStyleGuide": "horror stories; coherent palette, lighting, camera grammar, and scene-to-scene continuity.",
+      "defaultVoiceStyle": "documentary",
+      "captionPreset": "documentary",
+      "musicCategory": "emotional",
+      "thumbnailTheme": {
+        "palette": [
+          "#10131C",
+          "#E7B75A"
+        ],
+        "textLimitWords": 4
+      },
+      "faceless": true,
+      "legacyEngine": "faceless",
+      "visualEngines": [
+        {
+          "id": "procedural",
+          "availability": "available",
+          "label": "Available in free mode"
+        },
+        {
+          "id": "motion-graphics",
+          "availability": "available",
+          "label": "Available in free mode"
+        },
+        {
+          "id": "stock",
+          "availability": "conditional",
+          "label": "Limited in free mode"
+        }
+      ],
+      "freeModeNote": "Unavailable engines are shown as limited and are never silently substituted."
+    },
+    {
+      "id": "faceless-history",
+      "categoryId": "faceless",
+      "name": "history",
+      "version": 1,
+      "order": 3,
+      "scriptTemplate": "evidence-aware: introduce the specific topic, build a clear narrative, and finish with a complete conclusion and call to action.",
+      "hookTypes": [
+        "curiosity",
+        "question",
+        "problem",
+        "story-opening",
+        "educational-promise"
+      ],
+      "sceneRules": {
+        "requireNarrationOrPurpose": true,
+        "relevanceRequired": true,
+        "maintainStyleBible": true
+      },
+      "visualStyleGuide": "history; coherent palette, lighting, camera grammar, and scene-to-scene continuity.",
+      "defaultVoiceStyle": "documentary",
+      "captionPreset": "documentary",
+      "musicCategory": "motivational",
+      "thumbnailTheme": {
+        "palette": [
+          "#10131C",
+          "#E7B75A"
+        ],
+        "textLimitWords": 4
+      },
+      "faceless": true,
+      "legacyEngine": "faceless",
+      "visualEngines": [
+        {
+          "id": "procedural",
+          "availability": "available",
+          "label": "Available in free mode"
+        },
+        {
+          "id": "motion-graphics",
+          "availability": "available",
+          "label": "Available in free mode"
+        },
+        {
+          "id": "stock",
+          "availability": "conditional",
+          "label": "Limited in free mode"
+        }
+      ],
+      "freeModeNote": "Unavailable engines are shown as limited and are never silently substituted."
+    },
+    {
+      "id": "faceless-science",
+      "categoryId": "faceless",
+      "name": "science",
+      "version": 1,
+      "order": 4,
+      "scriptTemplate": "evidence-aware: introduce the specific topic, build a clear narrative, and finish with a complete conclusion and call to action.",
+      "hookTypes": [
+        "curiosity",
+        "question",
+        "problem",
+        "story-opening",
+        "educational-promise"
+      ],
+      "sceneRules": {
+        "requireNarrationOrPurpose": true,
+        "relevanceRequired": true,
+        "maintainStyleBible": true
+      },
+      "visualStyleGuide": "science; coherent palette, lighting, camera grammar, and scene-to-scene continuity.",
+      "defaultVoiceStyle": "documentary",
+      "captionPreset": "documentary",
+      "musicCategory": "documentary",
+      "thumbnailTheme": {
+        "palette": [
+          "#10131C",
+          "#E7B75A"
+        ],
+        "textLimitWords": 4
+      },
+      "faceless": true,
+      "legacyEngine": "faceless",
+      "visualEngines": [
+        {
+          "id": "procedural",
+          "availability": "available",
+          "label": "Available in free mode"
+        },
+        {
+          "id": "motion-graphics",
+          "availability": "available",
+          "label": "Available in free mode"
+        },
+        {
+          "id": "stock",
+          "availability": "conditional",
+          "label": "Limited in free mode"
+        }
+      ],
+      "freeModeNote": "Unavailable engines are shown as limited and are never silently substituted."
+    },
+    {
+      "id": "faceless-technology",
+      "categoryId": "faceless",
+      "name": "technology",
+      "version": 1,
+      "order": 5,
+      "scriptTemplate": "evidence-aware: introduce the specific topic, build a clear narrative, and finish with a complete conclusion and call to action.",
+      "hookTypes": [
+        "curiosity",
+        "question",
+        "problem",
+        "story-opening",
+        "educational-promise"
+      ],
+      "sceneRules": {
+        "requireNarrationOrPurpose": true,
+        "relevanceRequired": true,
+        "maintainStyleBible": true
+      },
+      "visualStyleGuide": "technology; coherent palette, lighting, camera grammar, and scene-to-scene continuity.",
+      "defaultVoiceStyle": "documentary",
+      "captionPreset": "documentary",
+      "musicCategory": "corporate",
+      "thumbnailTheme": {
+        "palette": [
+          "#10131C",
+          "#E7B75A"
+        ],
+        "textLimitWords": 4
+      },
+      "faceless": true,
+      "legacyEngine": "faceless",
+      "visualEngines": [
+        {
+          "id": "procedural",
+          "availability": "available",
+          "label": "Available in free mode"
+        },
+        {
+          "id": "motion-graphics",
+          "availability": "available",
+          "label": "Available in free mode"
+        },
+        {
+          "id": "stock",
+          "availability": "conditional",
+          "label": "Limited in free mode"
+        }
+      ],
+      "freeModeNote": "Unavailable engines are shown as limited and are never silently substituted."
+    },
+    {
+      "id": "faceless-psychology",
+      "categoryId": "faceless",
+      "name": "psychology",
+      "version": 1,
+      "order": 6,
+      "scriptTemplate": "evidence-aware: introduce the specific topic, build a clear narrative, and finish with a complete conclusion and call to action.",
+      "hookTypes": [
+        "curiosity",
+        "question",
+        "problem",
+        "story-opening",
+        "educational-promise"
+      ],
+      "sceneRules": {
+        "requireNarrationOrPurpose": true,
+        "relevanceRequired": true,
+        "maintainStyleBible": true
+      },
+      "visualStyleGuide": "psychology; coherent palette, lighting, camera grammar, and scene-to-scene continuity.",
+      "defaultVoiceStyle": "documentary",
+      "captionPreset": "documentary",
+      "musicCategory": "ambient",
+      "thumbnailTheme": {
+        "palette": [
+          "#10131C",
+          "#E7B75A"
+        ],
+        "textLimitWords": 4
+      },
+      "faceless": true,
+      "legacyEngine": "faceless",
+      "visualEngines": [
+        {
+          "id": "procedural",
+          "availability": "available",
+          "label": "Available in free mode"
+        },
+        {
+          "id": "motion-graphics",
+          "availability": "available",
+          "label": "Available in free mode"
+        },
+        {
+          "id": "stock",
+          "availability": "conditional",
+          "label": "Limited in free mode"
+        }
+      ],
+      "freeModeNote": "Unavailable engines are shown as limited and are never silently substituted."
+    },
+    {
+      "id": "faceless-finance",
+      "categoryId": "faceless",
+      "name": "finance",
+      "version": 1,
+      "order": 7,
+      "scriptTemplate": "evidence-aware: introduce the specific topic, build a clear narrative, and finish with a complete conclusion and call to action.",
+      "hookTypes": [
+        "curiosity",
+        "question",
+        "problem",
+        "story-opening",
+        "educational-promise"
+      ],
+      "sceneRules": {
+        "requireNarrationOrPurpose": true,
+        "relevanceRequired": true,
+        "maintainStyleBible": true
+      },
+      "visualStyleGuide": "finance; coherent palette, lighting, camera grammar, and scene-to-scene continuity.",
+      "defaultVoiceStyle": "documentary",
+      "captionPreset": "documentary",
+      "musicCategory": "horror",
+      "thumbnailTheme": {
+        "palette": [
+          "#10131C",
+          "#E7B75A"
+        ],
+        "textLimitWords": 4
+      },
+      "faceless": true,
+      "legacyEngine": "faceless",
+      "visualEngines": [
+        {
+          "id": "procedural",
+          "availability": "available",
+          "label": "Available in free mode"
+        },
+        {
+          "id": "motion-graphics",
+          "availability": "available",
+          "label": "Available in free mode"
+        },
+        {
+          "id": "stock",
+          "availability": "conditional",
+          "label": "Limited in free mode"
+        }
+      ],
+      "freeModeNote": "Unavailable engines are shown as limited and are never silently substituted."
+    },
+    {
+      "id": "faceless-business",
+      "categoryId": "faceless",
+      "name": "business",
+      "version": 1,
+      "order": 8,
+      "scriptTemplate": "evidence-aware: introduce the specific topic, build a clear narrative, and finish with a complete conclusion and call to action.",
+      "hookTypes": [
+        "curiosity",
+        "question",
+        "problem",
+        "story-opening",
+        "educational-promise"
+      ],
+      "sceneRules": {
+        "requireNarrationOrPurpose": true,
+        "relevanceRequired": true,
+        "maintainStyleBible": true
+      },
+      "visualStyleGuide": "business; coherent palette, lighting, camera grammar, and scene-to-scene continuity.",
+      "defaultVoiceStyle": "documentary",
+      "captionPreset": "documentary",
+      "musicCategory": "suspense",
+      "thumbnailTheme": {
+        "palette": [
+          "#10131C",
+          "#E7B75A"
+        ],
+        "textLimitWords": 4
+      },
+      "faceless": true,
+      "legacyEngine": "faceless",
+      "visualEngines": [
+        {
+          "id": "procedural",
+          "availability": "available",
+          "label": "Available in free mode"
+        },
+        {
+          "id": "motion-graphics",
+          "availability": "available",
+          "label": "Available in free mode"
+        },
+        {
+          "id": "stock",
+          "availability": "conditional",
+          "label": "Limited in free mode"
+        }
+      ],
+      "freeModeNote": "Unavailable engines are shown as limited and are never silently substituted."
+    },
+    {
+      "id": "faceless-motivation",
+      "categoryId": "faceless",
+      "name": "motivation",
+      "version": 1,
+      "order": 9,
+      "scriptTemplate": "evidence-aware: introduce the specific topic, build a clear narrative, and finish with a complete conclusion and call to action.",
+      "hookTypes": [
+        "curiosity",
+        "question",
+        "problem",
+        "story-opening",
+        "educational-promise"
+      ],
+      "sceneRules": {
+        "requireNarrationOrPurpose": true,
+        "relevanceRequired": true,
+        "maintainStyleBible": true
+      },
+      "visualStyleGuide": "motivation; coherent palette, lighting, camera grammar, and scene-to-scene continuity.",
+      "defaultVoiceStyle": "documentary",
+      "captionPreset": "documentary",
+      "musicCategory": "emotional",
+      "thumbnailTheme": {
+        "palette": [
+          "#10131C",
+          "#E7B75A"
+        ],
+        "textLimitWords": 4
+      },
+      "faceless": true,
+      "legacyEngine": "faceless",
+      "visualEngines": [
+        {
+          "id": "procedural",
+          "availability": "available",
+          "label": "Available in free mode"
+        },
+        {
+          "id": "motion-graphics",
+          "availability": "available",
+          "label": "Available in free mode"
+        },
+        {
+          "id": "stock",
+          "availability": "conditional",
+          "label": "Limited in free mode"
+        }
+      ],
+      "freeModeNote": "Unavailable engines are shown as limited and are never silently substituted."
+    },
+    {
+      "id": "faceless-reddit-style-stories",
+      "categoryId": "faceless",
+      "name": "Reddit-style stories",
+      "version": 1,
+      "order": 10,
+      "scriptTemplate": "evidence-aware: introduce the specific topic, build a clear narrative, and finish with a complete conclusion and call to action.",
+      "hookTypes": [
+        "curiosity",
+        "question",
+        "problem",
+        "story-opening",
+        "educational-promise"
+      ],
+      "sceneRules": {
+        "requireNarrationOrPurpose": true,
+        "relevanceRequired": true,
+        "maintainStyleBible": true
+      },
+      "visualStyleGuide": "Reddit-style stories; coherent palette, lighting, camera grammar, and scene-to-scene continuity.",
+      "defaultVoiceStyle": "documentary",
+      "captionPreset": "documentary",
+      "musicCategory": "motivational",
+      "thumbnailTheme": {
+        "palette": [
+          "#10131C",
+          "#E7B75A"
+        ],
+        "textLimitWords": 4
+      },
+      "faceless": true,
+      "legacyEngine": "faceless",
+      "visualEngines": [
+        {
+          "id": "procedural",
+          "availability": "available",
+          "label": "Available in free mode"
+        },
+        {
+          "id": "motion-graphics",
+          "availability": "available",
+          "label": "Available in free mode"
+        },
+        {
+          "id": "stock",
+          "availability": "conditional",
+          "label": "Limited in free mode"
+        }
+      ],
+      "freeModeNote": "Unavailable engines are shown as limited and are never silently substituted."
+    },
+    {
+      "id": "faceless-educational-explainers",
+      "categoryId": "faceless",
+      "name": "educational explainers",
+      "version": 1,
+      "order": 11,
+      "scriptTemplate": "evidence-aware: introduce the specific topic, build a clear narrative, and finish with a complete conclusion and call to action.",
+      "hookTypes": [
+        "curiosity",
+        "question",
+        "problem",
+        "story-opening",
+        "educational-promise"
+      ],
+      "sceneRules": {
+        "requireNarrationOrPurpose": true,
+        "relevanceRequired": true,
+        "maintainStyleBible": true
+      },
+      "visualStyleGuide": "educational explainers; coherent palette, lighting, camera grammar, and scene-to-scene continuity.",
+      "defaultVoiceStyle": "documentary",
+      "captionPreset": "documentary",
+      "musicCategory": "documentary",
+      "thumbnailTheme": {
+        "palette": [
+          "#10131C",
+          "#E7B75A"
+        ],
+        "textLimitWords": 4
+      },
+      "faceless": true,
+      "legacyEngine": "faceless",
+      "visualEngines": [
+        {
+          "id": "procedural",
+          "availability": "available",
+          "label": "Available in free mode"
+        },
+        {
+          "id": "motion-graphics",
+          "availability": "available",
+          "label": "Available in free mode"
+        },
+        {
+          "id": "stock",
+          "availability": "conditional",
+          "label": "Limited in free mode"
+        }
+      ],
+      "freeModeNote": "Unavailable engines are shown as limited and are never silently substituted."
+    },
+    {
+      "id": "faceless-documentary-voiceovers",
+      "categoryId": "faceless",
+      "name": "documentary voiceovers",
+      "version": 1,
+      "order": 12,
+      "scriptTemplate": "evidence-aware: introduce the specific topic, build a clear narrative, and finish with a complete conclusion and call to action.",
+      "hookTypes": [
+        "curiosity",
+        "question",
+        "problem",
+        "story-opening",
+        "educational-promise"
+      ],
+      "sceneRules": {
+        "requireNarrationOrPurpose": true,
+        "relevanceRequired": true,
+        "maintainStyleBible": true
+      },
+      "visualStyleGuide": "documentary voiceovers; coherent palette, lighting, camera grammar, and scene-to-scene continuity.",
+      "defaultVoiceStyle": "documentary",
+      "captionPreset": "documentary",
+      "musicCategory": "corporate",
+      "thumbnailTheme": {
+        "palette": [
+          "#10131C",
+          "#E7B75A"
+        ],
+        "textLimitWords": 4
+      },
+      "faceless": true,
+      "legacyEngine": "faceless",
+      "visualEngines": [
+        {
+          "id": "procedural",
+          "availability": "available",
+          "label": "Available in free mode"
+        },
+        {
+          "id": "motion-graphics",
+          "availability": "available",
+          "label": "Available in free mode"
+        },
+        {
+          "id": "stock",
+          "availability": "conditional",
+          "label": "Limited in free mode"
+        }
+      ],
+      "freeModeNote": "Unavailable engines are shown as limited and are never silently substituted."
+    },
+    {
+      "id": "faceless-cinematic-b-roll-storytelling",
+      "categoryId": "faceless",
+      "name": "cinematic B-roll storytelling",
+      "version": 1,
+      "order": 13,
+      "scriptTemplate": "evidence-aware: introduce the specific topic, build a clear narrative, and finish with a complete conclusion and call to action.",
+      "hookTypes": [
+        "curiosity",
+        "question",
+        "problem",
+        "story-opening",
+        "educational-promise"
+      ],
+      "sceneRules": {
+        "requireNarrationOrPurpose": true,
+        "relevanceRequired": true,
+        "maintainStyleBible": true
+      },
+      "visualStyleGuide": "cinematic B-roll storytelling; coherent palette, lighting, camera grammar, and scene-to-scene continuity.",
+      "defaultVoiceStyle": "documentary",
+      "captionPreset": "documentary",
+      "musicCategory": "ambient",
+      "thumbnailTheme": {
+        "palette": [
+          "#10131C",
+          "#E7B75A"
+        ],
+        "textLimitWords": 4
+      },
+      "faceless": true,
+      "legacyEngine": "faceless",
+      "visualEngines": [
+        {
+          "id": "procedural",
+          "availability": "available",
+          "label": "Available in free mode"
+        },
+        {
+          "id": "motion-graphics",
+          "availability": "available",
+          "label": "Available in free mode"
+        },
+        {
+          "id": "stock",
+          "availability": "conditional",
+          "label": "Limited in free mode"
+        }
+      ],
+      "freeModeNote": "Unavailable engines are shown as limited and are never silently substituted."
+    },
+    {
+      "id": "trending-ai-trends",
+      "categoryId": "trending",
+      "name": "AI trends",
+      "version": 1,
+      "order": 0,
+      "scriptTemplate": "source-aware-current: introduce the specific topic, build a clear narrative, and finish with a complete conclusion and call to action.",
+      "hookTypes": [
+        "curiosity",
+        "question",
+        "problem",
+        "story-opening",
+        "educational-promise"
+      ],
+      "sceneRules": {
+        "requireNarrationOrPurpose": true,
+        "relevanceRequired": true,
+        "maintainStyleBible": true
+      },
+      "visualStyleGuide": "AI trends; coherent palette, lighting, camera grammar, and scene-to-scene continuity.",
+      "defaultVoiceStyle": "natural",
+      "captionPreset": "modern-social",
+      "musicCategory": "horror",
+      "thumbnailTheme": {
+        "palette": [
+          "#10131C",
+          "#E7B75A"
+        ],
+        "textLimitWords": 4
+      },
+      "faceless": true,
+      "legacyEngine": "trending",
+      "visualEngines": [
+        {
+          "id": "procedural",
+          "availability": "available",
+          "label": "Available in free mode"
+        },
+        {
+          "id": "motion-graphics",
+          "availability": "available",
+          "label": "Available in free mode"
+        },
+        {
+          "id": "stock",
+          "availability": "conditional",
+          "label": "Limited in free mode"
+        }
+      ],
+      "freeModeNote": "Unavailable engines are shown as limited and are never silently substituted."
+    },
+    {
+      "id": "trending-technology-trends",
+      "categoryId": "trending",
+      "name": "technology trends",
+      "version": 1,
+      "order": 1,
+      "scriptTemplate": "source-aware-current: introduce the specific topic, build a clear narrative, and finish with a complete conclusion and call to action.",
+      "hookTypes": [
+        "curiosity",
+        "question",
+        "problem",
+        "story-opening",
+        "educational-promise"
+      ],
+      "sceneRules": {
+        "requireNarrationOrPurpose": true,
+        "relevanceRequired": true,
+        "maintainStyleBible": true
+      },
+      "visualStyleGuide": "technology trends; coherent palette, lighting, camera grammar, and scene-to-scene continuity.",
+      "defaultVoiceStyle": "natural",
+      "captionPreset": "modern-social",
+      "musicCategory": "suspense",
+      "thumbnailTheme": {
+        "palette": [
+          "#10131C",
+          "#E7B75A"
+        ],
+        "textLimitWords": 4
+      },
+      "faceless": true,
+      "legacyEngine": "trending",
+      "visualEngines": [
+        {
+          "id": "procedural",
+          "availability": "available",
+          "label": "Available in free mode"
+        },
+        {
+          "id": "motion-graphics",
+          "availability": "available",
+          "label": "Available in free mode"
+        },
+        {
+          "id": "stock",
+          "availability": "conditional",
+          "label": "Limited in free mode"
+        }
+      ],
+      "freeModeNote": "Unavailable engines are shown as limited and are never silently substituted."
+    },
+    {
+      "id": "trending-social-media-trends",
+      "categoryId": "trending",
+      "name": "social media trends",
+      "version": 1,
+      "order": 2,
+      "scriptTemplate": "source-aware-current: introduce the specific topic, build a clear narrative, and finish with a complete conclusion and call to action.",
+      "hookTypes": [
+        "curiosity",
+        "question",
+        "problem",
+        "story-opening",
+        "educational-promise"
+      ],
+      "sceneRules": {
+        "requireNarrationOrPurpose": true,
+        "relevanceRequired": true,
+        "maintainStyleBible": true
+      },
+      "visualStyleGuide": "social media trends; coherent palette, lighting, camera grammar, and scene-to-scene continuity.",
+      "defaultVoiceStyle": "natural",
+      "captionPreset": "modern-social",
+      "musicCategory": "emotional",
+      "thumbnailTheme": {
+        "palette": [
+          "#10131C",
+          "#E7B75A"
+        ],
+        "textLimitWords": 4
+      },
+      "faceless": true,
+      "legacyEngine": "trending",
+      "visualEngines": [
+        {
+          "id": "procedural",
+          "availability": "available",
+          "label": "Available in free mode"
+        },
+        {
+          "id": "motion-graphics",
+          "availability": "available",
+          "label": "Available in free mode"
+        },
+        {
+          "id": "stock",
+          "availability": "conditional",
+          "label": "Limited in free mode"
+        }
+      ],
+      "freeModeNote": "Unavailable engines are shown as limited and are never silently substituted."
+    },
+    {
+      "id": "trending-current-topics",
+      "categoryId": "trending",
+      "name": "current topics",
+      "version": 1,
+      "order": 3,
+      "scriptTemplate": "source-aware-current: introduce the specific topic, build a clear narrative, and finish with a complete conclusion and call to action.",
+      "hookTypes": [
+        "curiosity",
+        "question",
+        "problem",
+        "story-opening",
+        "educational-promise"
+      ],
+      "sceneRules": {
+        "requireNarrationOrPurpose": true,
+        "relevanceRequired": true,
+        "maintainStyleBible": true
+      },
+      "visualStyleGuide": "current topics; coherent palette, lighting, camera grammar, and scene-to-scene continuity.",
+      "defaultVoiceStyle": "natural",
+      "captionPreset": "modern-social",
+      "musicCategory": "motivational",
+      "thumbnailTheme": {
+        "palette": [
+          "#10131C",
+          "#E7B75A"
+        ],
+        "textLimitWords": 4
+      },
+      "faceless": true,
+      "legacyEngine": "trending",
+      "visualEngines": [
+        {
+          "id": "procedural",
+          "availability": "available",
+          "label": "Available in free mode"
+        },
+        {
+          "id": "motion-graphics",
+          "availability": "available",
+          "label": "Available in free mode"
+        },
+        {
+          "id": "stock",
+          "availability": "conditional",
+          "label": "Limited in free mode"
+        }
+      ],
+      "freeModeNote": "Unavailable engines are shown as limited and are never silently substituted."
+    },
+    {
+      "id": "trending-trending-educational-topics",
+      "categoryId": "trending",
+      "name": "trending educational topics",
+      "version": 1,
+      "order": 4,
+      "scriptTemplate": "source-aware-current: introduce the specific topic, build a clear narrative, and finish with a complete conclusion and call to action.",
+      "hookTypes": [
+        "curiosity",
+        "question",
+        "problem",
+        "story-opening",
+        "educational-promise"
+      ],
+      "sceneRules": {
+        "requireNarrationOrPurpose": true,
+        "relevanceRequired": true,
+        "maintainStyleBible": true
+      },
+      "visualStyleGuide": "trending educational topics; coherent palette, lighting, camera grammar, and scene-to-scene continuity.",
+      "defaultVoiceStyle": "natural",
+      "captionPreset": "modern-social",
+      "musicCategory": "documentary",
+      "thumbnailTheme": {
+        "palette": [
+          "#10131C",
+          "#E7B75A"
+        ],
+        "textLimitWords": 4
+      },
+      "faceless": true,
+      "legacyEngine": "trending",
+      "visualEngines": [
+        {
+          "id": "procedural",
+          "availability": "available",
+          "label": "Available in free mode"
+        },
+        {
+          "id": "motion-graphics",
+          "availability": "available",
+          "label": "Available in free mode"
+        },
+        {
+          "id": "stock",
+          "availability": "conditional",
+          "label": "Limited in free mode"
+        }
+      ],
+      "freeModeNote": "Unavailable engines are shown as limited and are never silently substituted."
+    },
+    {
+      "id": "trending-viral-storytelling-formats",
+      "categoryId": "trending",
+      "name": "viral storytelling formats",
+      "version": 1,
+      "order": 5,
+      "scriptTemplate": "source-aware-current: introduce the specific topic, build a clear narrative, and finish with a complete conclusion and call to action.",
+      "hookTypes": [
+        "curiosity",
+        "question",
+        "problem",
+        "story-opening",
+        "educational-promise"
+      ],
+      "sceneRules": {
+        "requireNarrationOrPurpose": true,
+        "relevanceRequired": true,
+        "maintainStyleBible": true
+      },
+      "visualStyleGuide": "viral storytelling formats; coherent palette, lighting, camera grammar, and scene-to-scene continuity.",
+      "defaultVoiceStyle": "natural",
+      "captionPreset": "modern-social",
+      "musicCategory": "corporate",
+      "thumbnailTheme": {
+        "palette": [
+          "#10131C",
+          "#E7B75A"
+        ],
+        "textLimitWords": 4
+      },
+      "faceless": true,
+      "legacyEngine": "trending",
+      "visualEngines": [
+        {
+          "id": "procedural",
+          "availability": "available",
+          "label": "Available in free mode"
+        },
+        {
+          "id": "motion-graphics",
+          "availability": "available",
+          "label": "Available in free mode"
+        },
+        {
+          "id": "stock",
+          "availability": "conditional",
+          "label": "Limited in free mode"
+        }
+      ],
+      "freeModeNote": "Unavailable engines are shown as limited and are never silently substituted."
+    },
+    {
+      "id": "trending-trending-products",
+      "categoryId": "trending",
+      "name": "trending products",
+      "version": 1,
+      "order": 6,
+      "scriptTemplate": "source-aware-current: introduce the specific topic, build a clear narrative, and finish with a complete conclusion and call to action.",
+      "hookTypes": [
+        "curiosity",
+        "question",
+        "problem",
+        "story-opening",
+        "educational-promise"
+      ],
+      "sceneRules": {
+        "requireNarrationOrPurpose": true,
+        "relevanceRequired": true,
+        "maintainStyleBible": true
+      },
+      "visualStyleGuide": "trending products; coherent palette, lighting, camera grammar, and scene-to-scene continuity.",
+      "defaultVoiceStyle": "natural",
+      "captionPreset": "modern-social",
+      "musicCategory": "ambient",
+      "thumbnailTheme": {
+        "palette": [
+          "#10131C",
+          "#E7B75A"
+        ],
+        "textLimitWords": 4
+      },
+      "faceless": true,
+      "legacyEngine": "trending",
+      "visualEngines": [
+        {
+          "id": "procedural",
+          "availability": "available",
+          "label": "Available in free mode"
+        },
+        {
+          "id": "motion-graphics",
+          "availability": "available",
+          "label": "Available in free mode"
+        },
+        {
+          "id": "stock",
+          "availability": "conditional",
+          "label": "Limited in free mode"
+        }
+      ],
+      "freeModeNote": "Unavailable engines are shown as limited and are never silently substituted."
+    },
+    {
+      "id": "trending-popular-content-formats",
+      "categoryId": "trending",
+      "name": "popular content formats",
+      "version": 1,
+      "order": 7,
+      "scriptTemplate": "source-aware-current: introduce the specific topic, build a clear narrative, and finish with a complete conclusion and call to action.",
+      "hookTypes": [
+        "curiosity",
+        "question",
+        "problem",
+        "story-opening",
+        "educational-promise"
+      ],
+      "sceneRules": {
+        "requireNarrationOrPurpose": true,
+        "relevanceRequired": true,
+        "maintainStyleBible": true
+      },
+      "visualStyleGuide": "popular content formats; coherent palette, lighting, camera grammar, and scene-to-scene continuity.",
+      "defaultVoiceStyle": "natural",
+      "captionPreset": "modern-social",
+      "musicCategory": "horror",
+      "thumbnailTheme": {
+        "palette": [
+          "#10131C",
+          "#E7B75A"
+        ],
+        "textLimitWords": 4
+      },
+      "faceless": true,
+      "legacyEngine": "trending",
+      "visualEngines": [
+        {
+          "id": "procedural",
+          "availability": "available",
+          "label": "Available in free mode"
+        },
+        {
+          "id": "motion-graphics",
+          "availability": "available",
+          "label": "Available in free mode"
+        },
+        {
+          "id": "stock",
+          "availability": "conditional",
+          "label": "Limited in free mode"
+        }
+      ],
+      "freeModeNote": "Unavailable engines are shown as limited and are never silently substituted."
+    },
+    {
+      "id": "trending-news-explainers",
+      "categoryId": "trending",
+      "name": "news explainers",
+      "version": 1,
+      "order": 8,
+      "scriptTemplate": "source-aware-current: introduce the specific topic, build a clear narrative, and finish with a complete conclusion and call to action.",
+      "hookTypes": [
+        "curiosity",
+        "question",
+        "problem",
+        "story-opening",
+        "educational-promise"
+      ],
+      "sceneRules": {
+        "requireNarrationOrPurpose": true,
+        "relevanceRequired": true,
+        "maintainStyleBible": true
+      },
+      "visualStyleGuide": "news explainers; coherent palette, lighting, camera grammar, and scene-to-scene continuity.",
+      "defaultVoiceStyle": "natural",
+      "captionPreset": "modern-social",
+      "musicCategory": "suspense",
+      "thumbnailTheme": {
+        "palette": [
+          "#10131C",
+          "#E7B75A"
+        ],
+        "textLimitWords": 4
+      },
+      "faceless": true,
+      "legacyEngine": "trending",
+      "visualEngines": [
+        {
+          "id": "procedural",
+          "availability": "available",
+          "label": "Available in free mode"
+        },
+        {
+          "id": "motion-graphics",
+          "availability": "available",
+          "label": "Available in free mode"
+        },
+        {
+          "id": "stock",
+          "availability": "conditional",
+          "label": "Limited in free mode"
+        }
+      ],
+      "freeModeNote": "Unavailable engines are shown as limited and are never silently substituted."
+    },
+    {
+      "id": "additional-tutorials",
+      "categoryId": "additional",
+      "name": "tutorials",
+      "version": 1,
+      "order": 0,
+      "scriptTemplate": "useful-practical: introduce the specific topic, build a clear narrative, and finish with a complete conclusion and call to action.",
+      "hookTypes": [
+        "curiosity",
+        "question",
+        "problem",
+        "story-opening",
+        "educational-promise"
+      ],
+      "sceneRules": {
+        "requireNarrationOrPurpose": true,
+        "relevanceRequired": true,
+        "maintainStyleBible": true
+      },
+      "visualStyleGuide": "tutorials; coherent palette, lighting, camera grammar, and scene-to-scene continuity.",
+      "defaultVoiceStyle": "conversational",
+      "captionPreset": "minimal",
+      "musicCategory": "horror",
+      "thumbnailTheme": {
+        "palette": [
+          "#10131C",
+          "#E7B75A"
+        ],
+        "textLimitWords": 4
+      },
+      "faceless": false,
+      "legacyEngine": "additional",
+      "visualEngines": [
+        {
+          "id": "procedural",
+          "availability": "available",
+          "label": "Available in free mode"
+        },
+        {
+          "id": "motion-graphics",
+          "availability": "limited",
+          "label": "Limited in free mode"
+        },
+        {
+          "id": "stock",
+          "availability": "conditional",
+          "label": "Limited in free mode"
+        },
+        {
+          "id": "imported-clip",
+          "availability": "limited",
+          "label": "Limited in free mode"
+        }
+      ],
+      "freeModeNote": "Unavailable engines are shown as limited and are never silently substituted."
+    },
+    {
+      "id": "additional-how-to-videos",
+      "categoryId": "additional",
+      "name": "how-to videos",
+      "version": 1,
+      "order": 1,
+      "scriptTemplate": "useful-practical: introduce the specific topic, build a clear narrative, and finish with a complete conclusion and call to action.",
+      "hookTypes": [
+        "curiosity",
+        "question",
+        "problem",
+        "story-opening",
+        "educational-promise"
+      ],
+      "sceneRules": {
+        "requireNarrationOrPurpose": true,
+        "relevanceRequired": true,
+        "maintainStyleBible": true
+      },
+      "visualStyleGuide": "how-to videos; coherent palette, lighting, camera grammar, and scene-to-scene continuity.",
+      "defaultVoiceStyle": "conversational",
+      "captionPreset": "minimal",
+      "musicCategory": "suspense",
+      "thumbnailTheme": {
+        "palette": [
+          "#10131C",
+          "#E7B75A"
+        ],
+        "textLimitWords": 4
+      },
+      "faceless": false,
+      "legacyEngine": "additional",
+      "visualEngines": [
+        {
+          "id": "procedural",
+          "availability": "available",
+          "label": "Available in free mode"
+        },
+        {
+          "id": "motion-graphics",
+          "availability": "limited",
+          "label": "Limited in free mode"
+        },
+        {
+          "id": "stock",
+          "availability": "conditional",
+          "label": "Limited in free mode"
+        },
+        {
+          "id": "imported-clip",
+          "availability": "limited",
+          "label": "Limited in free mode"
+        }
+      ],
+      "freeModeNote": "Unavailable engines are shown as limited and are never silently substituted."
+    },
+    {
+      "id": "additional-product-reviews",
+      "categoryId": "additional",
+      "name": "product reviews",
+      "version": 1,
+      "order": 2,
+      "scriptTemplate": "useful-practical: introduce the specific topic, build a clear narrative, and finish with a complete conclusion and call to action.",
+      "hookTypes": [
+        "curiosity",
+        "question",
+        "problem",
+        "story-opening",
+        "educational-promise"
+      ],
+      "sceneRules": {
+        "requireNarrationOrPurpose": true,
+        "relevanceRequired": true,
+        "maintainStyleBible": true
+      },
+      "visualStyleGuide": "product reviews; coherent palette, lighting, camera grammar, and scene-to-scene continuity.",
+      "defaultVoiceStyle": "conversational",
+      "captionPreset": "minimal",
+      "musicCategory": "emotional",
+      "thumbnailTheme": {
+        "palette": [
+          "#10131C",
+          "#E7B75A"
+        ],
+        "textLimitWords": 4
+      },
+      "faceless": false,
+      "legacyEngine": "additional",
+      "visualEngines": [
+        {
+          "id": "procedural",
+          "availability": "available",
+          "label": "Available in free mode"
+        },
+        {
+          "id": "motion-graphics",
+          "availability": "limited",
+          "label": "Limited in free mode"
+        },
+        {
+          "id": "stock",
+          "availability": "conditional",
+          "label": "Limited in free mode"
+        },
+        {
+          "id": "imported-clip",
+          "availability": "limited",
+          "label": "Limited in free mode"
+        }
+      ],
+      "freeModeNote": "Unavailable engines are shown as limited and are never silently substituted."
+    },
+    {
+      "id": "additional-app-demonstrations",
+      "categoryId": "additional",
+      "name": "app demonstrations",
+      "version": 1,
+      "order": 3,
+      "scriptTemplate": "useful-practical: introduce the specific topic, build a clear narrative, and finish with a complete conclusion and call to action.",
+      "hookTypes": [
+        "curiosity",
+        "question",
+        "problem",
+        "story-opening",
+        "educational-promise"
+      ],
+      "sceneRules": {
+        "requireNarrationOrPurpose": true,
+        "relevanceRequired": true,
+        "maintainStyleBible": true
+      },
+      "visualStyleGuide": "app demonstrations; coherent palette, lighting, camera grammar, and scene-to-scene continuity.",
+      "defaultVoiceStyle": "conversational",
+      "captionPreset": "minimal",
+      "musicCategory": "motivational",
+      "thumbnailTheme": {
+        "palette": [
+          "#10131C",
+          "#E7B75A"
+        ],
+        "textLimitWords": 4
+      },
+      "faceless": false,
+      "legacyEngine": "additional",
+      "visualEngines": [
+        {
+          "id": "procedural",
+          "availability": "available",
+          "label": "Available in free mode"
+        },
+        {
+          "id": "motion-graphics",
+          "availability": "limited",
+          "label": "Limited in free mode"
+        },
+        {
+          "id": "stock",
+          "availability": "conditional",
+          "label": "Limited in free mode"
+        },
+        {
+          "id": "imported-clip",
+          "availability": "limited",
+          "label": "Limited in free mode"
+        }
+      ],
+      "freeModeNote": "Unavailable engines are shown as limited and are never silently substituted."
+    },
+    {
+      "id": "additional-gaming-videos",
+      "categoryId": "additional",
+      "name": "gaming videos",
+      "version": 1,
+      "order": 4,
+      "scriptTemplate": "useful-practical: introduce the specific topic, build a clear narrative, and finish with a complete conclusion and call to action.",
+      "hookTypes": [
+        "curiosity",
+        "question",
+        "problem",
+        "story-opening",
+        "educational-promise"
+      ],
+      "sceneRules": {
+        "requireNarrationOrPurpose": true,
+        "relevanceRequired": true,
+        "maintainStyleBible": true
+      },
+      "visualStyleGuide": "gaming videos; coherent palette, lighting, camera grammar, and scene-to-scene continuity.",
+      "defaultVoiceStyle": "conversational",
+      "captionPreset": "minimal",
+      "musicCategory": "documentary",
+      "thumbnailTheme": {
+        "palette": [
+          "#10131C",
+          "#E7B75A"
+        ],
+        "textLimitWords": 4
+      },
+      "faceless": false,
+      "legacyEngine": "additional",
+      "visualEngines": [
+        {
+          "id": "procedural",
+          "availability": "available",
+          "label": "Available in free mode"
+        },
+        {
+          "id": "motion-graphics",
+          "availability": "limited",
+          "label": "Limited in free mode"
+        },
+        {
+          "id": "stock",
+          "availability": "conditional",
+          "label": "Limited in free mode"
+        },
+        {
+          "id": "imported-clip",
+          "availability": "limited",
+          "label": "Limited in free mode"
+        }
+      ],
+      "freeModeNote": "Unavailable engines are shown as limited and are never silently substituted."
+    },
+    {
+      "id": "additional-travel-guides",
+      "categoryId": "additional",
+      "name": "travel guides",
+      "version": 1,
+      "order": 5,
+      "scriptTemplate": "useful-practical: introduce the specific topic, build a clear narrative, and finish with a complete conclusion and call to action.",
+      "hookTypes": [
+        "curiosity",
+        "question",
+        "problem",
+        "story-opening",
+        "educational-promise"
+      ],
+      "sceneRules": {
+        "requireNarrationOrPurpose": true,
+        "relevanceRequired": true,
+        "maintainStyleBible": true
+      },
+      "visualStyleGuide": "travel guides; coherent palette, lighting, camera grammar, and scene-to-scene continuity.",
+      "defaultVoiceStyle": "conversational",
+      "captionPreset": "minimal",
+      "musicCategory": "corporate",
+      "thumbnailTheme": {
+        "palette": [
+          "#10131C",
+          "#E7B75A"
+        ],
+        "textLimitWords": 4
+      },
+      "faceless": false,
+      "legacyEngine": "additional",
+      "visualEngines": [
+        {
+          "id": "procedural",
+          "availability": "available",
+          "label": "Available in free mode"
+        },
+        {
+          "id": "motion-graphics",
+          "availability": "limited",
+          "label": "Limited in free mode"
+        },
+        {
+          "id": "stock",
+          "availability": "conditional",
+          "label": "Limited in free mode"
+        },
+        {
+          "id": "imported-clip",
+          "availability": "limited",
+          "label": "Limited in free mode"
+        }
+      ],
+      "freeModeNote": "Unavailable engines are shown as limited and are never silently substituted."
+    },
+    {
+      "id": "additional-food-videos",
+      "categoryId": "additional",
+      "name": "food videos",
+      "version": 1,
+      "order": 6,
+      "scriptTemplate": "useful-practical: introduce the specific topic, build a clear narrative, and finish with a complete conclusion and call to action.",
+      "hookTypes": [
+        "curiosity",
+        "question",
+        "problem",
+        "story-opening",
+        "educational-promise"
+      ],
+      "sceneRules": {
+        "requireNarrationOrPurpose": true,
+        "relevanceRequired": true,
+        "maintainStyleBible": true
+      },
+      "visualStyleGuide": "food videos; coherent palette, lighting, camera grammar, and scene-to-scene continuity.",
+      "defaultVoiceStyle": "conversational",
+      "captionPreset": "minimal",
+      "musicCategory": "ambient",
+      "thumbnailTheme": {
+        "palette": [
+          "#10131C",
+          "#E7B75A"
+        ],
+        "textLimitWords": 4
+      },
+      "faceless": false,
+      "legacyEngine": "additional",
+      "visualEngines": [
+        {
+          "id": "procedural",
+          "availability": "available",
+          "label": "Available in free mode"
+        },
+        {
+          "id": "motion-graphics",
+          "availability": "limited",
+          "label": "Limited in free mode"
+        },
+        {
+          "id": "stock",
+          "availability": "conditional",
+          "label": "Limited in free mode"
+        },
+        {
+          "id": "imported-clip",
+          "availability": "limited",
+          "label": "Limited in free mode"
+        }
+      ],
+      "freeModeNote": "Unavailable engines are shown as limited and are never silently substituted."
+    },
+    {
+      "id": "additional-fitness-education",
+      "categoryId": "additional",
+      "name": "fitness education",
+      "version": 1,
+      "order": 7,
+      "scriptTemplate": "useful-practical: introduce the specific topic, build a clear narrative, and finish with a complete conclusion and call to action.",
+      "hookTypes": [
+        "curiosity",
+        "question",
+        "problem",
+        "story-opening",
+        "educational-promise"
+      ],
+      "sceneRules": {
+        "requireNarrationOrPurpose": true,
+        "relevanceRequired": true,
+        "maintainStyleBible": true
+      },
+      "visualStyleGuide": "fitness education; coherent palette, lighting, camera grammar, and scene-to-scene continuity.",
+      "defaultVoiceStyle": "conversational",
+      "captionPreset": "minimal",
+      "musicCategory": "horror",
+      "thumbnailTheme": {
+        "palette": [
+          "#10131C",
+          "#E7B75A"
+        ],
+        "textLimitWords": 4
+      },
+      "faceless": false,
+      "legacyEngine": "additional",
+      "visualEngines": [
+        {
+          "id": "procedural",
+          "availability": "available",
+          "label": "Available in free mode"
+        },
+        {
+          "id": "motion-graphics",
+          "availability": "limited",
+          "label": "Limited in free mode"
+        },
+        {
+          "id": "stock",
+          "availability": "conditional",
+          "label": "Limited in free mode"
+        },
+        {
+          "id": "imported-clip",
+          "availability": "limited",
+          "label": "Limited in free mode"
+        }
+      ],
+      "freeModeNote": "Unavailable engines are shown as limited and are never silently substituted."
+    },
+    {
+      "id": "additional-real-estate",
+      "categoryId": "additional",
+      "name": "real estate",
+      "version": 1,
+      "order": 8,
+      "scriptTemplate": "useful-practical: introduce the specific topic, build a clear narrative, and finish with a complete conclusion and call to action.",
+      "hookTypes": [
+        "curiosity",
+        "question",
+        "problem",
+        "story-opening",
+        "educational-promise"
+      ],
+      "sceneRules": {
+        "requireNarrationOrPurpose": true,
+        "relevanceRequired": true,
+        "maintainStyleBible": true
+      },
+      "visualStyleGuide": "real estate; coherent palette, lighting, camera grammar, and scene-to-scene continuity.",
+      "defaultVoiceStyle": "conversational",
+      "captionPreset": "minimal",
+      "musicCategory": "suspense",
+      "thumbnailTheme": {
+        "palette": [
+          "#10131C",
+          "#E7B75A"
+        ],
+        "textLimitWords": 4
+      },
+      "faceless": false,
+      "legacyEngine": "additional",
+      "visualEngines": [
+        {
+          "id": "procedural",
+          "availability": "available",
+          "label": "Available in free mode"
+        },
+        {
+          "id": "motion-graphics",
+          "availability": "limited",
+          "label": "Limited in free mode"
+        },
+        {
+          "id": "stock",
+          "availability": "conditional",
+          "label": "Limited in free mode"
+        },
+        {
+          "id": "imported-clip",
+          "availability": "limited",
+          "label": "Limited in free mode"
+        }
+      ],
+      "freeModeNote": "Unavailable engines are shown as limited and are never silently substituted."
+    },
+    {
+      "id": "additional-corporate-presentations",
+      "categoryId": "additional",
+      "name": "corporate presentations",
+      "version": 1,
+      "order": 9,
+      "scriptTemplate": "useful-practical: introduce the specific topic, build a clear narrative, and finish with a complete conclusion and call to action.",
+      "hookTypes": [
+        "curiosity",
+        "question",
+        "problem",
+        "story-opening",
+        "educational-promise"
+      ],
+      "sceneRules": {
+        "requireNarrationOrPurpose": true,
+        "relevanceRequired": true,
+        "maintainStyleBible": true
+      },
+      "visualStyleGuide": "corporate presentations; coherent palette, lighting, camera grammar, and scene-to-scene continuity.",
+      "defaultVoiceStyle": "conversational",
+      "captionPreset": "minimal",
+      "musicCategory": "emotional",
+      "thumbnailTheme": {
+        "palette": [
+          "#10131C",
+          "#E7B75A"
+        ],
+        "textLimitWords": 4
+      },
+      "faceless": false,
+      "legacyEngine": "additional",
+      "visualEngines": [
+        {
+          "id": "procedural",
+          "availability": "available",
+          "label": "Available in free mode"
+        },
+        {
+          "id": "motion-graphics",
+          "availability": "limited",
+          "label": "Limited in free mode"
+        },
+        {
+          "id": "stock",
+          "availability": "conditional",
+          "label": "Limited in free mode"
+        },
+        {
+          "id": "imported-clip",
+          "availability": "limited",
+          "label": "Limited in free mode"
+        }
+      ],
+      "freeModeNote": "Unavailable engines are shown as limited and are never silently substituted."
+    },
+    {
+      "id": "additional-brand-advertisements",
+      "categoryId": "additional",
+      "name": "brand advertisements",
+      "version": 1,
+      "order": 10,
+      "scriptTemplate": "useful-practical: introduce the specific topic, build a clear narrative, and finish with a complete conclusion and call to action.",
+      "hookTypes": [
+        "curiosity",
+        "question",
+        "problem",
+        "story-opening",
+        "educational-promise"
+      ],
+      "sceneRules": {
+        "requireNarrationOrPurpose": true,
+        "relevanceRequired": true,
+        "maintainStyleBible": true
+      },
+      "visualStyleGuide": "brand advertisements; coherent palette, lighting, camera grammar, and scene-to-scene continuity.",
+      "defaultVoiceStyle": "conversational",
+      "captionPreset": "minimal",
+      "musicCategory": "motivational",
+      "thumbnailTheme": {
+        "palette": [
+          "#10131C",
+          "#E7B75A"
+        ],
+        "textLimitWords": 4
+      },
+      "faceless": false,
+      "legacyEngine": "additional",
+      "visualEngines": [
+        {
+          "id": "procedural",
+          "availability": "available",
+          "label": "Available in free mode"
+        },
+        {
+          "id": "motion-graphics",
+          "availability": "limited",
+          "label": "Limited in free mode"
+        },
+        {
+          "id": "stock",
+          "availability": "conditional",
+          "label": "Limited in free mode"
+        },
+        {
+          "id": "imported-clip",
+          "availability": "limited",
+          "label": "Limited in free mode"
+        }
+      ],
+      "freeModeNote": "Unavailable engines are shown as limited and are never silently substituted."
+    },
+    {
+      "id": "additional-historical-timelines",
+      "categoryId": "additional",
+      "name": "historical timelines",
+      "version": 1,
+      "order": 11,
+      "scriptTemplate": "useful-practical: introduce the specific topic, build a clear narrative, and finish with a complete conclusion and call to action.",
+      "hookTypes": [
+        "curiosity",
+        "question",
+        "problem",
+        "story-opening",
+        "educational-promise"
+      ],
+      "sceneRules": {
+        "requireNarrationOrPurpose": true,
+        "relevanceRequired": true,
+        "maintainStyleBible": true
+      },
+      "visualStyleGuide": "historical timelines; coherent palette, lighting, camera grammar, and scene-to-scene continuity.",
+      "defaultVoiceStyle": "conversational",
+      "captionPreset": "minimal",
+      "musicCategory": "documentary",
+      "thumbnailTheme": {
+        "palette": [
+          "#10131C",
+          "#E7B75A"
+        ],
+        "textLimitWords": 4
+      },
+      "faceless": false,
+      "legacyEngine": "additional",
+      "visualEngines": [
+        {
+          "id": "procedural",
+          "availability": "available",
+          "label": "Available in free mode"
+        },
+        {
+          "id": "motion-graphics",
+          "availability": "limited",
+          "label": "Limited in free mode"
+        },
+        {
+          "id": "stock",
+          "availability": "conditional",
+          "label": "Limited in free mode"
+        },
+        {
+          "id": "imported-clip",
+          "availability": "limited",
+          "label": "Limited in free mode"
+        }
+      ],
+      "freeModeNote": "Unavailable engines are shown as limited and are never silently substituted."
+    },
+    {
+      "id": "additional-maps-and-geographical-storytelling",
+      "categoryId": "additional",
+      "name": "maps and geographical storytelling",
+      "version": 1,
+      "order": 12,
+      "scriptTemplate": "useful-practical: introduce the specific topic, build a clear narrative, and finish with a complete conclusion and call to action.",
+      "hookTypes": [
+        "curiosity",
+        "question",
+        "problem",
+        "story-opening",
+        "educational-promise"
+      ],
+      "sceneRules": {
+        "requireNarrationOrPurpose": true,
+        "relevanceRequired": true,
+        "maintainStyleBible": true
+      },
+      "visualStyleGuide": "maps and geographical storytelling; coherent palette, lighting, camera grammar, and scene-to-scene continuity.",
+      "defaultVoiceStyle": "conversational",
+      "captionPreset": "minimal",
+      "musicCategory": "corporate",
+      "thumbnailTheme": {
+        "palette": [
+          "#10131C",
+          "#E7B75A"
+        ],
+        "textLimitWords": 4
+      },
+      "faceless": true,
+      "legacyEngine": "additional",
+      "visualEngines": [
+        {
+          "id": "procedural",
+          "availability": "available",
+          "label": "Available in free mode"
+        },
+        {
+          "id": "motion-graphics",
+          "availability": "limited",
+          "label": "Limited in free mode"
+        },
+        {
+          "id": "stock",
+          "availability": "conditional",
+          "label": "Limited in free mode"
+        },
+        {
+          "id": "imported-clip",
+          "availability": "limited",
+          "label": "Limited in free mode"
+        }
+      ],
+      "freeModeNote": "Unavailable engines are shown as limited and are never silently substituted."
+    }
+  ],
+  "aliases": {
+    "psychology": "typography-psychology",
+    "motivation": "typography-motivational-typography",
+    "stoicism": "typography-stoicism",
+    "quotes": "typography-animated-quotes",
+    "businesslessons": "typography-business-facts",
+    "storytelling": "typography-text-based-storytelling",
+    "startupstories": "cinematic-business-documentaries",
+    "businessdocumentary": "cinematic-business-documentaries",
+    "history": "cinematic-historical-documentaries",
+    "luxury": "cinematic-luxury",
+    "travel": "cinematic-travel",
+    "emotionalstories": "cinematic-emotional-storytelling",
+    "pov": "ai-generated-ai-pov",
+    "characterseries": "ai-generated-ai-characters",
+    "horror": "ai-generated-ai-horror",
+    "scifi": "ai-generated-ai-science-fiction",
+    "fantasy": "ai-generated-ai-fantasy",
+    "aiinfluencer": "ai-generated-ai-characters",
+    "ainews": "ai-generated-ai-news-explainers",
+    "general": "faceless-educational-explainers"
+  },
+  "legacyCategories": {
+    "psychology": {
+      "subcategoryIds": [
+        "dark_psychology",
+        "body_language",
+        "cognitive_bias",
+        "attachment_theory",
+        "subconscious_mind",
+        "manipulation_tactics"
+      ],
+      "subcategories": {
+        "dark_psychology": {
+          "hooks": [
+            "Ye 3 tricks se log aapko control karte hain,",
+            "Dark psychology ka sabse khatarnak secret,",
+            "Psychologist ne bataya ye sign mat ignore karna,"
+          ],
+          "title": "Dark Psychology: [TOPIC] Ka Khatarnak Sach",
+          "music": "dark ambient mysterious"
+        },
+        "body_language": {
+          "hooks": [
+            "Ye body language sign dekha to sach samajh lo,",
+            "Haath ki ye position batati hai sab kuch,",
+            "Aankhein kabhi jhooth nahi bolti,"
+          ],
+          "title": "Body Language: [TOPIC] Se Pehchano Asli Iraada",
+          "music": "calm psychology"
+        },
+        "cognitive_bias": {
+          "hooks": [
+            "Aapka dimaag aapko roz bewakoof banata hai,",
+            "Ye bias aapke har fesle mein hai,",
+            "Scientists ne prove kiya ye galat sochte hain sab,"
+          ],
+          "title": "Cognitive Bias: [TOPIC] Se Aapka Dimaag Dhoka Khata Hai",
+          "music": "curious documentary"
+        },
+        "attachment_theory": {
+          "hooks": [
+            "Aap kaisi relationship mein hain ye batata hai ek cheez,",
+            "Bachpan ki ye cheez adult life barbaad karti hai,",
+            "Ye attachment style aapki relationship fail karti hai,"
+          ],
+          "title": "Attachment Theory: [TOPIC] Ka Asar Zindagi Par",
+          "music": "emotional piano"
+        },
+        "subconscious_mind": {
+          "hooks": [
+            "Aapka subconscious aapko control kar raha hai,",
+            "90% decisions subconscious leta hai,",
+            "Neend mein ye hota hai aapke dimaag mein,"
+          ],
+          "title": "Subconscious Mind: [TOPIC] Ka Andar Ka Sach",
+          "music": "ambient mysterious"
+        },
+        "manipulation_tactics": {
+          "hooks": [
+            "Ye 5 tarike se log aapko manipulate karte hain,",
+            "Sales wale ye trick use karte hain aap par,",
+            "Is word ka use kabhi mat karo,"
+          ],
+          "title": "Manipulation: [TOPIC] Ki Tricks Jo Sab Par Chalti Hain",
+          "music": "dark cinematic"
+        }
+      }
+    },
+    "motivation": {
+      "subcategoryIds": [
+        "comeback_story",
+        "discipline_habits",
+        "morning_routine",
+        "failure_lessons",
+        "success_mindset",
+        "productivity"
+      ],
+      "subcategories": {
+        "comeback_story": {
+          "hooks": [
+            "Ek banda tha jiske paas kuch nahi tha aaj crore hai,",
+            "Sabne haare ko dekha par usne ek cheez nahi chodi,",
+            "0 se 1 ka safar real story,"
+          ],
+          "title": "Comeback: [TOPIC] Ne Kaise Badla Sab Kuch",
+          "music": "epic motivational"
+        },
+        "discipline_habits": {
+          "hooks": [
+            "Ye ek habit crore log nahi kar sakte,",
+            "Successful log subah uthke ye karte hain,",
+            "66 din mein ye karo zindagi badal jayegi,"
+          ],
+          "title": "Discipline: [TOPIC] Ki Habit Jo Sab Badal De",
+          "music": "powerful drive"
+        },
+        "morning_routine": {
+          "hooks": [
+            "Subah ki pehli 1 ghante mein ye galti mat karna,",
+            "Billionaires ki subah aisi hoti hai,",
+            "Ye morning routine productivity 10x karti hai,"
+          ],
+          "title": "Morning Routine: [TOPIC] Ka Secret Kamyabi Ka",
+          "music": "upbeat energetic"
+        },
+        "failure_lessons": {
+          "hooks": [
+            "Ye failure successful logo ka pehla step tha,",
+            "Haar ne aapko kuch diya jo jeet nahi de sakti,",
+            "Elon Musk bhi 3 baar fail hua tha,"
+          ],
+          "title": "Failure Lessons: [TOPIC] Se Jo Sikhna Chahiye",
+          "music": "cinematic inspire"
+        },
+        "success_mindset": {
+          "hooks": [
+            "90% log isi soch ki wajah se fail hote hain,",
+            "Amir aur garib ki soch ka ek farq,",
+            "Ye mindset shift life 180 degree palat dega,"
+          ],
+          "title": "Success Mindset: [TOPIC] Se Badlo Soch",
+          "music": "epic orchestral"
+        },
+        "productivity": {
+          "hooks": [
+            "Ye method se 8 ghante ka kaam 3 mein hota hai,",
+            "Deep work ka matlab samjhe hain aap,",
+            "Ye distraction productivity 40% girata hai,"
+          ],
+          "title": "Productivity: [TOPIC] Karo 10x Zyada Kaam",
+          "music": "focus beats"
+        }
+      }
+    },
+    "businesslessons": {
+      "subcategoryIds": [
+        "startup_mistakes",
+        "marketing_hacks",
+        "negotiation",
+        "leadership",
+        "sales_psychology",
+        "financial_freedom"
+      ],
+      "subcategories": {
+        "startup_mistakes": {
+          "hooks": [
+            "99% startups isi ek galti se doobt hain,",
+            "Founder ne pehle din ye bhool ki sab kho diya,",
+            "VC investor ne seedha poocha ye sawal,"
+          ],
+          "title": "Startup Mistakes: [TOPIC] Jo Founder Regret Karta Hai",
+          "music": "corporate urgent"
+        },
+        "marketing_hacks": {
+          "hooks": [
+            "Ye marketing trick bina paisa ke viral karti hai,",
+            "Coca-Cola ne ye trick use ki 100 saal se,",
+            "Ye color change karne se sales 30% badi,"
+          ],
+          "title": "Marketing Hack: [TOPIC] Se Bina Budget Viral Bano",
+          "music": "upbeat corporate"
+        },
+        "negotiation": {
+          "hooks": [
+            "Ye ek line salary double kar deti hai,",
+            "FBI negotiator ka ye secret sab use karte hain,",
+            "Kabhi bhi pehle price mat batao,"
+          ],
+          "title": "Negotiation: [TOPIC] Se Pao Jo Chahte Ho",
+          "music": "confident corporate"
+        },
+        "leadership": {
+          "hooks": [
+            "Sab boss hote hain leader koi koi hota hai,",
+            "Ye ek quality sabse bade leaders mein common hai,",
+            "Jeff Bezos ne ye ek rule banaya tha,"
+          ],
+          "title": "Leadership: [TOPIC] Ke Woh Guna Jo Logo Ko Inspire Kare",
+          "music": "inspiring corporate"
+        },
+        "sales_psychology": {
+          "hooks": [
+            "Customer ye nahi chahta jo aap bechte ho,",
+            "Ye 3 words sales double kar dete hain,",
+            "Sabse bada sales lie jo sab mante hain,"
+          ],
+          "title": "Sales Psychology: [TOPIC] Se Kuch Bhi Becho",
+          "music": "confident upbeat"
+        },
+        "financial_freedom": {
+          "hooks": [
+            "25 saal mein financially free hone ka ek formula,",
+            "Middle class ye galti karta hai puri zindagi,",
+            "Ye asset aapko sote mein paise deta hai,"
+          ],
+          "title": "Financial Freedom: [TOPIC] Ka Raasta Aazadi Ka",
+          "music": "success ambient"
+        }
+      }
+    },
+    "storytelling": {
+      "subcategoryIds": [
+        "true_crime",
+        "emotional_drama",
+        "mystery_thriller",
+        "real_life_hero",
+        "betrayal_story",
+        "redemption"
+      ],
+      "subcategories": {
+        "true_crime": {
+          "hooks": [
+            "Ye sach tha par kisi ne believe nahi kiya,",
+            "Police case band kar di par sach alag tha,",
+            "Us raat jo hua court mein bhi bataya nahi gaya,"
+          ],
+          "title": "True Crime: [TOPIC] Ka Sach Jo Chhupaya Gaya",
+          "music": "dark suspense"
+        },
+        "emotional_drama": {
+          "hooks": [
+            "Rona aayega par ye sunna zaroori hai,",
+            "Ek bete ne baap ke liye jo kiya woh,",
+            "Hospital ki is kahani ne lakho logo ko rula diya,"
+          ],
+          "title": "Emotional Story: [TOPIC] Dil Ko Chhoo Legi",
+          "music": "emotional strings"
+        },
+        "mystery_thriller": {
+          "hooks": [
+            "Koi nahi jaanta abhi bhi kya hua tha,",
+            "Ye case aaj bhi unsolved hai,",
+            "Raat ke 2 baje phone aaya number unknown tha,"
+          ],
+          "title": "Mystery: [TOPIC] Ka Raaz Jo Abhi Nahi Khula",
+          "music": "thriller suspense"
+        },
+        "real_life_hero": {
+          "hooks": [
+            "Ek aam aadmi ne woh kiya jo heroes karte hain,",
+            "Kisi ne credit nahi liya par duniya badal di,",
+            "Ye banda sirf dil ki sunta hai,"
+          ],
+          "title": "Real Hero: [TOPIC] Ka Asli Hero Kaun Tha",
+          "music": "inspiring hero"
+        },
+        "betrayal_story": {
+          "hooks": [
+            "Jis par sabse zyada trust kiya usne hi toda,",
+            "Partner friend family ye betrayal sabse badi thi,",
+            "Ye sacchi kahani aapko sochne par majboor karegi,"
+          ],
+          "title": "Betrayal: [TOPIC] Ne Jo Kiya Woh Maafinaar Nahi",
+          "music": "sad dramatic"
+        },
+        "redemption": {
+          "hooks": [
+            "Sab haare maan chuke the par usne nahi,",
+            "Ek doosra mauka mila aur sab badal gaya,",
+            "Ye insaan jail se bahar aaya aur crore kamaya,"
+          ],
+          "title": "Redemption: [TOPIC] Haar Ke Jeetne Walo Ki Kahani",
+          "music": "hopeful cinematic"
+        }
+      }
+    },
+    "history": {
+      "subcategoryIds": [
+        "india_untold",
+        "mughal_secrets",
+        "freedom_struggle",
+        "ancient_civilizations",
+        "world_wars",
+        "forgotten_heroes"
+      ],
+      "subcategories": {
+        "india_untold": {
+          "hooks": [
+            "Ye history books mein kabhi nahi padhai gayi,",
+            "India ki ye sacchai chhupai gayi thi,",
+            "Ye khazana aaj bhi wahi hai,"
+          ],
+          "title": "India History: [TOPIC] Ka Chhupa Hua Sach",
+          "music": "epic orchestral"
+        },
+        "mughal_secrets": {
+          "hooks": [
+            "Mughals ka ye secret history ne chhupa diya,",
+            "Shahjahan ke baad jo hua woh shocking hai,",
+            "Ye Mughal darbar mein roz hota tha,"
+          ],
+          "title": "Mughal Secrets: [TOPIC] Ka Andar Ka Sach",
+          "music": "historical cinematic"
+        },
+        "freedom_struggle": {
+          "hooks": [
+            "Azaadi ke liye ye kurbani di gayi kisi ne nahi bataya,",
+            "Is freedom fighter ka naam school mein nahi padha,",
+            "August 1947 mein ye hua tha jo batate nahi,"
+          ],
+          "title": "Freedom: [TOPIC] Ki Larai Jo History Ne Bhulai",
+          "music": "patriotic orchestral"
+        },
+        "ancient_civilizations": {
+          "hooks": [
+            "5000 saal purani civilization ka ye raaz,",
+            "Ye technology 2000 saal pehle India mein thi,",
+            "Harappa mein ye milna scientists ko shock kar gaya,"
+          ],
+          "title": "Ancient India: [TOPIC] Ka 5000 Saal Purana Raaz",
+          "music": "ancient mystery"
+        },
+        "world_wars": {
+          "hooks": [
+            "World War 2 ka ye fact schools mein nahi padhate,",
+            "Ek galat decision ne lakhon log maar diye,",
+            "Hitler ke akhri din ka sach kya tha,"
+          ],
+          "title": "World War: [TOPIC] Ka Wo Sach Jo History Mein Nahi",
+          "music": "war documentary"
+        },
+        "forgotten_heroes": {
+          "hooks": [
+            "Ye banda India ka sabse bada hero tha koi nahi jaanta,",
+            "Aurat ne kiya tha jo kisi mard nahi kar saka,",
+            "Is naam ko bhula diya gaya par kaam yaad hai,"
+          ],
+          "title": "Forgotten Hero: [TOPIC] Jise India Bhool Gaya",
+          "music": "heroic strings"
+        }
+      }
+    },
+    "ainews": {
+      "subcategoryIds": [
+        "ai_tools",
+        "tech_giants",
+        "future_jobs",
+        "ai_india",
+        "robotics",
+        "digital_economy"
+      ],
+      "subcategories": {
+        "ai_tools": {
+          "hooks": [
+            "Ye AI tool launch hote hi viral ho gaya,",
+            "ChatGPT ko ye tool peeche chhor gaya,",
+            "Ye free tool kaam 10x fast karta hai,"
+          ],
+          "title": "AI Tool Alert: [TOPIC] Abhi Try Karo",
+          "music": "tech upbeat"
+        },
+        "tech_giants": {
+          "hooks": [
+            "Google ne aaj jo announce kiya sab hil gaye,",
+            "Apple ka ye secret project finally bahar aaya,",
+            "Microsoft ka ye move sab badal dega,"
+          ],
+          "title": "Tech News: [TOPIC] Ka Bada Elaan Aaj",
+          "music": "breaking news"
+        },
+        "future_jobs": {
+          "hooks": [
+            "Ye 5 jobs AI 2 saal mein khatam kar dega,",
+            "Ye skill seekh lo AI replace nahi kar payega,",
+            "2026 mein ye jobs demand mein hongi,"
+          ],
+          "title": "Future Jobs: [TOPIC] AI Ke Baad Kya Bachega",
+          "music": "urgent documentary"
+        },
+        "ai_india": {
+          "hooks": [
+            "India ka ye AI startup duniya mein chhaya,",
+            "Government ne AI ke liye ye plan banaya,",
+            "IIT se nikla ye AI tool viral ho gaya,"
+          ],
+          "title": "India AI: [TOPIC] Desh Ka Tech Revolution",
+          "music": "patriotic upbeat"
+        },
+        "robotics": {
+          "hooks": [
+            "Ye robot human jaisi baat karta hai,",
+            "Factory mein robots ne workers replace kar diye,",
+            "Ye humanoid robot 2025 mein aa raha hai,"
+          ],
+          "title": "Robots: [TOPIC] Machines Ki Duniya Aa Gayi",
+          "music": "futuristic electronic"
+        },
+        "digital_economy": {
+          "hooks": [
+            "Ye crypto 1000% return de raha hai,",
+            "Digital rupee kya hoga India mein,",
+            "NFT khatam hua ya abhi bhi chance hai,"
+          ],
+          "title": "Digital Economy: [TOPIC] Paise Ka Future",
+          "music": "finance tech"
+        }
+      }
+    },
+    "startupstories": {
+      "subcategoryIds": [
+        "founder_journey",
+        "funding_story",
+        "pivot_moment",
+        "product_launch",
+        "failure_comeback",
+        "unicorn_story"
+      ],
+      "subcategories": {
+        "founder_journey": {
+          "hooks": [
+            "Iss founder ne ghar bech ke startup shuru kiya,",
+            "Ek chai wale ke bete ne crore ka startup banaya,",
+            "Sirf 22 saal mein ye banda crorepati bana,"
+          ],
+          "title": "Founder Story: [TOPIC] Ka Inspiring Safar",
+          "music": "inspiring drive"
+        },
+        "funding_story": {
+          "hooks": [
+            "Investors ne 10 baar reject kiya 11vi baar crore mila,",
+            "Shark Tank India mein ye deal sabse badi thi,",
+            "Zero se funding lene ka ye formula kaam karta hai,"
+          ],
+          "title": "Funding Story: [TOPIC] Kaise Mila Crore Ka Investment",
+          "music": "corporate upbeat"
+        },
+        "pivot_moment": {
+          "hooks": [
+            "Company band hone wali thi ek decision ne sab badla,",
+            "Ye pivot story India ka sabse bada turnaround hai,",
+            "Jab product fail hua to ye kiya aur success mili,"
+          ],
+          "title": "Pivot: [TOPIC] Ek Decision Se Badli Company Ki Kismat",
+          "music": "dramatic corporate"
+        },
+        "product_launch": {
+          "hooks": [
+            "Pehle din hi 1 lakh downloads ho gaye,",
+            "Launch ke 24 ghante mein servers crash ho gaye,",
+            "Ye product India mein fastest growing ban gaya,"
+          ],
+          "title": "Product Launch: [TOPIC] Ka Record-Breaking Debut",
+          "music": "exciting upbeat"
+        },
+        "failure_comeback": {
+          "hooks": [
+            "Company doobi investors ne paise waapas maange,",
+            "Founder bankrupt hua aur 2 saal mein billionaire bana,",
+            "Ye failure story motivation se bhari hai,"
+          ],
+          "title": "Comeback: [TOPIC] Doobi Company Kaise Dobara Aayi",
+          "music": "epic comeback"
+        },
+        "unicorn_story": {
+          "hooks": [
+            "Ye startup India ka latest unicorn ban gaya,",
+            "1 billion dollar valuation ka ye safar kaisa tha,",
+            "Gaon se shuru hua ye startup aaj duniya mein hai,"
+          ],
+          "title": "Unicorn: [TOPIC] India Ka Naya $1 Billion Startup",
+          "music": "success orchestral"
+        }
+      }
+    },
+    "luxury": {
+      "subcategoryIds": [
+        "expensive_items",
+        "billionaire_lifestyle",
+        "luxury_travel",
+        "premium_brands",
+        "rare_collectibles",
+        "celebrity_wealth"
+      ],
+      "subcategories": {
+        "expensive_items": {
+          "hooks": [
+            "Ye cheez sirf 1% log afford kar sakte hain,",
+            "Iski keemat sunke aap chauk jaoge,",
+            "Duniya ki sabse mehengi cheez kya hai,"
+          ],
+          "title": "Luxury: [TOPIC] Ki Keemat Sunke Hairan Ho Jaoge",
+          "music": "luxury lounge"
+        },
+        "billionaire_lifestyle": {
+          "hooks": [
+            "Billionaire ki subah aisi hoti hai,",
+            "Jeff Bezos ek din mein itna kharch karta hai,",
+            "Ye 5 cheezein sirf billionaires karte hain,"
+          ],
+          "title": "Billionaire Life: [TOPIC] Ki Zindagi Ka Ek Din",
+          "music": "premium smooth"
+        },
+        "luxury_travel": {
+          "hooks": [
+            "Ye hotel ek raat ka 50 lakh leta hai,",
+            "Duniya ka sabse mehengaa vacation kaisa hota hai,",
+            "Private jet mein travel ka ye anubhav alag hai,"
+          ],
+          "title": "Luxury Travel: [TOPIC] Jahan Sirf Ameer Jaate Hain",
+          "music": "travel luxury"
+        },
+        "premium_brands": {
+          "hooks": [
+            "Ye brand logo ki neend kharab kar deta hai,",
+            "Hermes bag ke liye 5 saal wait karna padta hai,",
+            "Ye watch sirf 500 log duniya mein rakhte hain,"
+          ],
+          "title": "Premium Brand: [TOPIC] Ka Wo Raaz Jo Sab Nahi Jaante",
+          "music": "elegant jazz"
+        },
+        "rare_collectibles": {
+          "hooks": [
+            "Ye item auction mein 100 crore mein bika,",
+            "Rare hone ki wajah se ye priceless ho gaya,",
+            "Ye collection duniya mein sirf ek hai,"
+          ],
+          "title": "Rare Collection: [TOPIC] Ki Anokhi Duniya",
+          "music": "mysterious luxury"
+        },
+        "celebrity_wealth": {
+          "hooks": [
+            "Is celebrity ki net worth sun ke dimaag ghoom jayega,",
+            "Ye star ek movie mein itna kamata hai,",
+            "Celebrity lifestyle mein ye cheez common hai,"
+          ],
+          "title": "Celebrity Wealth: [TOPIC] Ka Asli Paisa Kitna Hai",
+          "music": "glamour upbeat"
+        }
+      }
+    },
+    "quotes": {
+      "subcategoryIds": [
+        "life_wisdom",
+        "heartbreak_healing",
+        "success_quotes",
+        "motivational_hindi",
+        "self_love",
+        "philosophical"
+      ],
+      "subcategories": {
+        "life_wisdom": {
+          "hooks": [
+            "Kabhi kabhi ek line poori zindagi badal deti hai,",
+            "Ye baat dil ko chhoo jayegi,",
+            "Zindagi ne sikhaya ek chhoti si baat,"
+          ],
+          "title": "Life Wisdom: [TOPIC] Se Seekhi Ye Baat",
+          "music": "warm acoustic"
+        },
+        "heartbreak_healing": {
+          "hooks": [
+            "Har tootne wale ke liye ye zaroori hai,",
+            "Dil toot jaaye to ye yaad rakhna,",
+            "Ye sunke aap ruk jaoge sochoge,"
+          ],
+          "title": "Heartbreak: [TOPIC] Ke Baad Dobara Uthna Seekho",
+          "music": "soft emotional piano"
+        },
+        "success_quotes": {
+          "hooks": [
+            "Successful logo ki ye ek common baat hai,",
+            "Ye quote sunke aapki soch badal jayegi,",
+            "Achievement ka raaz ek line mein,"
+          ],
+          "title": "Success Quote: [TOPIC] Ka Ye Lesson Yaad Rakhna",
+          "music": "inspiring acoustic"
+        },
+        "motivational_hindi": {
+          "hooks": [
+            "Haar mat mano abhi bahut kuch baaki hai,",
+            "Ye struggle hi aapki asli training hai,",
+            "Toote hue log sabse mazboot hote hain,"
+          ],
+          "title": "Motivation: [TOPIC] Ka Dard Tumhari Taakat Hai",
+          "music": "warm motivational"
+        },
+        "self_love": {
+          "hooks": [
+            "Khud se pyaar karna sabse zaroori hai,",
+            "Apne aap ko pahle rakhna selfish nahi hai,",
+            "Ye boundaries set karna seekho,"
+          ],
+          "title": "Self Love: [TOPIC] Pehle Khud Ko Sambhalo",
+          "music": "gentle uplifting"
+        },
+        "philosophical": {
+          "hooks": [
+            "Zindagi ka matlab kya hai ye sochte ho kabhi,",
+            "Ye sawal sab poochte hain par jawab koi nahi deta,",
+            "Philosophy ki ye ek baat sab kuch samjha deti hai,"
+          ],
+          "title": "Philosophy: [TOPIC] Ka Gehri Soch Wala Sawal",
+          "music": "contemplative ambient"
+        }
+      }
+    },
+    "stoicism": {
+      "subcategoryIds": [
+        "marcus_aurelius",
+        "control_what_you_can",
+        "discipline_over_emotion",
+        "suffering_growth",
+        "daily_stoic",
+        "modern_stoicism"
+      ],
+      "subcategories": {
+        "marcus_aurelius": {
+          "hooks": [
+            "Marcus Aurelius ne ye ek baat kahi thi,",
+            "Roman emperor ka ye secret aaj bhi kaam karta hai,",
+            "2000 saal purani ye advice aaj bhi valid hai,"
+          ],
+          "title": "Marcus Aurelius: [TOPIC] Ki Timeless Wisdom",
+          "music": "solemn orchestral"
+        },
+        "control_what_you_can": {
+          "hooks": [
+            "Jo control nahi kar sakte usse chhodna seekho,",
+            "Ye ek principle zindagi easy kar deta hai,",
+            "Stoicism ka sabse important lesson ye hai,"
+          ],
+          "title": "Stoic Control: [TOPIC] Jo Control Hai Wahi Karo",
+          "music": "deep focus"
+        },
+        "discipline_over_emotion": {
+          "hooks": [
+            "Emotion se nahi discipline se chalo,",
+            "Feelings temporary hain results permanent hain,",
+            "Ye ek habit sab successful log follow karte hain,"
+          ],
+          "title": "Discipline: [TOPIC] Se Upar Uthni Discipline Ki Shakti",
+          "music": "stern cinematic"
+        },
+        "suffering_growth": {
+          "hooks": [
+            "Dukh se bhagna band karo samjho use,",
+            "Suffering ke bina growth impossible hai,",
+            "Ye dard hi aapko strong banana ata hai,"
+          ],
+          "title": "Suffering: [TOPIC] Ka Dard Hi Hai Aapki Shakti",
+          "music": "deep emotional"
+        },
+        "daily_stoic": {
+          "hooks": [
+            "Aaj ka ek stoic lesson jo life badal de,",
+            "Roz ye ek kaam karo badloge zaroor,",
+            "Daily stoicism ka ye powerful practice hai,"
+          ],
+          "title": "Daily Stoic: [TOPIC] Ka Aaj Ka Powerful Lesson",
+          "music": "morning calm"
+        },
+        "modern_stoicism": {
+          "hooks": [
+            "Purani philosophy modern life mein kaise kaam karti hai,",
+            "Ye ancient wisdom startup founders use karte hain,",
+            "Stoicism aur modern success ka connection,"
+          ],
+          "title": "Modern Stoic: [TOPIC] Aaj Ki Duniya Mein Stoicism",
+          "music": "contemporary calm"
+        }
+      }
+    },
+    "pov": {
+      "subcategoryIds": [
+        "future_world",
+        "ai_takeover",
+        "space_explorer",
+        "last_human",
+        "time_traveler",
+        "virtual_reality"
+      ],
+      "subcategories": {
+        "future_world": {
+          "hooks": [
+            "Main apni aankhein kholta hoon kuch alag hai,",
+            "2050 ki duniya mein main khada hoon,",
+            "Ye jagah pehle kabhi nahi dekhi maine,"
+          ],
+          "title": "Future POV: [TOPIC] Ki Anokhi Duniya Mein Main",
+          "music": "synthwave atmospheric"
+        },
+        "ai_takeover": {
+          "hooks": [
+            "Mujhe pata hai kuch galat hai yahan,",
+            "AI ne sab kuch sambhal liya hai aaj,",
+            "Machines ne decisions lene shuru kar diye,"
+          ],
+          "title": "AI POV: [TOPIC] Jab AI Ne Sab Control Kiya",
+          "music": "dark futuristic"
+        },
+        "space_explorer": {
+          "hooks": [
+            "Main pehli baar kisi aur planet par hun,",
+            "Earth se lakhon kilometer door khada hun,",
+            "Stars ke beech ye sheher kaisa hai,"
+          ],
+          "title": "Space POV: [TOPIC] Antariksh Ki Yatra Mein Main",
+          "music": "space ambient"
+        },
+        "last_human": {
+          "hooks": [
+            "Main duniya ka aakhri insaan hun,",
+            "Har taraf machines hain insaan nahi,",
+            "Kab hua ye sab mujhe nahi pata,"
+          ],
+          "title": "Last Human POV: [TOPIC] Akhri Insaan Ki Kahani",
+          "music": "post-apocalyptic"
+        },
+        "time_traveler": {
+          "hooks": [
+            "Main 100 saal peeche pahunch gaya hun,",
+            "Waqt yahan alag tarah se chalta hai,",
+            "Is pal ko change karna mera mission hai,"
+          ],
+          "title": "Time Travel POV: [TOPIC] Waqt Ki Yatra Mein Main",
+          "music": "temporal mysterious"
+        },
+        "virtual_reality": {
+          "hooks": [
+            "Ye real nahi hai par bilkul real lagta hai,",
+            "Main VR mein hun aur bahar jaana nahi chahta,",
+            "Digital duniya mein ye kya ho raha hai,"
+          ],
+          "title": "VR POV: [TOPIC] Digital Duniya Ka Anokha Anubhav",
+          "music": "electronic immersive"
+        }
+      }
+    },
+    "general": {
+      "subcategoryIds": [
+        "trending_facts",
+        "life_hacks",
+        "india_special",
+        "viral_challenge",
+        "did_you_know",
+        "inspirational"
+      ],
+      "subcategories": {
+        "trending_facts": {
+          "hooks": [
+            "Ye baat aaj sabko jaanni chahiye,",
+            "Ye fact sunke aap hairan reh jaoge,",
+            "Aaj kuch aisa bataunga jo aap sochte nahi,"
+          ],
+          "title": "Facts: [TOPIC] Ye Jaanna Zaroori Tha",
+          "music": "curious documentary"
+        },
+        "life_hacks": {
+          "hooks": [
+            "Ye ek cheez life 10x easy kar deti hai,",
+            "Simple trick jo sab log miss karte hain,",
+            "Ye jaante ho to zindagi aasan ho jaati hai,"
+          ],
+          "title": "Life Hack: [TOPIC] Se Zindagi Banao Aasaan",
+          "music": "upbeat positive"
+        },
+        "india_special": {
+          "hooks": [
+            "India mein ye ek cheez duniya mein nahi milti,",
+            "Hamara desh ye karta hai jo koi nahi karta,",
+            "India ki ye baat duniya ko pata nahi,"
+          ],
+          "title": "India Special: [TOPIC] Jo Sirf Bharat Mein Hota Hai",
+          "music": "patriotic upbeat"
+        },
+        "viral_challenge": {
+          "hooks": [
+            "Ye challenge poori duniya mein viral ho gaya,",
+            "India mein ye trend sabse fast phela,",
+            "Ye karne wale log hairan kar dete hain,"
+          ],
+          "title": "Viral: [TOPIC] Ka Trend Jo Duniya Mein Chhaya",
+          "music": "trendy upbeat"
+        },
+        "did_you_know": {
+          "hooks": [
+            "Kya aap jaante hain ye baat,",
+            "Ye fact 99% log nahi jaante,",
+            "Aaj ek aisi cheez batata hun jo sunke chauk jaoge,"
+          ],
+          "title": "Did You Know: [TOPIC] Ka Ye Shocking Fact",
+          "music": "curious ambient"
+        },
+        "inspirational": {
+          "hooks": [
+            "Ye story sunke aap kuch karna chahoge,",
+            "Ek aam insaan ne ye kiya jo extraordinary hai,",
+            "Ye inspiration aapki zindagi badal sakti hai,"
+          ],
+          "title": "Inspiration: [TOPIC] Ki Ye Kahani Sunna Zaroori Tha",
+          "music": "warm inspiring"
+        }
+      }
+    }
+  },
+  "formatPresets": [
+    {
+      "id": "vertical-1080",
+      "aspectRatio": "9:16",
+      "width": 1080,
+      "height": 1920,
+      "platform": [
+        "shorts",
+        "reels"
+      ]
+    },
+    {
+      "id": "landscape-1080",
+      "aspectRatio": "16:9",
+      "width": 1920,
+      "height": 1080,
+      "platform": [
+        "youtube-long"
+      ]
+    },
+    {
+      "id": "square-1080",
+      "aspectRatio": "1:1",
+      "width": 1080,
+      "height": 1080,
+      "platform": [
+        "social-square"
+      ]
+    },
+    {
+      "id": "portrait-1080",
+      "aspectRatio": "4:5",
+      "width": 1080,
+      "height": 1350,
+      "platform": [
+        "instagram-post"
+      ]
+    }
+  ],
+  "durationPresets": [
+    {
+      "id": "duration-15",
+      "seconds": 15
+    },
+    {
+      "id": "duration-30",
+      "seconds": 30
+    },
+    {
+      "id": "duration-45",
+      "seconds": 45
+    },
+    {
+      "id": "duration-60",
+      "seconds": 60
+    },
+    {
+      "id": "duration-90",
+      "seconds": 90
+    },
+    {
+      "id": "duration-120",
+      "seconds": 120
+    },
+    {
+      "id": "duration-180",
+      "seconds": 180
+    },
+    {
+      "id": "duration-300",
+      "seconds": 300
+    },
+    {
+      "id": "duration-480",
+      "seconds": 480
+    },
+    {
+      "id": "duration-600",
+      "seconds": 600
+    },
+    {
+      "id": "duration-900",
+      "seconds": 900
+    }
+  ],
+  "captionPresets": [
+    {
+      "id": "word-by-word",
+      "enabled": true
+    },
+    {
+      "id": "karaoke",
+      "enabled": true
+    },
+    {
+      "id": "cinematic",
+      "enabled": true
+    },
+    {
+      "id": "minimal",
+      "enabled": true
+    },
+    {
+      "id": "bold",
+      "enabled": true
+    },
+    {
+      "id": "highlighted",
+      "enabled": true
+    },
+    {
+      "id": "documentary",
+      "enabled": true
+    },
+    {
+      "id": "modern-social",
+      "enabled": true
+    },
+    {
+      "id": "multilingual",
+      "enabled": true
+    }
+  ],
+  "voiceStyles": [
+    {
+      "id": "natural",
+      "enabled": true
+    },
+    {
+      "id": "conversational",
+      "enabled": true
+    },
+    {
+      "id": "cinematic",
+      "enabled": true
+    },
+    {
+      "id": "documentary",
+      "enabled": true
+    },
+    {
+      "id": "deep-narrator",
+      "enabled": true
+    },
+    {
+      "id": "energetic",
+      "enabled": true
+    },
+    {
+      "id": "motivational",
+      "enabled": true
+    },
+    {
+      "id": "calm",
+      "enabled": true
+    },
+    {
+      "id": "suspenseful",
+      "enabled": true
+    },
+    {
+      "id": "horror",
+      "enabled": true
+    },
+    {
+      "id": "educational",
+      "enabled": true
+    },
+    {
+      "id": "professional",
+      "enabled": true
+    },
+    {
+      "id": "storytelling",
+      "enabled": true
+    }
+  ]
+}

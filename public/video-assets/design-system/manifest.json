@@ -1,0 +1,35 @@
+{
+  "version": "1.0.0",
+  "name": "YouTubeAuto Original Visual Design Assets",
+  "resolution": "1080x1920",
+  "license": "Original assets created for this project; may be used within YouTubeAuto. Not copied from Envato previews.",
+  "elements": [
+    "editorial-frame.svg",
+    "chapter-number.svg",
+    "highlight-marker.svg",
+    "warning-stripe.svg",
+    "sticky-note.svg",
+    "chat-bubble.svg",
+    "progress-window.svg",
+    "number-burst.svg",
+    "underline-scribble.svg",
+    "side-label.svg",
+    "document-card.svg",
+    "crosshair.svg",
+    "film-grain-overlay.svg"
+  ],
+  "templates": [
+    "documentary-editorial",
+    "bold-hook-titles",
+    "less-explaining",
+    "number-fact-burst",
+    "evidence-note",
+    "chat-proof"
+  ],
+  "notes": [
+    "Use captions synchronized to actual speech timestamps where available.",
+    "Do not display decorative elements if they reduce caption legibility.",
+    "Keep all text inside vertical-video safe areas.",
+    "Use no more than one major accent color per scene."
+  ]
+}

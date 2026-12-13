@@ -7,14 +7,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Check, CreditCard } from "lucide-react"
 import { ProtectedRoute } from "@/components/auth/protected-route"
 import { useAuth } from "@/lib/auth-context"
-import { store } from "@/lib/store"
 import { useToast } from "@/hooks/use-toast"
-
-declare global {
-  interface Window {
-    Razorpay: any
-  }
-}
 
 const plans = [
   {
@@ -83,7 +76,7 @@ export default function UpgradePage() {
   const [loading, setLoading] = useState<string | null>(null)
 
   const loadRazorpay = () => {
-    return new Promise((resolve) => {
+    return new Promise<boolean>((resolve) => {
       if (window.Razorpay) return resolve(true)
       const script = document.createElement("script")
       script.src = "https://checkout.razorpay.com/v1/checkout.js"
@@ -105,14 +98,11 @@ export default function UpgradePage() {
         return
       }
 
-      // Create order - using the correct Razorpay create order endpoint
       const orderRes = await fetch("/api/payments/razorpay", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          amount: plan.price,
-          plan: plan.name,
-          userId: user.id,
+          plan: plan.id,
         }),
       })
 
@@ -130,7 +120,7 @@ export default function UpgradePage() {
         name: "YouTubeAuto.ai",
         description: `${plan.name} Plan - ${plan.videos} videos/month`,
         order_id: orderId,
-        handler: async (response: any) => {
+        handler: async (response: RazorpayCheckoutResponse) => {
           // Verify payment
           const verifyRes = await fetch("/api/payments/razorpay/verify", {
             method: "POST",
@@ -139,34 +129,13 @@ export default function UpgradePage() {
               razorpay_order_id: response.razorpay_order_id,
               razorpay_payment_id: response.razorpay_payment_id,
               razorpay_signature: response.razorpay_signature,
-              userId: user.id,
-              plan: plan.name,
-              credits: plan.videos,
+              plan: plan.id,
             }),
           })
 
           const result = await verifyRes.json()
 
           if (result.success) {
-            // Update user plan and credits in localStorage
-            if (store) {
-              const planToCredits: Record<string, number> = {
-                "Starter": 20,
-                "Pro": 60,
-                "Creator": 150,
-              }
-              const planMap: Record<string, "free" | "pro" | "agency"> = {
-                "starter": "pro",
-                "pro": "pro",
-                "creator": "agency",
-              }
-              const newCredits = planToCredits[plan.name] || plan.videos
-              store.updateUser(user.id, {
-                plan: planMap[plan.id] || "pro",
-                paidVideoCredits: (user.paidVideoCredits || 0) + newCredits,
-                totalSpent: ((user as any).totalSpent || 0) + plan.price,
-              })
-            }
             toast({
               title: "Payment Successful! ðŸŽ‰",
               description: `You are now on ${plan.name} plan with ${plan.videos} video credits!`,
@@ -190,10 +159,11 @@ export default function UpgradePage() {
         },
       }
 
+      if (!window.Razorpay) throw new Error("Payment gateway is unavailable.")
       const rzp = new window.Razorpay(options)
       rzp.open()
     } catch (error) {
-      toast({ title: "Error", description: "Something went wrong!", variant: "destructive" })
+      toast({ title: "Error", description: error instanceof Error ? error.message : "Something went wrong!", variant: "destructive" })
     }
 
     setLoading(null)

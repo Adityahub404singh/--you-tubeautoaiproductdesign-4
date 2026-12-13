@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from 'fs';
+import { readFileSync } from 'fs';
 
 const code = readFileSync('app/api/video/generate/route.js', 'utf8');
 const lines = code.split('\n');

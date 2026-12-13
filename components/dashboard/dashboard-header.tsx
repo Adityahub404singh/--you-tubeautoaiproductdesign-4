@@ -1,4 +1,4 @@
-﻿"use client"
+"use client"
 
 import { useCallback, useEffect, useMemo, useState } from "react"
 import Link from "next/link"
@@ -25,6 +25,8 @@ import {
   RefreshCw,
   CircleCheck,
   AlertCircle,
+  Scissors,
+  CalendarClock,
 } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
@@ -96,9 +98,24 @@ const navigationItems = [
     icon: LayoutDashboard,
   },
   {
+    label: "YouTubeAuto Studio",
+    href: "/dashboard/studio",
+    icon: Video,
+  },
+  {
+    label: "AI Clip Studio",
+    href: "/dashboard/hypit",
+    icon: Scissors,
+  },
+  {
     label: "My Videos",
     href: "/dashboard/my-videos",
     icon: Video,
+  },
+  {
+    label: "Schedule",
+    href: "/dashboard/schedule",
+    icon: CalendarClock,
   },
   {
     label: "Channels",
@@ -250,7 +267,7 @@ export function DashboardHeader({
     } catch (error) {
       console.error("Could not load notifications:", error)
     }
-  }, [user?.id])
+  }, [user])
 
   const refreshChannels = useCallback(() => {
   if (!user?.id || !store) {
@@ -265,7 +282,7 @@ export function DashboardHeader({
     console.error("Could not load channels:", error);
     setChannels([]);
   }
-}, [user?.id]);
+}, [user]);
 
   const refreshConnectedAccounts = useCallback(async () => {
     setAccountsLoading(true)
@@ -476,7 +493,7 @@ export function DashboardHeader({
   }
 
   return (
-    <header className="sticky top-0 z-50 border-b border-border/70 bg-background/90 backdrop-blur-xl">
+    <header className="yta-dashboard-header sticky top-0 z-50 border-b border-border/70 bg-background/90 backdrop-blur-xl">
       <div className="mx-auto max-w-[1600px] px-4 sm:px-6 lg:px-8">
         <div className="flex h-16 items-center justify-between gap-3">
           <Link
@@ -493,7 +510,7 @@ export function DashboardHeader({
             </span>
           </Link>
 
-          <nav className="hidden items-center gap-1 lg:flex">
+          <nav className="yta-dashboard-nav hidden items-center gap-1 lg:flex">
             {navigationItems.map((item) => {
               const Icon = item.icon
               const active = isActive(item.href)

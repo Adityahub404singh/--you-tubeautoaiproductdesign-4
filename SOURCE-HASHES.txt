@@ -1,0 +1,4 @@
+Exact ThreeUI source hashes (SHA-256):
+WarpFieldBackground.tsx c78637ee3419deed6c364f4252ed77adfda3a215eb1b82510450a9b7fadefcbe
+warpFieldRenderer.ts c9872c53dd505dea2d87c79e34b9eedd358b5dc32b385d48280fe252f595a44e
+threeui.css efe4447139f1358dd8e9be68edf6fa46cbefbd1de423a4d6c439ca61d2c8eccf

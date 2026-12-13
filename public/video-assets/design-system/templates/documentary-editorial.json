@@ -1,0 +1,33 @@
+{
+  "id": "documentary-editorial",
+  "name": "Documentary Editorial",
+  "category": [
+    "documentary",
+    "psychology",
+    "history"
+  ],
+  "palette": {
+    "background": "#111820",
+    "primary": "#F1EEE7",
+    "accent": "#C8A66A",
+    "secondary": "#9BA6A8"
+  },
+  "fonts": {
+    "headline": "Fraunces",
+    "body": "Inter",
+    "caption": "Inter"
+  },
+  "layout": "large-serif-headline + lower-third + chapter-number",
+  "motion": [
+    "slow-mask-reveal",
+    "subtle-scale-in",
+    "fade-through-black"
+  ],
+  "captionMode": "word",
+  "captionRules": {
+    "maxWordsOnScreen": 1,
+    "highlight": "accent-on-emphasis",
+    "position": "lower-safe-area",
+    "minimumDurationMs": 90
+  }
+}

@@ -1,10 +1,12 @@
-﻿import { NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { writeFile, mkdir } from "fs/promises";
 import { existsSync } from "fs";
 import path from "path";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
 
 const REPLICATE_TOKEN = process.env.REPLICATE_API_TOKEN || process.env.REPLICATE_API_KEY;
-const HF_TOKEN = process.env.HUGGINGFACE_API_KEY;
+const PAID_IMAGE_PROVIDER_ENABLED = false;
 
 const STYLES = {
   cinematic:   "cinematic dark dramatic lighting, lone man suit, rain street 8k photorealistic",
@@ -25,8 +27,8 @@ const STYLES = {
   general:     "indian person expressive, cinematic warm 4K, beautiful India sky",
 };
 
-async function generateWithReplicate(prompt: string, isShorts: boolean) {
-  if (!REPLICATE_TOKEN) return null;
+async function generateWithReplicate(prompt, isShorts) {
+  if (!PAID_IMAGE_PROVIDER_ENABLED || !REPLICATE_TOKEN || process.env.ENABLE_OPTIONAL_PAID_PROVIDERS !== "true") return null;
   try {
     const res = await fetch(
       "https://api.replicate.com/v1/models/black-forest-labs/flux-schnell/predictions",
@@ -59,44 +61,15 @@ async function generateWithReplicate(prompt: string, isShorts: boolean) {
   } catch { return null; }
 }
 
-async function generateWithPollinations(prompt: string, isShorts: boolean): Promise<Buffer | null> {
+export async function POST(req) {
   try {
-    console.log("Generating with Pollinations.ai 4K Generator...");
-    const W = isShorts ? 1080 : 1920;
-    const H = isShorts ? 1920 : 1080;
-    const seed = Math.floor(Math.random() * 100000);
-    const cleanPrompt = encodeURIComponent(prompt.slice(0, 200));
-    const url = `https://image.pollinations.ai/prompt/${cleanPrompt}?width=${W}&height=${H}&nologo=true&enhance=true&seed=${seed}`;
-    
-    const res = await fetch(url, { signal: AbortSignal.timeout(45000) });
-    if (!res.ok) return null;
-    const buf = Buffer.from(await res.arrayBuffer());
-    return buf.length > 5000 ? buf : null;
-  } catch { return null; }
-}
-
-async function generateWithHuggingFace(prompt: string): Promise<Buffer | null> {
-  if (!HF_TOKEN) return null;
-  try {
-    const res = await fetch(
-      "https://api-inference.huggingface.co/models/stabilityai/stable-diffusion-xl-base-1.0",
-      {
-        method: "POST",
-        headers: { "Authorization": "Bearer " + HF_TOKEN, "Content-Type": "application/json" },
-        body: JSON.stringify({ inputs: prompt }),
-        signal: AbortSignal.timeout(45000)
-      }
-    );
-    if (!res.ok) return null;
-    const buf = Buffer.from(await res.arrayBuffer());
-    return buf.length > 10000 ? buf : null;
-  } catch { return null; }
-}
-
-export async function POST(req: any) {
-  try {
-    const { sceneText, category = "general", isShorts = true, sceneIndex = 0, totalScenes = 1, videoId } = await req.json();
-    if (!sceneText) return NextResponse.json({ error: "sceneText required" }, { status: 400 });
+    if (!(await getServerSession(authOptions))) return NextResponse.json({ error: "Please log in first." }, { status: 401 });
+    const body = await req.json();
+    const { sceneText, category = "general", videoType = "shorts", sceneIndex = 0, totalScenes = 1, videoId } = body;
+    if (typeof sceneText !== "string" || !sceneText.trim() || sceneText.length > 5000) return NextResponse.json({ error: "sceneText must be 1–5000 characters." }, { status: 400 });
+    if (videoType !== "shorts" && videoType !== "long") return NextResponse.json({ error: "videoType must be shorts or long." }, { status: 400 });
+    if (typeof category !== "string" || !Number.isInteger(sceneIndex) || sceneIndex < 0 || !Number.isInteger(totalScenes) || totalScenes < 1) return NextResponse.json({ error: "Invalid category or scene index." }, { status: 400 });
+    const isShorts = videoType === "shorts";
 
     const dir = path.join(process.cwd(), "storage", "images");
     if (!existsSync(dir)) await mkdir(dir, { recursive: true });
@@ -104,12 +77,14 @@ export async function POST(req: any) {
     const catKey = (category || "general").toLowerCase().replace(/[^a-z]/g, "");
     const style = STYLES[catKey] || STYLES.general;
     const pos = sceneIndex === 0 ? "opening hook" : sceneIndex === totalScenes - 1 ? "powerful ending" : "building scene";
-    const prompt = style + ", scene: " + (sceneText || "").slice(0, 70) + ", " + pos + ", no text no watermark";
+    const prompt = style + ", scene: " + sceneText.trim().slice(0, 1200) + ", " + pos + ", no text no watermark";
 
-    const fname = "ai_" + (videoId || Date.now()) + "_s" + sceneIndex + ".jpg";
+    const safeVideoId = String(videoId || Date.now()).replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 80);
+    const fname = "ai_" + safeVideoId + "_s" + sceneIndex + ".jpg";
     const fpath = path.join(dir, fname);
 
-    // Provider 1: Replicate (Flux Schnell)
+    // Replicate FLUX.1 [schnell] is the only enabled generated-image provider.
+    // The model is Apache-2.0; provider/model limits and output rights still apply.
     const replicateUrl = await generateWithReplicate(prompt, isShorts);
     if (replicateUrl) {
       try {
@@ -117,30 +92,16 @@ export async function POST(req: any) {
         const buf = Buffer.from(await ir.arrayBuffer());
         if (buf.length > 10000) {
           await writeFile(fpath, buf);
-          return NextResponse.json({ success: true, imageUrl: "/storage/images/" + fname, scene: sceneIndex, provider: "replicate" });
+          return NextResponse.json({ success: true, imageUrl: "/storage/images/" + fname, scene: sceneIndex, provider: "replicate-flux-schnell", model: "black-forest-labs/flux-schnell", license: "Apache-2.0", licenseUrl: "https://replicate.com/black-forest-labs/flux-schnell/readme", commercialUse: true });
         }
       } catch {}
     }
 
-    // Provider 2: Pollinations.ai (FREE 4K Generator)
-    const polBuf = await generateWithPollinations(prompt, isShorts);
-    if (polBuf) {
-      await writeFile(fpath, polBuf);
-      return NextResponse.json({ success: true, imageUrl: "/storage/images/" + fname, scene: sceneIndex, provider: "pollinations" });
-    }
+    return NextResponse.json({ success: false, error: "Configured Replicate FLUX.1 [schnell] image generation failed or is unavailable." }, { status: 502 });
 
-    // Provider 3: HuggingFace Fallback
-    const hfBuf = await generateWithHuggingFace(prompt);
-    if (hfBuf) {
-      await writeFile(fpath, hfBuf);
-      return NextResponse.json({ success: true, imageUrl: "/storage/images/" + fname, scene: sceneIndex, provider: "huggingface" });
-    }
-
-    return NextResponse.json({ success: false, imageUrl: null, scene: sceneIndex, skipped: true });
-
-  } catch (err: any) {
-    console.error("AI Image error:", err.message);
-    return NextResponse.json({ error: err.message }, { status: 500 });
+  } catch (error) {
+    console.error("AI image generation failed:", error instanceof Error ? error.name : "unknown error");
+    return NextResponse.json({ error: "AI image generation failed." }, { status: 500 });
   }
 }
 

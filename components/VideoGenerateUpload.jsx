@@ -1,6 +1,7 @@
 ﻿"use client";
 import { useState } from "react";
-import { Loader2, Zap, Youtube, Instagram, Cloud } from "lucide-react";
+import Image from "next/image";
+import { Loader2, Zap } from "lucide-react";
 
 export default function VideoGenerateUpload() {
   const [step, setStep] = useState("idle");
@@ -23,7 +24,7 @@ export default function VideoGenerateUpload() {
       setStepDetail("Activating AI Brain for Viral Script...");
       const aiRes = await fetch("/api/videos/generate", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ topic: form.title, mode: form.category, category: form.category, language: "Hindi" })
+        body: JSON.stringify({ topic: form.title, mode: form.videoType, category: form.category, language: "Hindi" })
       });
       const aiData = await aiRes.json();
       if (!aiRes.ok) throw new Error(aiData.error || "AI failed to write script");
@@ -34,12 +35,21 @@ export default function VideoGenerateUpload() {
         body: JSON.stringify({ text: aiData.script, title: aiData.title, category: form.category, isShorts: form.videoType === "shorts" })
       });
       const voiceData = await voiceRes.json();
+      if (!voiceRes.ok || !voiceData.audioUrl) throw new Error(voiceData.error || "Voiceover generation failed.");
+
+      const thumbnailRes = await fetch("/api/thumbnail", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title: aiData.title, boldText: aiData.thumbnail?.boldText, category: form.category, videoType: form.videoType }),
+      });
+      const thumbnailData = await thumbnailRes.json();
+      if (!thumbnailRes.ok || !thumbnailData.thumbnailUrl) throw new Error(thumbnailData.error || "Thumbnail generation failed.");
 
       setStepDetail("Zenith Engine Rendering Video...");
       const g = await fetch("/api/video/generate", {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           audioUrl: voiceData.audioUrl || "",
+          thumbnailUrl: thumbnailData.thumbnailUrl,
           title: aiData.title,
           script: aiData.script,
           pexelsQuery: aiData.pexelsQuery,
@@ -48,34 +58,9 @@ export default function VideoGenerateUpload() {
         }),
       });
       const gd = await g.json();
-      if (!gd.success) throw new Error(gd.error || "Render failed");
-      const { videoUrl, shortsUrl, videoId } = gd;
-
-      const res = { video: gd, youtube: null, cloudinary: null, instagram: null };
-
-      setStep("uploading");
-      setStepDetail("Blasting to YouTube & Instagram...");
-
-      const uploadYT = fetch("/api/youtube/upload", {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ videoId, videoUrl, title: aiData.title, description: aiData.description, tags: form.tags.split(",").map(t => t.trim()), category: form.category, privacyStatus: "public" }),
-      }).then(r => r.json()).catch(e => ({ error: e.message }));
-
-      const uploadIG = fetch("/api/instagram/upload", {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ videoUrl: shortsUrl || videoUrl, videoId, title: aiData.title, caption: aiData.description, category: form.category }),
-      }).then(r => r.json()).catch(e => ({ error: e.message }));
-
-      const [yd, id] = await Promise.all([uploadYT, uploadIG]);
-
-      if (yd.success) res.youtube = { success: true, url: "https://youtube.com/watch?v=" + yd.videoId };
-      else if (yd.queued) res.youtube = { queued: true, message: yd.message };
-      else res.youtube = { error: yd.error };
-
-      if (id.success) res.instagram = { success: true, url: id.url };
-      else res.instagram = { error: id.error };
-
-      setResult(res); setStep("done"); setStepDetail("All Systems Go! 🎉");
+      if (!gd.success) throw new Error(gd.message || gd.error || `Render failed${gd.errorCategory ? ` (${gd.errorCategory})` : ""}`);
+      setResult({ video: gd, thumbnailUrl: thumbnailData.thumbnailUrl, script: aiData.script });
+      setStep("done"); setStepDetail("Video ready for your review. Nothing was uploaded.");
 
     } catch(err) {
       setResult({ error: err.message });
@@ -83,7 +68,7 @@ export default function VideoGenerateUpload() {
     }
   };
 
-  const isLoading = step === "generating" || step === "uploading";
+  const isLoading = step === "generating";
 
   return (
     <div className="p-6 bg-black/40 backdrop-blur-md rounded-2xl border border-white/10 mt-8 shadow-[0_0_30px_rgba(168,85,247,0.1)]">
@@ -117,27 +102,14 @@ export default function VideoGenerateUpload() {
       )}
 
       <button onClick={handleGenerate} disabled={isLoading} className="w-full bg-gradient-to-r from-purple-600 to-cyan-600 hover:from-purple-500 hover:to-cyan-500 disabled:opacity-50 text-white py-4 rounded-xl font-extrabold text-sm uppercase tracking-widest transition-all hover:scale-[1.02] shadow-lg">
-        {step === "idle" ? "Generate & Auto-Publish" : isLoading ? "Processing..." : step === "done" ? "Deploy Another" : "Retry Engine"}
+        {step === "idle" ? "Generate for Review" : isLoading ? "Processing..." : step === "done" ? "Generate Another" : "Retry Engine"}
       </button>
 
       {step === "done" && result && (
-        <div className="mt-6 grid grid-cols-1 md:grid-cols-2 gap-4">
-          {result.youtube?.success ? (
-            <div className="p-4 bg-red-950/40 rounded-xl border border-red-900/50 flex justify-between items-center">
-              <span className="text-red-400 font-bold flex items-center gap-2"><Youtube className="h-4 w-4"/> YouTube</span>
-              <a href={result.youtube.url} target="_blank" className="text-red-300 text-xs hover:underline">View</a>
-            </div>
-          ) : (
-            <div className="p-4 bg-white/5 rounded-xl border border-white/10 text-slate-400 text-xs truncate">YT: {result.youtube?.error || result.youtube?.message}</div>
-          )}
-          {result.instagram?.success ? (
-            <div className="p-4 bg-pink-950/40 rounded-xl border border-pink-900/50 flex justify-between items-center">
-              <span className="text-pink-400 font-bold flex items-center gap-2"><Instagram className="h-4 w-4"/> Instagram</span>
-              <a href={result.instagram.url} target="_blank" className="text-pink-300 text-xs hover:underline">View</a>
-            </div>
-          ) : (
-            <div className="p-4 bg-white/5 rounded-xl border border-white/10 text-slate-400 text-xs truncate">IG: {result.instagram?.error}</div>
-          )}
+        <div className="mt-6 space-y-3 rounded-xl border border-white/10 bg-white/5 p-4">
+          <p className="text-sm text-emerald-300">Ready for review. No platform upload was started.</p>
+          <a className="text-sm text-cyan-300 underline" href={result.video.videoUrl} target="_blank" rel="noreferrer">Preview generated video</a>
+          <Image className="max-h-64 w-auto rounded-lg" src={result.thumbnailUrl} alt="Generated video thumbnail" width={form.videoType === "shorts" ? 540 : 640} height={form.videoType === "shorts" ? 960 : 360} unoptimized />
         </div>
       )}
       {step === "error" && result?.error && <div className="mt-6 p-4 bg-red-950/40 border border-red-900/50 rounded-xl text-red-400 text-sm">{result.error}</div>}

@@ -1,0 +1,26 @@
+{
+  "id": "number-fact-burst",
+  "name": "Number Fact Burst",
+  "category": [
+    "facts",
+    "finance",
+    "education"
+  ],
+  "palette": {
+    "background": "#18233B",
+    "primary": "#FFFFFF",
+    "accent": "#E9D84F",
+    "secondary": "#F06C42"
+  },
+  "fonts": {
+    "headline": "Oswald",
+    "body": "Inter"
+  },
+  "layout": "oversized-number + burst-shape + explanatory-caption",
+  "motion": [
+    "number-count-up",
+    "burst-scale",
+    "short-slide"
+  ],
+  "captionMode": "word"
+}

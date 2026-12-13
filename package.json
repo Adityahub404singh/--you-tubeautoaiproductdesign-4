@@ -5,11 +5,24 @@
   "scripts": {
     "build": "prisma generate && next build",
     "dev": "next dev",
-    "lint": "eslint .",
+    "lint": "eslint app components lib scripts tests",
+    "lint:ratchet": "node scripts/lint-ratchet.mjs",
+    "test:video": "node --test tests/video-pipeline.test.mjs tests/category-registry.test.mjs tests/category-selection.test.mjs tests/local-tts.test.mjs tests/local-script-template.test.mjs tests/gemini-video-analysis.test.mjs tests/studio-foundation.test.mjs tests/script-intelligence.test.mjs tests/voice-caption.test.mjs tests/scene-planner.test.mjs tests/render-queue.test.mjs tests/trends-seo.test.mjs tests/publishing-state.test.mjs tests/video-workflows.mock.test.mjs tests/typography-profiles.test.mjs",
+    "db:seed:studio": "node scripts/seed-studio-catalog.mjs",
+    "catalog:build": "node scripts/build-studio-catalog.mjs",
+    "worker:gemini-analysis": "node scripts/gemini-video-analysis-worker.mjs",
     "start": "next start"
   },
   "dependencies": {
     "@auth/prisma-adapter": "^2.11.2",
+    "@fontsource-variable/fraunces": "^5.3.0",
+    "@fontsource-variable/inter": "^5.3.0",
+    "@fontsource-variable/manrope": "^5.3.0",
+    "@fontsource-variable/oswald": "^5.3.0",
+    "@fontsource-variable/playfair-display": "^5.3.0",
+    "@fontsource-variable/space-grotesk": "^5.3.0",
+    "@fontsource/noto-sans-devanagari": "^5.3.0",
+    "@google/genai": "^2.30.0",
     "@hookform/resolvers": "^3.10.0",
     "@libsql/client": "^0.18.0",
     "@libsql/sqlite3": "^0.3.1",
@@ -63,7 +76,7 @@
     "input-otp": "1.4.1",
     "ioredis": "^5.11.1",
     "lucide-react": "^0.454.0",
-    "msedge-tts": "^2.0.4",
+    "msedge-tts": "^2.1.1",
     "next": "16.1.6",
     "next-auth": "^4.24.14",
     "next-themes": "^0.4.6",
@@ -82,6 +95,7 @@
     "sonner": "^1.7.4",
     "tailwind-merge": "^3.3.1",
     "tailwindcss-animate": "^1.0.7",
+    "three128": "npm:three@0.128.0",
     "vaul": "^1.1.2",
     "zod": "3.25.76"
   },
@@ -93,6 +107,9 @@
     "@types/node-cron": "^3.0.11",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@types/three": "^0.128.0",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "^16.1.6",
     "postcss": "^8.5",
     "prisma": "^6.19.0",
     "tailwindcss": "^4.3.0",
@@ -106,5 +123,8 @@
       "prisma",
       "msedge-tts"
     ]
+  },
+  "hypit": {
+    "project": true
   }
 }

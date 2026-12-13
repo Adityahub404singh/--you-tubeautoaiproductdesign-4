@@ -1,0 +1,1000 @@
+YOUTUBE AUTO AI - LANDING SOURCE REVIEW
+
+
+========== FILE: app\layout.tsx ==========
+import type React from "react"
+import type { Metadata } from "next"
+import { Analytics } from "@vercel/analytics/next"
+import "./globals.css"
+import { AuthProvider } from "@/lib/auth-context"
+import { NextAuthProvider } from "@/components/session-provider"
+
+export const metadata: Metadata = {
+  title: "YouTubeAuto.ai - Automate Your YouTube Content",
+  description:
+    "Set it once, forget it forever. AI-powered automated YouTube content creation for creators and agencies. Start with 10 FREE videos.",
+  generator: "Next.js",
+  icons: {
+    icon: [
+      { url: "/icon-light-32x32.png", media: "(prefers-color-scheme: light)" },
+      { url: "/icon-dark-32x32.png", media: "(prefers-color-scheme: dark)" },
+      { url: "/icon.svg", type: "image/svg+xml" },
+    ],
+    apple: "/apple-icon.png",
+  },
+}
+
+export default function RootLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode
+}>) {
+  return (
+    <html lang="en">
+      <body className={`font-sans antialiased`}>
+        <NextAuthProvider>
+          <AuthProvider>{children}</AuthProvider>
+        </NextAuthProvider>
+        <Analytics />
+      </body>
+    </html>
+  )
+}
+
+
+
+========== FILE: app\page.tsx ==========
+import { Header } from "@/components/landing/header"
+import { Hero } from "@/components/landing/hero"
+import { Features } from "@/components/landing/features"
+import { HowItWorks } from "@/components/landing/how-it-works"
+import { Pricing } from "@/components/landing/pricing"
+import { CTA } from "@/components/landing/cta"
+import { Footer } from "@/components/landing/footer"
+
+export default function LandingPage() {
+  return (
+    <main className="min-h-screen">
+      <Header />
+      <Hero />
+      <Features />
+      <HowItWorks />
+      <Pricing />
+      <CTA />
+      <Footer />
+    </main>
+  )
+}
+
+
+
+========== FILE: components\landing\header.tsx ==========
+"use client"
+
+import Link from "next/link"
+import { Button } from "@/components/ui/button"
+import { Play } from "lucide-react"
+
+export function Header() {
+  return (
+    <header className="sticky top-0 z-50 w-full border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+      <div className="container flex h-16 items-center justify-between px-4 lg:px-8">
+        <Link href="/" className="flex items-center gap-2">
+          <Play className="h-6 w-6 fill-primary" />
+          <span className="text-xl font-bold">YouTubeAuto.ai</span>
+        </Link>
+
+        <nav className="hidden md:flex items-center gap-8">
+          <Link href="#features" className="text-sm text-muted-foreground hover:text-foreground transition-colors">
+            Features
+          </Link>
+          <Link href="#pricing" className="text-sm text-muted-foreground hover:text-foreground transition-colors">
+            Pricing
+          </Link>
+          <Link href="#how-it-works" className="text-sm text-muted-foreground hover:text-foreground transition-colors">
+            How it Works
+          </Link>
+        </nav>
+
+        <div className="flex items-center gap-4">
+          <Button variant="ghost" asChild className="hidden md:inline-flex">
+            <Link href="/login">Log in</Link>
+          </Button>
+          <Button asChild>
+            <Link href="/signup">Get Started</Link>
+          </Button>
+        </div>
+      </div>
+    </header>
+  )
+}
+
+
+
+========== FILE: components\landing\hero.tsx ==========
+import { Button } from "@/components/ui/button"
+import Link from "next/link"
+import { ArrowRight, Sparkles } from "lucide-react"
+
+export function Hero() {
+  return (
+    <section className="container px-4 py-24 md:py-32 lg:px-8">
+      <div className="mx-auto max-w-4xl text-center">
+        <div className="mb-8 inline-flex items-center gap-2 rounded-full border border-accent/20 bg-accent/10 px-4 py-2 text-sm">
+          <Sparkles className="h-4 w-4 text-accent" />
+          <span className="text-accent-foreground">AI-Powered Content Automation</span>
+        </div>
+
+        <h1 className="mb-6 text-5xl font-bold leading-tight tracking-tight md:text-6xl lg:text-7xl text-balance">
+          Automate Your YouTube Channel with AI
+        </h1>
+
+        <p className="mb-10 text-lg text-muted-foreground md:text-xl leading-relaxed text-balance">
+          Set it once, forget it forever. Generate and publish professional YouTube videos automatically with AI-powered
+          scripts, voiceovers, and scheduling. Start with 10 FREE videos.
+        </p>
+
+        <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-8">
+          <Button size="lg" asChild className="w-full sm:w-auto">
+            <Link href="/signup">
+              Start Free Trial
+              <ArrowRight className="ml-2 h-4 w-4" />
+            </Link>
+          </Button>
+          <Button size="lg" variant="outline" asChild className="w-full sm:w-auto bg-transparent">
+            <Link href="#how-it-works">Learn More</Link>
+          </Button>
+        </div>
+
+        <p className="text-sm text-muted-foreground mb-6">
+          10 videos free • No credit card required • Connect your YouTube channel
+        </p>
+      </div>
+    </section>
+  )
+}
+
+
+
+========== FILE: components\landing\features.tsx ==========
+import { Calendar, Zap, Globe, Video, Mic, BarChart3 } from "lucide-react"
+import { Card, CardContent } from "@/components/ui/card"
+
+const features = [
+  {
+    icon: Calendar,
+    title: "30-Day Content Calendar",
+    description: "One prompt generates an entire month of content. Set it and forget it.",
+  },
+  {
+    icon: Zap,
+    title: "Fully Automated",
+    description: "AI generates scripts, creates videos, and publishes to YouTube automatically.",
+  },
+  {
+    icon: Globe,
+    title: "Multi-Language Support",
+    description: "Create content in 50+ languages with native voiceovers.",
+  },
+  {
+    icon: Video,
+    title: "Professional Videos",
+    description: "HD videos with stock footage, subtitles, and custom branding.",
+  },
+  {
+    icon: Mic,
+    title: "AI Voice Cloning",
+    description: "Clone your voice or choose from 50+ professional AI voices.",
+  },
+  {
+    icon: BarChart3,
+    title: "Analytics Dashboard",
+    description: "Track performance across all your channels in one place.",
+  },
+]
+
+export function Features() {
+  return (
+    <section id="features" className="container px-4 py-24 lg:px-8">
+      <div className="mx-auto max-w-2xl text-center mb-16">
+        <h2 className="text-3xl font-bold md:text-4xl lg:text-5xl mb-4 text-balance">
+          Everything You Need to Automate YouTube
+        </h2>
+        <p className="text-lg text-muted-foreground leading-relaxed">
+          From script generation to video publishing, we handle it all.
+        </p>
+      </div>
+
+      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 max-w-6xl mx-auto">
+        {features.map((feature, index) => (
+          <Card key={index} className="bg-card border-border">
+            <CardContent className="p-6">
+              <feature.icon className="h-10 w-10 mb-4 text-accent" />
+              <h3 className="text-xl font-semibold mb-2">{feature.title}</h3>
+              <p className="text-muted-foreground leading-relaxed">{feature.description}</p>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+    </section>
+  )
+}
+
+
+
+========== FILE: components\landing\how-it-works.tsx ==========
+import { Card, CardContent } from "@/components/ui/card"
+
+const steps = [
+  {
+    number: "01",
+    title: "Connect Your Channel",
+    description: "Link your YouTube channel and set your content preferences in minutes.",
+  },
+  {
+    number: "02",
+    title: "Describe Your Content",
+    description: "Tell us your niche, tone, and goals. Our AI creates a 30-day content plan.",
+  },
+  {
+    number: "03",
+    title: "AI Creates Videos",
+    description: "Every day, AI generates scripts, creates videos, and schedules uploads automatically.",
+  },
+  {
+    number: "04",
+    title: "Track & Optimize",
+    description: "Monitor performance and let AI optimize your content strategy over time.",
+  },
+]
+
+export function HowItWorks() {
+  return (
+    <section id="how-it-works" className="container px-4 py-24 lg:px-8">
+      <div className="mx-auto max-w-2xl text-center mb-16">
+        <h2 className="text-3xl font-bold md:text-4xl lg:text-5xl mb-4 text-balance">How It Works</h2>
+        <p className="text-lg text-muted-foreground leading-relaxed">
+          Get started in 4 simple steps and let AI handle the rest.
+        </p>
+      </div>
+
+      <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-4 max-w-6xl mx-auto">
+        {steps.map((step, index) => (
+          <Card key={index} className="bg-card border-border relative">
+            <CardContent className="p-6">
+              <div className="text-6xl font-bold text-accent/20 mb-4">{step.number}</div>
+              <h3 className="text-xl font-semibold mb-2">{step.title}</h3>
+              <p className="text-muted-foreground leading-relaxed">{step.description}</p>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+    </section>
+  )
+}
+
+
+
+========== FILE: components\landing\pricing.tsx ==========
+import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
+import { Check } from "lucide-react"
+import Link from "next/link"
+
+const plans = [
+  {
+    name: "Free",
+    price: "₹0",
+    period: "/month",
+    description: "Perfect to get started",
+    features: [
+      "2 videos per month",
+      "720p export quality",
+      "Watermark on videos",
+      "1 YouTube channel",
+      "Basic AI script",
+      "No bulk scheduling",
+    ],
+    cta: "Start Free",
+    href: "/signup",
+    popular: false,
+    color: "border-border",
+  },
+  {
+    name: "Starter",
+    price: "₹499",
+    period: "/month",
+    description: "Perfect for small creators",
+    features: [
+      "20 videos per month",
+      "1080p export quality",
+      "No watermark",
+      "Auto post YouTube + Instagram",
+      "Basic AI voice",
+      "1 YouTube + 1 Instagram account",
+    ],
+    cta: "Get Started",
+    href: "/upgrade",
+    popular: false,
+    color: "border-green-500",
+  },
+  {
+    name: "Pro",
+    price: "₹999",
+    period: "/month",
+    description: "For growing creators",
+    features: [
+      "60 videos per month",
+      "Premium AI voice",
+      "Bulk scheduling",
+      "Analytics dashboard",
+      "2 YouTube + 2 Instagram accounts",
+      "Priority support",
+    ],
+    cta: "Go Pro",
+    href: "/upgrade",
+    popular: true,
+    color: "border-blue-500",
+  },
+  {
+    name: "Creator",
+    price: "₹1999",
+    period: "/month",
+    description: "For agencies & heavy users",
+    features: [
+      "150 videos per month",
+      "Fast rendering queue",
+      "Priority processing",
+      "5 YouTube + 5 Instagram accounts",
+      "Advanced analytics",
+      "Dedicated account manager",
+    ],
+    cta: "Go Creator",
+    href: "/upgrade",
+    popular: false,
+    color: "border-red-500",
+  },
+]
+
+export function Pricing() {
+  return (
+    <section id="pricing" className="container px-4 py-24 lg:px-8 bg-secondary/30">
+      <div className="mx-auto max-w-2xl text-center mb-16">
+        <h2 className="text-3xl font-bold md:text-4xl lg:text-5xl mb-4 text-balance">Simple, Transparent Pricing</h2>
+        <p className="text-lg text-muted-foreground leading-relaxed">
+          Start free. Upgrade anytime. No hidden charges.
+        </p>
+      </div>
+
+      <div className="grid gap-8 md:grid-cols-4 max-w-7xl mx-auto">
+        {plans.map((plan, index) => (
+          <Card
+            key={index}
+            className={`relative ${plan.popular ? `${plan.color} shadow-lg shadow-blue-500/20` : plan.color}`}
+          >
+            {plan.popular && (
+              <div className="absolute -top-4 left-1/2 -translate-x-1/2 bg-blue-500 text-white px-4 py-1 rounded-full text-sm font-medium">
+                Most Popular
+              </div>
+            )}
+            <CardHeader className="pb-4">
+              <CardTitle className="text-2xl">{plan.name}</CardTitle>
+              <CardDescription>{plan.description}</CardDescription>
+              <div className="mt-4">
+                <span className="text-4xl font-bold">{plan.price}</span>
+                <span className="text-muted-foreground">{plan.period}</span>
+              </div>
+            </CardHeader>
+            <CardContent>
+              <ul className="space-y-3">
+                {plan.features.map((feature, featureIndex) => (
+                  <li key={featureIndex} className="flex items-start gap-3">
+                    <Check className="h-5 w-5 text-accent shrink-0 mt-0.5" />
+                    <span className="text-sm">{feature}</span>
+                  </li>
+                ))}
+              </ul>
+            </CardContent>
+            <CardFooter>
+              <Button asChild className="w-full" variant={plan.popular ? "default" : "outline"}>
+                <Link href={plan.href}>{plan.cta}</Link>
+              </Button>
+            </CardFooter>
+          </Card>
+        ))}
+      </div>
+
+      <div className="mt-16 max-w-3xl mx-auto text-center">
+        <p className="text-sm text-muted-foreground leading-relaxed">
+          Daily & monthly limits apply on all plans. Upgrade anytime to unlock more videos and features.
+        </p>
+      </div>
+    </section>
+  )
+}
+
+
+
+========== FILE: components\landing\cta.tsx ==========
+import { Button } from "@/components/ui/button"
+import Link from "next/link"
+import { ArrowRight } from "lucide-react"
+
+export function CTA() {
+  return (
+    <section className="container px-4 py-24 lg:px-8">
+      <div className="mx-auto max-w-4xl text-center bg-gradient-to-br from-accent/10 to-accent/5 border border-accent/20 rounded-2xl p-12 md:p-16">
+        <h2 className="text-3xl font-bold md:text-4xl lg:text-5xl mb-6 text-balance">
+          Ready to Automate Your YouTube Channel?
+        </h2>
+        <p className="text-lg text-muted-foreground mb-8 leading-relaxed">
+          Join thousands of creators who have automated their content creation. Start your free trial today.
+        </p>
+        <Button size="lg" asChild>
+          <Link href="/signup">
+            Start Free Trial
+            <ArrowRight className="ml-2 h-4 w-4" />
+          </Link>
+        </Button>
+        <p className="mt-6 text-sm text-muted-foreground">No credit card required • 30 videos free • Cancel anytime</p>
+      </div>
+    </section>
+  )
+}
+
+
+
+========== FILE: components\landing\footer.tsx ==========
+import Link from "next/link"
+import { Play, Mail } from "lucide-react"
+import { CONTACT } from "@/lib/constants"
+
+export function Footer() {
+  return (
+    <footer className="border-t border-border">
+      <div className="container px-4 py-12 lg:px-8">
+        <div className="grid gap-8 md:grid-cols-4">
+          <div className="md:col-span-2">
+            <Link href="/" className="flex items-center gap-2 mb-4">
+              <Play className="h-6 w-6 fill-primary" />
+              <span className="text-xl font-bold">{CONTACT.businessName}</span>
+            </Link>
+            <p className="text-muted-foreground text-sm leading-relaxed max-w-md mb-4">
+              Automate your YouTube content creation with AI. Set it once, forget it forever.
+            </p>
+            <div className="space-y-2 text-sm">
+              <p className="font-semibold">Contact Us</p>
+              <div className="flex flex-col gap-1 text-muted-foreground">
+                <a
+                  href={`mailto:${CONTACT.email}`}
+                  className="flex items-center gap-2 hover:text-foreground transition-colors"
+                >
+                  <Mail className="h-4 w-4" />
+                  {CONTACT.email}
+                </a>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <h3 className="font-semibold mb-4">Product</h3>
+            <ul className="space-y-2 text-sm">
+              <li>
+                <Link href="#features" className="text-muted-foreground hover:text-foreground transition-colors">
+                  Features
+                </Link>
+              </li>
+              <li>
+                <Link href="#pricing" className="text-muted-foreground hover:text-foreground transition-colors">
+                  Pricing
+                </Link>
+              </li>
+              <li>
+                <Link href="#how-it-works" className="text-muted-foreground hover:text-foreground transition-colors">
+                  How it Works
+                </Link>
+              </li>
+            </ul>
+          </div>
+
+          <div>
+            <h3 className="font-semibold mb-4">Company</h3>
+            <ul className="space-y-2 text-sm">
+              <li>
+                <Link href="/contact" className="text-muted-foreground hover:text-foreground transition-colors">
+                  Contact
+                </Link>
+              </li>
+              <li>
+                <Link href="/privacy" className="text-muted-foreground hover:text-foreground transition-colors">
+                  Privacy Policy
+                </Link>
+              </li>
+              <li>
+                <a
+                  href={CONTACT.whatsappLink}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-muted-foreground hover:text-foreground transition-colors"
+                >
+                  WhatsApp Support
+                </a>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <div className="mt-12 pt-8 border-t border-border text-center text-sm text-muted-foreground">
+          <p>&copy; 2025 {CONTACT.businessName}. All rights reserved.</p>
+        </div>
+      </div>
+    </footer>
+  )
+}
+
+
+
+========== FILE: C:\Users\alc\--you-tubeautoaiproductdesign-4\components\landing\cta.tsx ==========
+import { Button } from "@/components/ui/button"
+import Link from "next/link"
+import { ArrowRight } from "lucide-react"
+
+export function CTA() {
+  return (
+    <section className="container px-4 py-24 lg:px-8">
+      <div className="mx-auto max-w-4xl text-center bg-gradient-to-br from-accent/10 to-accent/5 border border-accent/20 rounded-2xl p-12 md:p-16">
+        <h2 className="text-3xl font-bold md:text-4xl lg:text-5xl mb-6 text-balance">
+          Ready to Automate Your YouTube Channel?
+        </h2>
+        <p className="text-lg text-muted-foreground mb-8 leading-relaxed">
+          Join thousands of creators who have automated their content creation. Start your free trial today.
+        </p>
+        <Button size="lg" asChild>
+          <Link href="/signup">
+            Start Free Trial
+            <ArrowRight className="ml-2 h-4 w-4" />
+          </Link>
+        </Button>
+        <p className="mt-6 text-sm text-muted-foreground">No credit card required • 30 videos free • Cancel anytime</p>
+      </div>
+    </section>
+  )
+}
+
+
+
+========== FILE: C:\Users\alc\--you-tubeautoaiproductdesign-4\components\landing\features.tsx ==========
+import { Calendar, Zap, Globe, Video, Mic, BarChart3 } from "lucide-react"
+import { Card, CardContent } from "@/components/ui/card"
+
+const features = [
+  {
+    icon: Calendar,
+    title: "30-Day Content Calendar",
+    description: "One prompt generates an entire month of content. Set it and forget it.",
+  },
+  {
+    icon: Zap,
+    title: "Fully Automated",
+    description: "AI generates scripts, creates videos, and publishes to YouTube automatically.",
+  },
+  {
+    icon: Globe,
+    title: "Multi-Language Support",
+    description: "Create content in 50+ languages with native voiceovers.",
+  },
+  {
+    icon: Video,
+    title: "Professional Videos",
+    description: "HD videos with stock footage, subtitles, and custom branding.",
+  },
+  {
+    icon: Mic,
+    title: "AI Voice Cloning",
+    description: "Clone your voice or choose from 50+ professional AI voices.",
+  },
+  {
+    icon: BarChart3,
+    title: "Analytics Dashboard",
+    description: "Track performance across all your channels in one place.",
+  },
+]
+
+export function Features() {
+  return (
+    <section id="features" className="container px-4 py-24 lg:px-8">
+      <div className="mx-auto max-w-2xl text-center mb-16">
+        <h2 className="text-3xl font-bold md:text-4xl lg:text-5xl mb-4 text-balance">
+          Everything You Need to Automate YouTube
+        </h2>
+        <p className="text-lg text-muted-foreground leading-relaxed">
+          From script generation to video publishing, we handle it all.
+        </p>
+      </div>
+
+      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 max-w-6xl mx-auto">
+        {features.map((feature, index) => (
+          <Card key={index} className="bg-card border-border">
+            <CardContent className="p-6">
+              <feature.icon className="h-10 w-10 mb-4 text-accent" />
+              <h3 className="text-xl font-semibold mb-2">{feature.title}</h3>
+              <p className="text-muted-foreground leading-relaxed">{feature.description}</p>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+    </section>
+  )
+}
+
+
+
+========== FILE: C:\Users\alc\--you-tubeautoaiproductdesign-4\components\landing\footer.tsx ==========
+import Link from "next/link"
+import { Play, Mail } from "lucide-react"
+import { CONTACT } from "@/lib/constants"
+
+export function Footer() {
+  return (
+    <footer className="border-t border-border">
+      <div className="container px-4 py-12 lg:px-8">
+        <div className="grid gap-8 md:grid-cols-4">
+          <div className="md:col-span-2">
+            <Link href="/" className="flex items-center gap-2 mb-4">
+              <Play className="h-6 w-6 fill-primary" />
+              <span className="text-xl font-bold">{CONTACT.businessName}</span>
+            </Link>
+            <p className="text-muted-foreground text-sm leading-relaxed max-w-md mb-4">
+              Automate your YouTube content creation with AI. Set it once, forget it forever.
+            </p>
+            <div className="space-y-2 text-sm">
+              <p className="font-semibold">Contact Us</p>
+              <div className="flex flex-col gap-1 text-muted-foreground">
+                <a
+                  href={`mailto:${CONTACT.email}`}
+                  className="flex items-center gap-2 hover:text-foreground transition-colors"
+                >
+                  <Mail className="h-4 w-4" />
+                  {CONTACT.email}
+                </a>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <h3 className="font-semibold mb-4">Product</h3>
+            <ul className="space-y-2 text-sm">
+              <li>
+                <Link href="#features" className="text-muted-foreground hover:text-foreground transition-colors">
+                  Features
+                </Link>
+              </li>
+              <li>
+                <Link href="#pricing" className="text-muted-foreground hover:text-foreground transition-colors">
+                  Pricing
+                </Link>
+              </li>
+              <li>
+                <Link href="#how-it-works" className="text-muted-foreground hover:text-foreground transition-colors">
+                  How it Works
+                </Link>
+              </li>
+            </ul>
+          </div>
+
+          <div>
+            <h3 className="font-semibold mb-4">Company</h3>
+            <ul className="space-y-2 text-sm">
+              <li>
+                <Link href="/contact" className="text-muted-foreground hover:text-foreground transition-colors">
+                  Contact
+                </Link>
+              </li>
+              <li>
+                <Link href="/privacy" className="text-muted-foreground hover:text-foreground transition-colors">
+                  Privacy Policy
+                </Link>
+              </li>
+              <li>
+                <a
+                  href={CONTACT.whatsappLink}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-muted-foreground hover:text-foreground transition-colors"
+                >
+                  WhatsApp Support
+                </a>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <div className="mt-12 pt-8 border-t border-border text-center text-sm text-muted-foreground">
+          <p>&copy; 2025 {CONTACT.businessName}. All rights reserved.</p>
+        </div>
+      </div>
+    </footer>
+  )
+}
+
+
+
+========== FILE: C:\Users\alc\--you-tubeautoaiproductdesign-4\components\landing\header.tsx ==========
+"use client"
+
+import Link from "next/link"
+import { Button } from "@/components/ui/button"
+import { Play } from "lucide-react"
+
+export function Header() {
+  return (
+    <header className="sticky top-0 z-50 w-full border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+      <div className="container flex h-16 items-center justify-between px-4 lg:px-8">
+        <Link href="/" className="flex items-center gap-2">
+          <Play className="h-6 w-6 fill-primary" />
+          <span className="text-xl font-bold">YouTubeAuto.ai</span>
+        </Link>
+
+        <nav className="hidden md:flex items-center gap-8">
+          <Link href="#features" className="text-sm text-muted-foreground hover:text-foreground transition-colors">
+            Features
+          </Link>
+          <Link href="#pricing" className="text-sm text-muted-foreground hover:text-foreground transition-colors">
+            Pricing
+          </Link>
+          <Link href="#how-it-works" className="text-sm text-muted-foreground hover:text-foreground transition-colors">
+            How it Works
+          </Link>
+        </nav>
+
+        <div className="flex items-center gap-4">
+          <Button variant="ghost" asChild className="hidden md:inline-flex">
+            <Link href="/login">Log in</Link>
+          </Button>
+          <Button asChild>
+            <Link href="/signup">Get Started</Link>
+          </Button>
+        </div>
+      </div>
+    </header>
+  )
+}
+
+
+
+========== FILE: C:\Users\alc\--you-tubeautoaiproductdesign-4\components\landing\hero.tsx ==========
+import { Button } from "@/components/ui/button"
+import Link from "next/link"
+import { ArrowRight, Sparkles } from "lucide-react"
+
+export function Hero() {
+  return (
+    <section className="container px-4 py-24 md:py-32 lg:px-8">
+      <div className="mx-auto max-w-4xl text-center">
+        <div className="mb-8 inline-flex items-center gap-2 rounded-full border border-accent/20 bg-accent/10 px-4 py-2 text-sm">
+          <Sparkles className="h-4 w-4 text-accent" />
+          <span className="text-accent-foreground">AI-Powered Content Automation</span>
+        </div>
+
+        <h1 className="mb-6 text-5xl font-bold leading-tight tracking-tight md:text-6xl lg:text-7xl text-balance">
+          Automate Your YouTube Channel with AI
+        </h1>
+
+        <p className="mb-10 text-lg text-muted-foreground md:text-xl leading-relaxed text-balance">
+          Set it once, forget it forever. Generate and publish professional YouTube videos automatically with AI-powered
+          scripts, voiceovers, and scheduling. Start with 10 FREE videos.
+        </p>
+
+        <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-8">
+          <Button size="lg" asChild className="w-full sm:w-auto">
+            <Link href="/signup">
+              Start Free Trial
+              <ArrowRight className="ml-2 h-4 w-4" />
+            </Link>
+          </Button>
+          <Button size="lg" variant="outline" asChild className="w-full sm:w-auto bg-transparent">
+            <Link href="#how-it-works">Learn More</Link>
+          </Button>
+        </div>
+
+        <p className="text-sm text-muted-foreground mb-6">
+          10 videos free • No credit card required • Connect your YouTube channel
+        </p>
+      </div>
+    </section>
+  )
+}
+
+
+
+========== FILE: C:\Users\alc\--you-tubeautoaiproductdesign-4\components\landing\how-it-works.tsx ==========
+import { Card, CardContent } from "@/components/ui/card"
+
+const steps = [
+  {
+    number: "01",
+    title: "Connect Your Channel",
+    description: "Link your YouTube channel and set your content preferences in minutes.",
+  },
+  {
+    number: "02",
+    title: "Describe Your Content",
+    description: "Tell us your niche, tone, and goals. Our AI creates a 30-day content plan.",
+  },
+  {
+    number: "03",
+    title: "AI Creates Videos",
+    description: "Every day, AI generates scripts, creates videos, and schedules uploads automatically.",
+  },
+  {
+    number: "04",
+    title: "Track & Optimize",
+    description: "Monitor performance and let AI optimize your content strategy over time.",
+  },
+]
+
+export function HowItWorks() {
+  return (
+    <section id="how-it-works" className="container px-4 py-24 lg:px-8">
+      <div className="mx-auto max-w-2xl text-center mb-16">
+        <h2 className="text-3xl font-bold md:text-4xl lg:text-5xl mb-4 text-balance">How It Works</h2>
+        <p className="text-lg text-muted-foreground leading-relaxed">
+          Get started in 4 simple steps and let AI handle the rest.
+        </p>
+      </div>
+
+      <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-4 max-w-6xl mx-auto">
+        {steps.map((step, index) => (
+          <Card key={index} className="bg-card border-border relative">
+            <CardContent className="p-6">
+              <div className="text-6xl font-bold text-accent/20 mb-4">{step.number}</div>
+              <h3 className="text-xl font-semibold mb-2">{step.title}</h3>
+              <p className="text-muted-foreground leading-relaxed">{step.description}</p>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+    </section>
+  )
+}
+
+
+
+========== FILE: C:\Users\alc\--you-tubeautoaiproductdesign-4\components\landing\pricing.tsx ==========
+import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
+import { Check } from "lucide-react"
+import Link from "next/link"
+
+const plans = [
+  {
+    name: "Free",
+    price: "₹0",
+    period: "/month",
+    description: "Perfect to get started",
+    features: [
+      "2 videos per month",
+      "720p export quality",
+      "Watermark on videos",
+      "1 YouTube channel",
+      "Basic AI script",
+      "No bulk scheduling",
+    ],
+    cta: "Start Free",
+    href: "/signup",
+    popular: false,
+    color: "border-border",
+  },
+  {
+    name: "Starter",
+    price: "₹499",
+    period: "/month",
+    description: "Perfect for small creators",
+    features: [
+      "20 videos per month",
+      "1080p export quality",
+      "No watermark",
+      "Auto post YouTube + Instagram",
+      "Basic AI voice",
+      "1 YouTube + 1 Instagram account",
+    ],
+    cta: "Get Started",
+    href: "/upgrade",
+    popular: false,
+    color: "border-green-500",
+  },
+  {
+    name: "Pro",
+    price: "₹999",
+    period: "/month",
+    description: "For growing creators",
+    features: [
+      "60 videos per month",
+      "Premium AI voice",
+      "Bulk scheduling",
+      "Analytics dashboard",
+      "2 YouTube + 2 Instagram accounts",
+      "Priority support",
+    ],
+    cta: "Go Pro",
+    href: "/upgrade",
+    popular: true,
+    color: "border-blue-500",
+  },
+  {
+    name: "Creator",
+    price: "₹1999",
+    period: "/month",
+    description: "For agencies & heavy users",
+    features: [
+      "150 videos per month",
+      "Fast rendering queue",
+      "Priority processing",
+      "5 YouTube + 5 Instagram accounts",
+      "Advanced analytics",
+      "Dedicated account manager",
+    ],
+    cta: "Go Creator",
+    href: "/upgrade",
+    popular: false,
+    color: "border-red-500",
+  },
+]
+
+export function Pricing() {
+  return (
+    <section id="pricing" className="container px-4 py-24 lg:px-8 bg-secondary/30">
+      <div className="mx-auto max-w-2xl text-center mb-16">
+        <h2 className="text-3xl font-bold md:text-4xl lg:text-5xl mb-4 text-balance">Simple, Transparent Pricing</h2>
+        <p className="text-lg text-muted-foreground leading-relaxed">
+          Start free. Upgrade anytime. No hidden charges.
+        </p>
+      </div>
+
+      <div className="grid gap-8 md:grid-cols-4 max-w-7xl mx-auto">
+        {plans.map((plan, index) => (
+          <Card
+            key={index}
+            className={`relative ${plan.popular ? `${plan.color} shadow-lg shadow-blue-500/20` : plan.color}`}
+          >
+            {plan.popular && (
+              <div className="absolute -top-4 left-1/2 -translate-x-1/2 bg-blue-500 text-white px-4 py-1 rounded-full text-sm font-medium">
+                Most Popular
+              </div>
+            )}
+            <CardHeader className="pb-4">
+              <CardTitle className="text-2xl">{plan.name}</CardTitle>
+              <CardDescription>{plan.description}</CardDescription>
+              <div className="mt-4">
+                <span className="text-4xl font-bold">{plan.price}</span>
+                <span className="text-muted-foreground">{plan.period}</span>
+              </div>
+            </CardHeader>
+            <CardContent>
+              <ul className="space-y-3">
+                {plan.features.map((feature, featureIndex) => (
+                  <li key={featureIndex} className="flex items-start gap-3">
+                    <Check className="h-5 w-5 text-accent shrink-0 mt-0.5" />
+                    <span className="text-sm">{feature}</span>
+                  </li>
+                ))}
+              </ul>
+            </CardContent>
+            <CardFooter>
+              <Button asChild className="w-full" variant={plan.popular ? "default" : "outline"}>
+                <Link href={plan.href}>{plan.cta}</Link>
+              </Button>
+            </CardFooter>
+          </Card>
+        ))}
+      </div>
+
+      <div className="mt-16 max-w-3xl mx-auto text-center">
+        <p className="text-sm text-muted-foreground leading-relaxed">
+          Daily & monthly limits apply on all plans. Upgrade anytime to unlock more videos and features.
+        </p>
+      </div>
+    </section>
+  )
+}
+

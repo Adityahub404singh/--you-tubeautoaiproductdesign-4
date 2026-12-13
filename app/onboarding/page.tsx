@@ -2,6 +2,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Image from "next/image";
 import { DashboardHeader } from "@/components/dashboard/dashboard-header";
 import { ProtectedRoute } from "@/components/auth/protected-route";
 import { Button } from "@/components/ui/button";
@@ -133,9 +134,12 @@ function VideoThumb({ video }: { video: VideoType }) {
   }
 
   return (
-    <img
+    <Image
       src={src}
       alt={video.title || "Video thumbnail"}
+      width={640}
+      height={360}
+      unoptimized
       className="h-full w-full object-cover"
     />
   );

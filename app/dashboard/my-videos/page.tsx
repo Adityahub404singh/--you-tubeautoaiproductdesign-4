@@ -1,18 +1,23 @@
 "use client"
 
 import { useCallback, useEffect, useMemo, useState } from "react"
+import Image from "next/image"
 import Link from "next/link"
 import {
   AlertTriangle,
+  CalendarClock,
   CheckCircle2,
   Clock3,
+  Download,
   ExternalLink,
   Film,
   ImageOff,
   LoaderCircle,
   Plus,
   RefreshCw,
+  Scissors,
   Search,
+  Sparkles,
   Video,
   Youtube,
 } from "lucide-react"
@@ -25,7 +30,26 @@ import { Input } from "@/components/ui/input"
 import { useAuth } from "@/lib/auth-context"
 import { store, type Video as VideoType, type Channel } from "@/lib/store"
 
-type TabKey = "all" | "live" | "pending" | "failed"
+type TabKey = "all" | "clipped" | "generated" | "live" | "pending" | "failed"
+
+type ClippedItem = {
+  publishId: string
+  projectId: string
+  title: string
+  platform: string
+  state: string
+  scheduledAt: string | null
+  publishedAt: string | null
+  videoUrl: string
+  hashtags: string
+  caption: string
+  storySummary: string
+  durationSec: number
+  viralScore: number
+  aspectRatio: string
+  startSec: number
+  endSec: number
+}
 
 const statusConfig: Record<
   string,
@@ -36,10 +60,20 @@ const statusConfig: Record<
     className: "border-emerald-500/30 bg-emerald-500/10 text-emerald-400",
     icon: CheckCircle2,
   },
-  approved: {
-    label: "Approved",
-    className: "border-blue-500/30 bg-blue-500/10 text-blue-400",
+  published: {
+    label: "Posted",
+    className: "border-emerald-500/30 bg-emerald-500/10 text-emerald-400",
     icon: CheckCircle2,
+  },
+  approved: {
+    label: "Scheduled",
+    className: "border-blue-500/30 bg-blue-500/10 text-blue-400",
+    icon: CalendarClock,
+  },
+  paused: {
+    label: "Paused",
+    className: "border-amber-500/30 bg-amber-500/10 text-amber-400",
+    icon: Clock3,
   },
   "pending-approval": {
     label: "Pending approval",
@@ -85,7 +119,6 @@ function createFallbackThumbnail(title: string, topic = ""): string {
     ctx.fillStyle = gradient
     ctx.fillRect(0, 0, 1280, 720)
 
-    // Decorative background elements.
     ctx.fillStyle = "rgba(239, 68, 68, 0.10)"
     ctx.beginPath()
     ctx.arc(1110, 110, 300, 0, Math.PI * 2)
@@ -95,7 +128,6 @@ function createFallbackThumbnail(title: string, topic = ""): string {
     ctx.fillRect(0, 0, 14, 720)
     ctx.fillRect(64, 76, 128, 8)
 
-    // Brand label.
     ctx.fillStyle = "#ffffff"
     ctx.font = "bold 26px Arial"
     ctx.textAlign = "left"
@@ -105,7 +137,6 @@ function createFallbackThumbnail(title: string, topic = ""): string {
     ctx.font = "bold 20px Arial"
     ctx.fillText("VIDEO PREVIEW", 64, 190)
 
-    // Wrap long titles without overflowing the canvas.
     const text = (title || topic || "Your next video").trim().toUpperCase()
     const words = text.split(/\s+/)
     const maxWidth = 1080
@@ -117,7 +148,6 @@ function createFallbackThumbnail(title: string, topic = ""): string {
 
     for (const word of words) {
       const candidate = line ? `${line} ${word}` : word
-
       if (ctx.measureText(candidate).width > maxWidth && line) {
         lines.push(line)
         line = word
@@ -133,17 +163,14 @@ function createFallbackThumbnail(title: string, topic = ""): string {
 
     for (const item of visibleLines) {
       let output = item
-
       while (ctx.measureText(output).width > maxWidth && output.length > 3) {
         output = `${output.slice(0, -4)}...`
       }
-
       ctx.fillStyle = "#ffffff"
       ctx.fillText(output, 64, y)
       y += lineHeight
     }
 
-    // Bottom accent and preview label.
     ctx.fillStyle = "rgba(255,255,255,0.12)"
     ctx.fillRect(64, 620, 1152, 1)
 
@@ -155,11 +182,6 @@ function createFallbackThumbnail(title: string, topic = ""): string {
     ctx.fillStyle = "#ffffff"
     ctx.font = "bold 18px Arial"
     ctx.fillText("VIDEO", 111, 673)
-
-    ctx.textAlign = "right"
-    ctx.fillStyle = "#d4d4d8"
-    ctx.font = "18px Arial"
-    ctx.fillText("Thumbnail preview", 1216, 674)
 
     return canvas.toDataURL("image/jpeg", 0.88)
   } catch {
@@ -174,15 +196,11 @@ function VideoThumbnail({ video }: { video: VideoType }) {
 
   useEffect(() => {
     let cancelled = false
-
     setSrc("")
     setUsingFallback(false)
     setImageFailed(false)
 
-    const original =
-      video.thumbnailUrl?.trim() || video.thumbnail?.trim() || ""
-
-    // Keep the actual thumbnail whenever it exists.
+    const original = video.thumbnailUrl?.trim() || video.thumbnail?.trim() || ""
     if (
       original &&
       (original.startsWith("/") ||
@@ -195,7 +213,6 @@ function VideoThumbnail({ video }: { video: VideoType }) {
     }
 
     const fallback = createFallbackThumbnail(video.title, video.topic)
-
     if (!cancelled) {
       setUsingFallback(true)
       if (fallback) setSrc(fallback)
@@ -208,11 +225,9 @@ function VideoThumbnail({ video }: { video: VideoType }) {
   }, [video.id, video.title, video.topic, video.thumbnail, video.thumbnailUrl])
 
   const handleImageError = () => {
-    // A missing real thumbnail should never leave a broken-image icon.
     if (!usingFallback) {
       const fallback = createFallbackThumbnail(video.title, video.topic)
       setUsingFallback(true)
-
       if (fallback) {
         setSrc(fallback)
       } else {
@@ -220,7 +235,6 @@ function VideoThumbnail({ video }: { video: VideoType }) {
       }
       return
     }
-
     setImageFailed(true)
   }
 
@@ -235,37 +249,126 @@ function VideoThumbnail({ video }: { video: VideoType }) {
 
   return (
     <div className="relative aspect-video w-full overflow-hidden bg-zinc-950">
-      <img
+      <Image
         src={src}
         alt={`${video.title || "Video"} thumbnail`}
-        loading="lazy"
-        decoding="async"
+        fill
+        sizes="(max-width: 768px) 100vw, 50vw"
+        unoptimized
         onError={handleImageError}
         className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
       />
-
-      {usingFallback && (
-        <div className="absolute bottom-2 left-2 rounded-md border border-white/10 bg-black/70 px-2 py-1 text-[10px] text-white/80 backdrop-blur">
-          Preview thumbnail
-        </div>
-      )}
-
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/35 via-transparent to-transparent" />
     </div>
   )
 }
 
-function formatDate(value?: string) {
+function formatDate(value?: string | null) {
   if (!value) return "Date unavailable"
-
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return "Date unavailable"
-
   return new Intl.DateTimeFormat("en-IN", {
     day: "numeric",
     month: "short",
     year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
   }).format(date)
+}
+
+function ClippedVideoCard({ clip }: { clip: ClippedItem }) {
+  const config = statusConfig[clip.state] || statusConfig.approved
+  const StatusIcon = config.icon
+  const platformLabel =
+    clip.platform === "instagram-reels" ? "Instagram Reels" : "YouTube Shorts"
+
+  return (
+    <article className="group min-w-0 overflow-hidden rounded-2xl border border-violet-500/20 bg-zinc-950/80 transition duration-300 hover:-translate-y-1 hover:border-violet-400/50 hover:shadow-xl hover:shadow-violet-950/20">
+      <div className="relative aspect-video w-full overflow-hidden bg-black">
+        {clip.videoUrl ? (
+          <video
+            src={clip.videoUrl}
+            controls
+            preload="metadata"
+            className="h-full w-full object-contain"
+          />
+        ) : (
+          <div className="flex h-full items-center justify-center text-xs text-zinc-500">
+            Video preview unavailable
+          </div>
+        )}
+
+        <div className="pointer-events-none absolute left-3 top-3 inline-flex items-center gap-1 rounded-md border border-violet-400/30 bg-violet-950/85 px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-violet-200 backdrop-blur">
+          <Scissors className="h-3 w-3" />
+          AI Clipped · {Math.round(clip.durationSec)}s
+        </div>
+
+        <Badge
+          variant="outline"
+          className={`pointer-events-none absolute right-3 top-3 max-w-[60%] gap-1 truncate backdrop-blur ${config.className}`}
+        >
+          <StatusIcon className="h-3 w-3 shrink-0" />
+          <span className="truncate">{config.label}</span>
+        </Badge>
+      </div>
+
+      <div className="space-y-3.5 p-4">
+        <div>
+          <h2
+            className="line-clamp-2 min-h-10 break-words text-sm font-semibold leading-5 text-white"
+            title={clip.title}
+          >
+            {clip.title}
+          </h2>
+
+          <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-zinc-400">
+            <span className="rounded bg-white/10 px-2 py-0.5 text-[11px] font-semibold text-zinc-200">
+              {platformLabel}
+            </span>
+            <span className="text-zinc-600">•</span>
+            <span>{formatDate(clip.scheduledAt)}</span>
+          </div>
+        </div>
+
+        {clip.storySummary && (
+          <p className="line-clamp-2 text-xs leading-5 text-zinc-400">
+            {clip.storySummary}
+          </p>
+        )}
+
+        <div className="flex items-center justify-between gap-2 border-t border-white/10 pt-3">
+          <div>
+            <p className="text-[10px] uppercase tracking-wider text-zinc-500">
+              Story Score
+            </p>
+            <p className="mt-0.5 text-sm font-semibold text-zinc-200">
+              {clip.viralScore || 92}
+              <span className="text-zinc-500">/100</span>
+            </p>
+          </div>
+
+          <div className="flex items-center gap-2">
+            {clip.videoUrl && (
+              <a
+                href={clip.videoUrl}
+                download
+                className="inline-flex items-center gap-1 rounded-lg border border-white/15 bg-white/5 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-white/10"
+              >
+                <Download className="h-3.5 w-3.5" />
+                MP4
+              </a>
+            )}
+            <Link
+              href="/dashboard/hypit#scheduled-table"
+              className="inline-flex items-center gap-1 rounded-lg bg-violet-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-violet-500"
+            >
+              Manage
+            </Link>
+          </div>
+        </div>
+      </div>
+    </article>
+  )
 }
 
 function VideoCard({
@@ -283,17 +386,14 @@ function VideoCard({
       <div className="relative overflow-hidden">
         <VideoThumbnail video={video} />
 
-        <div className="absolute left-3 top-3 rounded-md border border-white/10 bg-black/65 px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-white/80 backdrop-blur">
-          {video.videoType === "shorts"
-            ? "Shorts"
-            : video.videoType === "long"
-              ? "Long video"
-              : "Video"}
+        <div className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-md border border-white/10 bg-black/70 px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-white/85 backdrop-blur">
+          <Sparkles className="h-3 w-3 text-red-400" />
+          {video.videoType === "shorts" ? "AI Generated Short" : "AI Generated Video"}
         </div>
 
         <Badge
           variant="outline"
-          className={`absolute right-3 top-3 max-w-[75%] gap-1 truncate backdrop-blur ${config.className}`}
+          className={`absolute right-3 top-3 max-w-[65%] gap-1 truncate backdrop-blur ${config.className}`}
         >
           <StatusIcon
             className={`h-3 w-3 shrink-0 ${
@@ -329,24 +429,6 @@ function VideoCard({
           </p>
         )}
 
-        {video.tags && video.tags.length > 0 && (
-          <div className="flex flex-wrap gap-1.5">
-            {video.tags.slice(0, 3).map((tag, index) => (
-              <span
-                key={`${tag}-${index}`}
-                className="max-w-full truncate rounded-md border border-white/10 bg-white/[0.04] px-2 py-1 text-[10px] text-zinc-300"
-              >
-                {tag}
-              </span>
-            ))}
-            {video.tags.length > 3 && (
-              <span className="rounded-md border border-white/10 px-2 py-1 text-[10px] text-zinc-400">
-                +{video.tags.length - 3}
-              </span>
-            )}
-          </div>
-        )}
-
         <div className="flex items-center justify-between gap-3 border-t border-white/10 pt-3">
           <div className="min-w-0">
             <p className="text-[10px] uppercase tracking-wider text-zinc-500">
@@ -358,7 +440,7 @@ function VideoCard({
             </p>
           </div>
 
-          {video.status === "live" && video.youtubeUrl ? (
+          {video.youtubeUrl ? (
             <a
               href={video.youtubeUrl}
               target="_blank"
@@ -366,27 +448,11 @@ function VideoCard({
               className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-red-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-red-500"
             >
               <Youtube className="h-3.5 w-3.5" />
-              Watch video
+              Watch
               <ExternalLink className="h-3 w-3" />
-            </a>
-          ) : video.youtubeUrl ? (
-            <a
-              href={video.youtubeUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex shrink-0 items-center gap-1 text-xs text-zinc-300 transition hover:text-white"
-            >
-              View link <ExternalLink className="h-3 w-3" />
             </a>
           ) : null}
         </div>
-
-        {video.status === "failed" && video.uploadError && (
-          <div className="rounded-lg border border-red-500/20 bg-red-500/5 p-3 text-xs leading-5 text-red-300">
-            <p className="mb-1 font-semibold">Upload issue</p>
-            <p className="break-words">{video.uploadError}</p>
-          </div>
-        )}
       </div>
     </article>
   )
@@ -396,6 +462,7 @@ export default function MyVideosPage() {
   const { user } = useAuth()
 
   const [videos, setVideos] = useState<VideoType[]>([])
+  const [clippedVideos, setClippedVideos] = useState<ClippedItem[]>([])
   const [channels, setChannels] = useState<Channel[]>([])
   const [activeTab, setActiveTab] = useState<TabKey>("all")
   const [selectedChannel, setSelectedChannel] = useState("main-channel")
@@ -403,117 +470,120 @@ export default function MyVideosPage() {
   const [isRefreshing, setIsRefreshing] = useState(false)
   const [loaded, setLoaded] = useState(false)
 
-  const refreshVideos = useCallback(() => {
-    if (!user?.email || !store) {
-      setChannels([])
-      setVideos([])
-      setLoaded(true)
-      return
+  const refreshVideos = useCallback(async () => {
+    // 1. Load AI Generated videos from local store
+    if (user?.email && store) {
+      const localUser = store.getUserByEmail(user.email)
+      if (localUser) {
+        store.repairOrphanedChannelsForSingleUser(localUser.id)
+        const userChannels = store.getChannels(localUser.id)
+        setChannels(userChannels)
+        const channelIds = new Set(userChannels.map((channel) => channel.id))
+        const userVideos = store
+          .getVideos()
+          .filter((video) => channelIds.has(video.channelId))
+          .sort((a, b) => {
+            const dateA = new Date(a.createdAt || 0).getTime()
+            const dateB = new Date(b.createdAt || 0).getTime()
+            return dateB - dateA
+          })
+        setVideos(userVideos)
+      }
     }
 
-    const localUser = store.getUserByEmail(user.email)
+    // 2. Load AI Clipped Shorts from backend database (/api/hypit/auto-clip)
+    try {
+      const res = await fetch("/api/hypit/auto-clip", { cache: "no-store" })
+      if (res.ok) {
+        const data = await res.json()
+        const queue = Array.isArray(data.queue) ? (data.queue as ClippedItem[]) : []
+        // Deduplicate by videoUrl so Shorts+Reels dual schedules appear once in library
+        const uniqueMap = new Map<string, ClippedItem>()
+        for (const item of queue) {
+          const key = item.videoUrl || item.publishId
+          if (!uniqueMap.has(key)) {
+            uniqueMap.set(key, item)
+          }
+        }
+        setClippedVideos(Array.from(uniqueMap.values()))
+      }
+    } catch {}
 
-    if (!localUser) {
-      setChannels([])
-      setVideos([])
-      setLoaded(true)
-      console.warn(
-        "My Videos: no local Store profile matches the signed-in email."
-      )
-      return
-    }
-
-    store.repairOrphanedChannelsForSingleUser(localUser.id)
-
-    const userChannels = store.getChannels(localUser.id)
-    setChannels(userChannels)
-
-    const channelIds = new Set(userChannels.map((channel) => channel.id))
-
-    const userVideos = store
-      .getVideos()
-      .filter((video) => channelIds.has(video.channelId))
-      .sort((a, b) => {
-        const dateA = new Date(a.createdAt || 0).getTime()
-        const dateB = new Date(b.createdAt || 0).getTime()
-        return dateB - dateA
-      })
-
-    setVideos(userVideos)
     setLoaded(true)
-  }, [user?.email])
+  }, [user])
 
   useEffect(() => {
-    refreshVideos()
-
-    const handleStorage = () => refreshVideos()
-    const handleFocus = () => refreshVideos()
-
-    window.addEventListener("storage", handleStorage)
+    void refreshVideos()
+    const handleFocus = () => void refreshVideos()
     window.addEventListener("focus", handleFocus)
-
-    return () => {
-      window.removeEventListener("storage", handleStorage)
-      window.removeEventListener("focus", handleFocus)
-    }
+    return () => window.removeEventListener("focus", handleFocus)
   }, [refreshVideos])
 
   const counts = useMemo(
     () => ({
-      all: videos.length,
-      live: videos.filter((video) => video.status === "live").length,
-      pending: videos.filter((video) =>
-        ["pending-approval", "approved", "uploading", "user-approved"].includes(
-          video.status
-        )
-      ).length,
-      failed: videos.filter((video) =>
-        ["failed", "rejected"].includes(video.status)
-      ).length,
+      all: videos.length + clippedVideos.length,
+      clipped: clippedVideos.length,
+      generated: videos.length,
+      live:
+        videos.filter((v) => v.status === "live").length +
+        clippedVideos.filter((c) => c.state === "published").length,
+      pending:
+        videos.filter((v) =>
+          ["pending-approval", "approved", "uploading", "user-approved"].includes(v.status)
+        ).length +
+        clippedVideos.filter((c) => ["approved", "paused"].includes(c.state)).length,
+      failed: videos.filter((v) => ["failed", "rejected"].includes(v.status)).length,
     }),
-    [videos]
+    [videos, clippedVideos]
   )
 
-  const filteredVideos = useMemo(() => {
-    let result = videos
+  const query = searchQuery.trim().toLowerCase()
 
+  const filteredClipped = useMemo(() => {
+    if (activeTab === "generated" || activeTab === "failed") return []
+    let list = clippedVideos
     if (activeTab === "live") {
-      result = result.filter((video) => video.status === "live")
+      list = list.filter((c) => c.state === "published")
     } else if (activeTab === "pending") {
-      result = result.filter((video) =>
-        ["pending-approval", "approved", "uploading", "user-approved"].includes(
-          video.status
-        )
+      list = list.filter((c) => ["approved", "paused"].includes(c.state))
+    }
+    if (!query) return list
+    return list.filter(
+      (c) =>
+        c.title.toLowerCase().includes(query) ||
+        c.storySummary.toLowerCase().includes(query) ||
+        c.hashtags.toLowerCase().includes(query)
+    )
+  }, [clippedVideos, activeTab, query])
+
+  const filteredGenerated = useMemo(() => {
+    if (activeTab === "clipped") return []
+    let list = videos
+    if (activeTab === "live") {
+      list = list.filter((v) => v.status === "live")
+    } else if (activeTab === "pending") {
+      list = list.filter((v) =>
+        ["pending-approval", "approved", "uploading", "user-approved"].includes(v.status)
       )
     } else if (activeTab === "failed") {
-      result = result.filter((video) =>
-        ["failed", "rejected"].includes(video.status)
+      list = list.filter((v) => ["failed", "rejected"].includes(v.status))
+    }
+    if (!query) return list
+    return list.filter((video) => {
+      const channelName =
+        channels.find((channel) => channel.id === video.channelId)?.name || ""
+      return (
+        video.title?.toLowerCase().includes(query) ||
+        video.topic?.toLowerCase().includes(query) ||
+        channelName.toLowerCase().includes(query)
       )
-    }
-
-    const query = searchQuery.trim().toLowerCase()
-
-    if (query) {
-      result = result.filter((video) => {
-        const channelName =
-          channels.find((channel) => channel.id === video.channelId)?.name || ""
-
-        return (
-          video.title?.toLowerCase().includes(query) ||
-          video.topic?.toLowerCase().includes(query) ||
-          channelName.toLowerCase().includes(query) ||
-          video.tags?.some((tag) => tag.toLowerCase().includes(query))
-        )
-      })
-    }
-
-    return result
-  }, [videos, channels, activeTab, searchQuery])
+    })
+  }, [videos, channels, activeTab, query])
 
   const handleRefresh = async () => {
     setIsRefreshing(true)
     try {
-      refreshVideos()
+      await refreshVideos()
     } finally {
       window.setTimeout(() => setIsRefreshing(false), 350)
     }
@@ -521,10 +591,14 @@ export default function MyVideosPage() {
 
   const tabs: { key: TabKey; label: string; count: number }[] = [
     { key: "all", label: "All videos", count: counts.all },
-    { key: "live", label: "Live", count: counts.live },
-    { key: "pending", label: "Pending", count: counts.pending },
+    { key: "clipped", label: "AI Clipped Shorts", count: counts.clipped },
+    { key: "generated", label: "AI Generated", count: counts.generated },
+    { key: "live", label: "Live / Posted", count: counts.live },
+    { key: "pending", label: "Scheduled / Pending", count: counts.pending },
     { key: "failed", label: "Failed", count: counts.failed },
   ]
+
+  const totalShown = filteredClipped.length + filteredGenerated.length
 
   return (
     <ProtectedRoute>
@@ -542,7 +616,7 @@ export default function MyVideosPage() {
               <div>
                 <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-red-500/20 bg-red-500/10 px-3 py-1.5 text-xs font-medium text-red-300">
                   <Film className="h-3.5 w-3.5" />
-                  Your content library
+                  Complete Content Library
                 </div>
 
                 <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
@@ -550,19 +624,21 @@ export default function MyVideosPage() {
                 </h1>
 
                 <p className="mt-2 max-w-xl text-sm leading-6 text-zinc-400">
-                  Manage your generated content, review publishing status, and
-                  open videos that are live on YouTube.
+                  Yahan aapke <strong>AI Generated Videos</strong> aur <strong>AI Clipped Shorts</strong> dono alag-alag tabs me ek saath dikhte hain.
                 </p>
 
                 <div className="mt-5 flex flex-wrap gap-2 text-xs">
                   <span className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-zinc-300">
                     {counts.all} total
                   </span>
-                  <span className="rounded-full border border-emerald-500/20 bg-emerald-500/10 px-3 py-1.5 text-emerald-300">
-                    {counts.live} live
+                  <span className="rounded-full border border-violet-500/25 bg-violet-500/10 px-3 py-1.5 text-violet-300">
+                    {counts.clipped} AI Clipped
+                  </span>
+                  <span className="rounded-full border border-red-500/25 bg-red-500/10 px-3 py-1.5 text-red-300">
+                    {counts.generated} AI Generated
                   </span>
                   <span className="rounded-full border border-amber-500/20 bg-amber-500/10 px-3 py-1.5 text-amber-300">
-                    {counts.pending} pending
+                    {counts.pending} scheduled / pending
                   </span>
                 </div>
               </div>
@@ -576,17 +652,25 @@ export default function MyVideosPage() {
                   className="border-white/15 bg-white/[0.04] text-white hover:bg-white/10"
                 >
                   <RefreshCw
-                    className={`mr-2 h-4 w-4 ${
-                      isRefreshing ? "animate-spin" : ""
-                    }`}
+                    className={`mr-2 h-4 w-4 ${isRefreshing ? "animate-spin" : ""}`}
                   />
                   Refresh
+                </Button>
+
+                <Button
+                  asChild
+                  className="bg-violet-600 text-white hover:bg-violet-500"
+                >
+                  <Link href="/dashboard/hypit">
+                    <Scissors className="mr-2 h-4 w-4" />
+                    AI Clip Studio
+                  </Link>
                 </Button>
 
                 <Button asChild className="bg-red-600 text-white hover:bg-red-500">
                   <Link href="/dashboard/new-prompt">
                     <Plus className="mr-2 h-4 w-4" />
-                    Create video
+                    Create AI Video
                   </Link>
                 </Button>
               </div>
@@ -596,41 +680,38 @@ export default function MyVideosPage() {
           <section className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
             {[
               {
-                label: "Total videos",
+                label: "Total Library",
                 value: counts.all,
                 icon: Video,
                 color: "text-white",
               },
               {
-                label: "Live on YouTube",
-                value: counts.live,
-                icon: Youtube,
-                color: "text-emerald-400",
+                label: "AI Clipped Shorts",
+                value: counts.clipped,
+                icon: Scissors,
+                color: "text-violet-400",
               },
               {
-                label: "Awaiting action",
-                value: counts.pending,
-                icon: Clock3,
-                color: "text-amber-400",
-              },
-              {
-                label: "Failed / rejected",
-                value: counts.failed,
-                icon: AlertTriangle,
+                label: "AI Generated Videos",
+                value: counts.generated,
+                icon: Sparkles,
                 color: "text-red-400",
+              },
+              {
+                label: "Scheduled / Pending",
+                value: counts.pending,
+                icon: CalendarClock,
+                color: "text-amber-400",
               },
             ].map((item) => {
               const Icon = item.icon
-
               return (
                 <div
                   key={item.label}
                   className="rounded-2xl border border-white/10 bg-zinc-950/70 p-4 sm:p-5"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <p className="text-xs text-zinc-400 sm:text-sm">
-                      {item.label}
-                    </p>
+                    <p className="text-xs text-zinc-400 sm:text-sm">{item.label}</p>
                     <Icon className={`h-4 w-4 shrink-0 ${item.color}`} />
                   </div>
                   <p className="mt-3 text-2xl font-bold tracking-tight sm:text-3xl">
@@ -644,9 +725,9 @@ export default function MyVideosPage() {
           <section className="rounded-2xl border border-white/10 bg-zinc-950/50 p-4 sm:p-5">
             <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
               <div>
-                <h2 className="font-semibold">Your library</h2>
+                <h2 className="font-semibold">Your Videos &amp; Clips</h2>
                 <p className="mt-1 text-xs text-zinc-500">
-                  Search by title, topic, tag, or channel.
+                  Switch tabs to view AI Clipped Shorts separately or alongside AI Generated Videos.
                 </p>
               </div>
 
@@ -655,7 +736,7 @@ export default function MyVideosPage() {
                 <Input
                   value={searchQuery}
                   onChange={(event) => setSearchQuery(event.target.value)}
-                  placeholder="Search your videos..."
+                  placeholder="Search videos or clips..."
                   className="border-white/10 bg-black pl-9 text-white placeholder:text-zinc-600 focus-visible:ring-red-500/50"
                 />
               </div>
@@ -690,93 +771,79 @@ export default function MyVideosPage() {
             {!loaded ? (
               <div className="flex min-h-64 items-center justify-center gap-3 text-sm text-zinc-400">
                 <LoaderCircle className="h-5 w-5 animate-spin" />
-                Loading your videos...
+                Loading your videos and clips...
               </div>
-            ) : filteredVideos.length === 0 ? (
+            ) : totalShown === 0 ? (
               <div className="flex min-h-72 flex-col items-center justify-center px-4 py-12 text-center">
                 <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.04]">
-                  {searchQuery ? (
-                    <Search className="h-7 w-7 text-zinc-500" />
-                  ) : (
-                    <Film className="h-7 w-7 text-zinc-500" />
-                  )}
+                  <Film className="h-7 w-7 text-zinc-500" />
                 </div>
-
-                <h3 className="text-lg font-semibold">
-                  {searchQuery
-                    ? "No matching videos"
-                    : activeTab === "live"
-                      ? "No videos live yet"
-                      : activeTab === "pending"
-                        ? "No pending videos"
-                        : activeTab === "failed"
-                          ? "No failed videos"
-                          : "Your library is ready for its first video"}
-                </h3>
-
+                <h3 className="text-lg font-semibold">Is tab me abhi koi video nahi hai</h3>
                 <p className="mt-2 max-w-md text-sm leading-6 text-zinc-400">
-                  {searchQuery
-                    ? "Try a different title, topic, tag, or channel name."
-                    : channels.length === 0
-                      ? "No channels are associated with this local profile. Check your channel setup and account."
-                      : activeTab === "live"
-                        ? "Once a video is successfully published, it will appear here."
-                        : "Create a video to see its thumbnail, review status, and publishing details here."}
+                  AI Clip Studio se kisi long video ke shorts banayein ya Create AI Video se naya video generate karein.
                 </p>
-
-                {searchQuery ? (
-                  <Button
-                    variant="outline"
-                    className="mt-5 border-white/15 text-white hover:bg-white/10"
-                    onClick={() => setSearchQuery("")}
-                  >
-                    Clear search
-                  </Button>
-                ) : activeTab === "all" ? (
-                  <Button asChild className="mt-5 bg-red-600 hover:bg-red-500">
-                    <Link href="/dashboard/new-prompt">
-                      <Plus className="mr-2 h-4 w-4" />
-                      Create your first video
+                <div className="mt-5 flex flex-wrap justify-center gap-3">
+                  <Button asChild className="bg-violet-600 hover:bg-violet-500">
+                    <Link href="/dashboard/hypit">
+                      <Scissors className="mr-2 h-4 w-4" />
+                      Open AI Clip Studio
                     </Link>
                   </Button>
-                ) : (
-                  <Button
-                    variant="outline"
-                    className="mt-5 border-white/15 text-white hover:bg-white/10"
-                    onClick={() => setActiveTab("all")}
-                  >
-                    View all videos
+                  <Button asChild className="bg-red-600 hover:bg-red-500">
+                    <Link href="/dashboard/new-prompt">
+                      <Plus className="mr-2 h-4 w-4" />
+                      Create AI Video
+                    </Link>
                   </Button>
-                )}
+                </div>
               </div>
             ) : (
-              <>
-                <div className="flex items-center justify-between py-4 text-xs text-zinc-500">
-                  <span>
-                    Showing {filteredVideos.length} of {videos.length} videos
-                  </span>
-                  <span className="hidden sm:inline">
-                    Newest videos first
-                  </span>
-                </div>
+              <div className="space-y-8 pt-5">
+                {filteredClipped.length > 0 && (
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-between">
+                      <h3 className="flex items-center gap-2 text-sm font-bold text-violet-300">
+                        <Scissors className="h-4 w-4" />
+                        AI Clipped Shorts ({filteredClipped.length})
+                      </h3>
+                      <Link
+                        href="/dashboard/hypit#scheduled-table"
+                        className="text-xs font-semibold text-violet-400 hover:underline"
+                      >
+                        Full Schedule Table Dekhein →
+                      </Link>
+                    </div>
+                    <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+                      {filteredClipped.map((clip) => (
+                        <ClippedVideoCard key={clip.publishId} clip={clip} />
+                      ))}
+                    </div>
+                  </div>
+                )}
 
-                <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
-                  {filteredVideos.map((video) => {
-                    const channelName =
-                      channels.find(
-                        (channel) => channel.id === video.channelId
-                      )?.name || "Unknown channel"
-
-                    return (
-                      <VideoCard
-                        key={video.id}
-                        video={video}
-                        channelName={channelName}
-                      />
-                    )
-                  })}
-                </div>
-              </>
+                {filteredGenerated.length > 0 && (
+                  <div className="space-y-4">
+                    <h3 className="flex items-center gap-2 text-sm font-bold text-red-300">
+                      <Sparkles className="h-4 w-4" />
+                      AI Generated Videos ({filteredGenerated.length})
+                    </h3>
+                    <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+                      {filteredGenerated.map((video) => {
+                        const channelName =
+                          channels.find((channel) => channel.id === video.channelId)
+                            ?.name || "Unknown channel"
+                        return (
+                          <VideoCard
+                            key={video.id}
+                            video={video}
+                            channelName={channelName}
+                          />
+                        )
+                      })}
+                    </div>
+                  </div>
+                )}
+              </div>
             )}
           </section>
         </main>

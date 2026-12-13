@@ -20,6 +20,16 @@ interface ScheduledVideo {
   instagramUrl?: string
 }
 
+type StoredVideo = Record<string, unknown>
+
+function isStoredVideo(value: unknown): value is StoredVideo {
+  return value !== null && typeof value === "object" && !Array.isArray(value)
+}
+
+function text(value: unknown, fallback: string): string {
+  return typeof value === "string" ? value : fallback
+}
+
 export default function CalendarPage() {
   const [selectedChannel, setSelectedChannel] = useState("main-channel")
   const [videos, setVideos] = useState<ScheduledVideo[]>([])
@@ -35,25 +45,25 @@ export default function CalendarPage() {
       // Load from localStorage (same place store.ts saves)
       const stored = localStorage.getItem("videos")
       if (stored) {
-        const parsed = JSON.parse(stored)
-        const mapped: ScheduledVideo[] = parsed.map((v: any) => ({
-          id:           v.id || String(Date.now()),
-          date:         v.createdAt || v.date || new Date().toISOString(),
-          title:        v.title || "Untitled Video",
-          status:       v.status || "pending-approval",
-          duration:     v.duration || "",
-          category:     v.category || "general",
-          videoUrl:     v.videoUrl || "",
-          youtubeUrl:   v.youtubeUrl || "",
-          instagramUrl: v.instagramUrl || "",
-        }))
+        const parsed: unknown = JSON.parse(stored)
+        const mapped: ScheduledVideo[] = Array.isArray(parsed) ? parsed.filter(isStoredVideo).map((v, index) => ({
+          id: text(v.id, `video-${index}`),
+          date: text(v.createdAt, text(v.date, new Date().toISOString())),
+          title: text(v.title, "Untitled Video"),
+          status: text(v.status, "pending-approval") as ScheduledVideo["status"],
+          duration: text(v.duration, ""),
+          category: text(v.category, "general"),
+          videoUrl: text(v.videoUrl, ""),
+          youtubeUrl: text(v.youtubeUrl, ""),
+          instagramUrl: text(v.instagramUrl, ""),
+        })) : []
         // Sort newest first
         mapped.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
         setVideos(mapped)
       } else {
         setVideos([])
       }
-    } catch(e) {
+    } catch {
       setVideos([])
     }
     setLoading(false)
@@ -64,12 +74,12 @@ export default function CalendarPage() {
     try {
       const stored = localStorage.getItem("videos")
       if (stored) {
-        const parsed = JSON.parse(stored)
-        const updated = parsed.filter((v: any) => v.id !== id)
+        const parsed: unknown = JSON.parse(stored)
+        const updated = Array.isArray(parsed) ? parsed.filter((v) => !isStoredVideo(v) || v.id !== id) : []
         localStorage.setItem("videos", JSON.stringify(updated))
         loadVideos()
       }
-    } catch(e) {}
+    } catch {}
   }
 
   const getStatusColor = (status: string) => {

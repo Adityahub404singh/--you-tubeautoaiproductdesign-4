@@ -1,4 +1,4 @@
-﻿"use client"
+"use client"
 
 import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
@@ -59,15 +59,15 @@ export default function DashboardPage() {
 
   return (
     <ProtectedRoute>
-      <div className="min-h-screen bg-background">
+      <div className="yta-dashboard-page min-h-screen bg-background">
         <DashboardHeader
           selectedChannel={selectedChannel}
           onChannelChange={setSelectedChannel}
         />
 
-        <main className="mx-auto max-w-[1600px] space-y-8 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+        <main className="yta-dashboard-main mx-auto max-w-[1600px] space-y-8 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
           {/* Dashboard introduction */}
-          <section className="relative overflow-hidden rounded-2xl border bg-card p-6 sm:p-8">
+          <section className="yta-dashboard-hero relative overflow-hidden rounded-2xl border bg-card p-6 sm:p-8">
             <div className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-primary/10 blur-3xl" />
 
             <div className="relative flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
@@ -171,7 +171,7 @@ export default function DashboardPage() {
           )}
 
           {/* Channel connection */}
-          <section className="space-y-4">
+          <section className="yta-dashboard-section space-y-4">
             <div>
               <h2 className="text-xl font-bold tracking-tight">
                 Channel connection
@@ -185,7 +185,7 @@ export default function DashboardPage() {
           </section>
 
           {/* Video generation */}
-          <section className="space-y-4">
+          <section className="yta-dashboard-section space-y-4">
             <div>
               <h2 className="text-xl font-bold tracking-tight">
                 Create content
@@ -199,7 +199,7 @@ export default function DashboardPage() {
           </section>
 
           {/* Statistics */}
-          <section className="space-y-4">
+          <section className="yta-dashboard-section space-y-4">
             <div>
               <h2 className="text-xl font-bold tracking-tight">
                 Performance overview
@@ -213,7 +213,7 @@ export default function DashboardPage() {
           </section>
 
           {/* Quick actions */}
-          <section className="space-y-4">
+          <section className="yta-dashboard-section space-y-4">
             <div>
               <h2 className="text-xl font-bold tracking-tight">
                 Quick actions
@@ -227,7 +227,7 @@ export default function DashboardPage() {
           </section>
 
           {/* Calendar and recent videos */}
-          <section className="space-y-4">
+          <section className="yta-dashboard-section space-y-4">
             <div>
               <h2 className="text-xl font-bold tracking-tight">
                 Content activity

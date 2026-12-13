@@ -2,10 +2,11 @@
 import { NextResponse } from "next/server";
 
 import { getServerSession } from "next-auth";
-import { authOptions } from "@/app/api/auth/[...nextauth]/route";
+import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { decryptSocialToken, encryptSocialToken } from "@/lib/social-account-crypto";
-import { refreshAccessToken } from "@/lib/youtube-token";
+import { getYouTubeAccessToken, YouTubeTokenError } from "@/lib/youtube-token";
+import { assertAdminApproval, assertPublishApproval } from "@/lib/publishing-state.mjs";
 import {
   existsSync,
   statSync,
@@ -27,35 +28,29 @@ const jsonError = (error, status = 500) =>
   NextResponse.json({ success: false, error }, { status });
 
 export async function POST(request) {
+  let publishRecordId = null;
   try {
     // Authenticate the current user and load only their connected YouTube account.
     const session = await getServerSession(authOptions);
     const userId = session?.user?.id;
+    const role = session?.user?.role || "user";
     if (!userId) return jsonError("Please log in first.", 401);
+    if (Number(request.headers.get("content-length") || 0) > 64 * 1024) return jsonError("Upload metadata request is too large.", 413);
 
-    const socialAccount = await prisma.socialAccount.findFirst({
-      where: { userId, provider: "youtube", isConnected: true },
-      orderBy: { updatedAt: "desc" },
-    });
-    if (!socialAccount) return jsonError("Connect your YouTube channel first.", 401);
-
-    let accessToken;
-    const needsRefresh = !socialAccount.accessTokenExpiry || socialAccount.accessTokenExpiry.getTime() < Date.now() + 120000;
-    if (needsRefresh && socialAccount.refreshToken) {
-      const refreshToken = decryptSocialToken(socialAccount.refreshToken);
-      const refreshed = await refreshAccessToken(refreshToken);
-      accessToken = refreshed.access_token;
-      await prisma.socialAccount.update({
-        where: { id: socialAccount.id },
-        data: { accessToken: encryptSocialToken(accessToken), accessTokenExpiry: new Date(Date.now() + Number(refreshed.expires_in || 3600) * 1000) },
-      });
-    } else {
-      accessToken = decryptSocialToken(socialAccount.accessToken);
-    }
-    if (!accessToken) return jsonError("YouTube access token is unavailable.", 401);
-
-    // 3. Validate request body
+    // An admin approval click is a server-authorized publishing gate for the
+    // legacy local video queue. Non-admin users must use a persisted PublishRecord.
     const body = await request.json();
+    publishRecordId = typeof body.publishRecordId === "string" ? body.publishRecordId : null;
+    if (publishRecordId) {
+      const approvalRecord = await prisma.publishRecord.findFirst({ where: { id: publishRecordId, userId, platform: "youtube" } });
+      const approval = assertPublishApproval(approvalRecord, { platform: "youtube", videoUrl: body.videoUrl });
+      if (!approval.approved) return jsonError("Stored user approval for this exact YouTube video is required.", 403);
+      await prisma.publishRecord.update({ where: { id: publishRecordId }, data: { state: "publishing" } });
+    } else {
+      const adminApproval = assertAdminApproval({ role, confirmed: body.adminApprovalConfirmed });
+      if (!adminApproval.approved) return jsonError("An explicit server-authenticated admin approval is required before upload.", 403);
+    }
+    const accessToken = await getYouTubeAccessToken(userId);
 
     const {
       videoUrl,
@@ -81,7 +76,7 @@ export async function POST(request) {
     }
 
     const allowedPrivacy = ["private", "unlisted", "public"];
-    const privacy = scheduledTime ? "private" : (privacyStatus || "private");
+    const privacy = process.env.DEMO_MODE === "true" ? "unlisted" : scheduledTime ? "private" : (privacyStatus || "private");
 
     if (!allowedPrivacy.includes(privacy)) {
       return jsonError("Invalid privacyStatus.", 400);
@@ -125,6 +120,7 @@ export async function POST(request) {
     if (!videoStats.isFile() || videoStats.size <= 0) {
       return jsonError("Video file is empty or invalid.", 400);
     }
+    if (videoStats.size > 100 * 1024 * 1024) return jsonError("Video exceeds the 100 MB upload limit.", 413);
 
     // 4. Validate scheduled publishing time
     let publishAt;
@@ -244,11 +240,7 @@ export async function POST(request) {
         });
       }
 
-      console.error("[YouTube upload initialization failed]", {
-        status: initResponse.status,
-        reason,
-        message,
-      });
+      console.error("YouTube upload initialization failed.", { status: initResponse.status, reason });
 
       return jsonError(message, initResponse.status >= 400 &&
         initResponse.status < 600 ? initResponse.status : 502);
@@ -307,10 +299,7 @@ export async function POST(request) {
     if (!uploadResponse.ok) {
       const errorText = await uploadResponse.text();
 
-      console.error("[YouTube video upload failed]", {
-        status: uploadResponse.status,
-        error: errorText,
-      });
+      console.error("YouTube video upload failed.", { status: uploadResponse.status });
 
       return jsonError(
         `YouTube upload failed (${uploadResponse.status}): ${errorText.slice(0, 1000)}`,
@@ -357,6 +346,7 @@ export async function POST(request) {
     }
 
     const youtubeUrl = `https://www.youtube.com/watch?v=${uploadedVideo.id}`;
+    if (publishRecordId) await prisma.publishRecord.update({ where: { id: publishRecordId }, data: { state: "published", publishedAt: new Date(), externalId: uploadedVideo.id } });
     const returnedPrivacy =
       uploadedVideo.status?.privacyStatus || privacy;
 
@@ -374,7 +364,22 @@ export async function POST(request) {
 
     return response;
   } catch (error) {
-    console.error("[YouTube upload route error]", error);
+    if (publishRecordId) await prisma.publishRecord.update({ where: { id: publishRecordId }, data: { state: "failed", errorCode: "youtube_upload_failed", retryCount: { increment: 1 } } }).catch(() => undefined);
+    if (error instanceof YouTubeTokenError) {
+      const status =
+        error.code === "UNAUTHORIZED" ||
+        error.code === "YOUTUBE_RECONNECT_REQUIRED" ||
+        error.code === "YOUTUBE_NOT_CONNECTED"
+          ? 401
+          : 500;
+
+      return jsonError(error.message, status);
+    }
+
+    console.error(
+      "[YouTube upload route error]",
+      error instanceof Error ? error.message : "Unknown error"
+    );
 
     return jsonError(
       error instanceof Error ? error.message : "Unexpected upload error.",
@@ -382,3 +387,4 @@ export async function POST(request) {
     );
   }
 }
+

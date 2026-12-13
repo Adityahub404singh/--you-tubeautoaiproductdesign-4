@@ -35,7 +35,7 @@ export default function PrivacyPage() {
                   <li>Video analytics and performance metrics</li>
                 </ul>
                 <p className="text-muted-foreground leading-relaxed mt-4">
-                  We do NOT access your personal Google data beyond what's necessary for YouTube automation.
+                  We do NOT access your personal Google data beyond what&apos;s necessary for YouTube automation.
                 </p>
               </section>
 

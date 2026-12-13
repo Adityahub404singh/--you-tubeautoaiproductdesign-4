@@ -1,0 +1,40 @@
+{
+  "id": "09-the-real-reason",
+  "name": "The Real Reason",
+  "format": "9:16",
+  "canvas": {
+    "width": 1080,
+    "height": 1920
+  },
+  "text": {
+    "eyebrow": null,
+    "line1": "THE REAL",
+    "line2": "REASON",
+    "fontRole": "editorial-serif",
+    "maxLines": 2,
+    "alignment": "center",
+    "safeArea": {
+      "top": 180,
+      "bottom": 240,
+      "left": 100,
+      "right": 100
+    }
+  },
+  "style": {
+    "background": "#101114",
+    "foreground": "#F5F2EA",
+    "accent": "#D5B77B",
+    "secondary": "#8A8B8D",
+    "graphic": "documentary",
+    "grain": 0.035
+  },
+  "animation": {
+    "in": "mask-reveal-up",
+    "lineStaggerMs": 110,
+    "accent": "underline-draw",
+    "holdMs": 850,
+    "out": "fade-through-black"
+  },
+  "captionMode": "word",
+  "usage": "Use for explanatory videos"
+}

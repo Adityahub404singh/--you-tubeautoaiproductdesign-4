@@ -173,7 +173,6 @@ export function ThumbnailPreview({
       img.crossOrigin = "anonymous";
       img.onload = () => {
         // Cover-fit the image on right half
-        const srcRatio = img.width / img.height;
         const destW = W * 0.65;
         const destH = H;
         const destX = W - destW;

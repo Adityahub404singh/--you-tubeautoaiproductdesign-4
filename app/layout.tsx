@@ -10,9 +10,9 @@ const _geist = Geist({ subsets: ["latin"] })
 const _geistMono = Geist_Mono({ subsets: ["latin"] })
 
 export const metadata: Metadata = {
-  title: "YouTubeAuto.ai - Automate Your YouTube Content",
+  title: "YouTubeAuto.ai — Your next video, already in motion",
   description:
-    "Set it once, forget it forever. AI-powered automated YouTube content creation for creators and agencies. Start with 10 FREE videos.",
+    "Turn ideas into videos with YouTubeAuto.ai. Plan scripts, create with voice and visuals, organise content and build a consistent publishing workflow.",
   generator: "Next.js",
   icons: {
     icon: [

@@ -67,9 +67,9 @@ export function StatsOverview({ channelId }: StatsOverviewProps) {
   ]
 
   return (
-    <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+    <div className="yta-stat-grid grid gap-4 md:grid-cols-2 lg:grid-cols-4">
       {statsData.map((stat) => (
-        <Card key={stat.title}>
+        <Card key={stat.title} className="yta-stat-card group relative overflow-hidden">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">{stat.title}</CardTitle>
             <stat.icon className="h-4 w-4 text-muted-foreground" />

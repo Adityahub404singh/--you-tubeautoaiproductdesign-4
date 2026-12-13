@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState } from "react"
 import { AdminHeader } from "@/components/admin/admin-header"
 import { AdminRoute } from "@/components/auth/admin-route"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -23,16 +23,13 @@ interface TestResult {
 
 export default function EmailTestPage() {
   const { user } = useAuth()
-  const [email, setEmail] = useState("")
+  const [email, setEmail] = useState<string | null>(null)
+  const recipientEmail = email ?? user?.email ?? ""
   const [sending, setSending] = useState(false)
   const [result, setResult] = useState<TestResult | null>(null)
 
-  useEffect(() => {
-    if (user?.email && !email) setEmail(user.email)
-  }, [user])
-
   const handleSendTest = async () => {
-    if (!email.trim()) return
+    if (!recipientEmail.trim()) return
     setSending(true)
     setResult(null)
 
@@ -40,11 +37,11 @@ export default function EmailTestPage() {
       const res = await fetch("/api/email/test", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ to: email }),
+        body: JSON.stringify({ to: recipientEmail }),
       })
       const data = await res.json()
       setResult(data)
-    } catch (err) {
+    } catch {
       setResult({
         success: false,
         mode: "error",
@@ -56,7 +53,7 @@ export default function EmailTestPage() {
   }
 
   const handleTestAllTemplates = async () => {
-    if (!email.trim()) return
+    if (!recipientEmail.trim()) return
     setSending(true)
     setResult(null)
 
@@ -69,7 +66,7 @@ export default function EmailTestPage() {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            to: email,
+            to: recipientEmail,
             type,
             subject: `[TEST] ${type} notification`,
           }),
@@ -101,7 +98,7 @@ export default function EmailTestPage() {
                 Email Notification Test
               </h1>
               <p className="text-muted-foreground mt-1">
-                Test email notifications to make sure they're working
+                Test email notifications to make sure they&apos;re working
               </p>
             </div>
 
@@ -153,13 +150,13 @@ export default function EmailTestPage() {
                     id="email"
                     type="email"
                     placeholder="your-email@gmail.com"
-                    value={email}
+              value={recipientEmail}
                     onChange={(e) => setEmail(e.target.value)}
                   />
                 </div>
 
                 <div className="flex gap-3">
-                  <Button onClick={handleSendTest} disabled={sending || !email.trim()}>
+                  <Button onClick={handleSendTest} disabled={sending || !recipientEmail.trim()}>
                     {sending ? (
                       <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Sending...</>
                     ) : (
@@ -169,7 +166,7 @@ export default function EmailTestPage() {
                   <Button
                     variant="outline"
                     onClick={handleTestAllTemplates}
-                    disabled={sending || !email.trim()}
+                    disabled={sending || !recipientEmail.trim()}
                   >
                     <Mail className="h-4 w-4 mr-2" />
                     Test All 3 Templates
@@ -261,7 +258,7 @@ export default function EmailTestPage() {
                   </li>
                   <li className="flex items-start gap-2">
                     <span className="font-bold text-primary">3.</span>
-                    <span>Click <strong>"Create API Key"</strong> → Give it a name like "YouTubeAuto"</span>
+                    <span>Click <strong>&quot;Create API Key&quot;</strong> → Give it a name like &quot;YouTubeAuto&quot;</span>
                   </li>
                   <li className="flex items-start gap-2">
                     <span className="font-bold text-primary">4.</span>
@@ -290,7 +287,7 @@ export default function EmailTestPage() {
                   </li>
                   <li className="flex items-start gap-2">
                     <span className="font-bold text-primary">7.</span>
-                    <span>Come back here and click <strong>"Send Test Email"</strong> to verify!</span>
+                    <span>Come back here and click <strong>&quot;Send Test Email&quot;</strong> to verify!</span>
                   </li>
                 </ol>
 
@@ -306,8 +303,7 @@ export default function EmailTestPage() {
                 <div className="p-3 bg-yellow-500/10 border border-yellow-500/20 rounded-lg text-sm">
                   <p className="font-medium text-yellow-500">⚠️ Important Note:</p>
                   <p className="text-muted-foreground mt-1">
-                    Without API key, emails are <strong>logged to the terminal console</strong> instead of being sent.
-                    This is useful for development but won't reach actual inboxes.
+                    Email sending is unavailable until the required provider configuration is set.
                   </p>
                 </div>
               </CardContent>

@@ -125,10 +125,10 @@ export async function POST(request: NextRequest) {
       message: "Email sent successfully",
       data
     })
-  } catch (error: any) {
-    console.error("Email send error:", error)
+  } catch {
+    console.error("Email send failed.")
     return NextResponse.json(
-      { error: error.message || "Failed to send email" },
+      { error: "Failed to send email" },
       { status: 500 }
     )
   }

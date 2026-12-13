@@ -49,7 +49,7 @@ export function RecentVideos({ channelId }: RecentVideosProps) {
   }
 
   return (
-    <Card className="h-fit">
+    <Card className="yta-recent-videos h-fit overflow-hidden">
       <CardHeader>
         <CardTitle>Recent Videos</CardTitle>
         <CardDescription>
@@ -67,7 +67,7 @@ export function RecentVideos({ channelId }: RecentVideosProps) {
             videos.map((video) => {
               const status = statusConfig[video.status] || statusConfig["pending-approval"]
               return (
-                <div key={video.id} className="space-y-2 p-3 rounded-lg border bg-card">
+                <div key={video.id} className="yta-recent-video-item space-y-2 p-3 rounded-lg border bg-card">
                   <div className="flex items-start gap-3">
                     <div className="flex-1 space-y-1">
                       <p className="text-sm font-medium leading-tight">{video.title}</p>

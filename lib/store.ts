@@ -54,8 +54,14 @@ export interface Video {
   comments: number
   thumbnail: string
   topic: string
+  subCategory?: string
   description?: string // AI generated description
-  tags?: string[] // AI generated tags
+  tags?: string[] // AI generated search tags
+  hashtags?: string[] // Topic and category hashtags for platform captions
+  instagramUrl?: string
+  instagramMediaId?: string
+  instagramStatus?: string
+  youtubeStatus?: string
   aiScore: number
   adminApproved: boolean // Admin approval status
   adminApprovedBy?: string
@@ -67,10 +73,17 @@ export interface Video {
   videoFileId?: string // IndexedDB key for stored video file
   audioUrl?: string // ElevenLabs/TTS generated audio URL
   thumbnailUrl?: string // Generated thumbnail URL
-  videoUrl?: string // Assembled video file URL
+  videoUrl?: string // Local assembled video file URL
+  cloudUrl?: string // Public Cloudinary URL for publishing and remote playback
   script?: string // AI generated script
   hook?: string // Video hook
   videoType?: "shorts" | "long" | "slide" // Video type
+  renderProvider?: string
+  voiceProvider?: string
+  videoDurationSeconds?: number
+  assetProvenance?: Array<Record<string, string | number | boolean | null | undefined>>
+  qualityReport?: { ready: boolean; checks: Array<Record<string, unknown>>; failedChecks: string[] }
+  musicInfo?: { applied: boolean; reason?: string; provenance?: Record<string, unknown> | null }
   scheduledTime?: string // YouTube scheduled upload time
   youtubeUrl?: string // YouTube video URL after upload
   youtubeVideoId?: string // YouTube video ID
@@ -342,9 +355,11 @@ class Store {
       ...video,
       id: `video-${Date.now()}`,
       aiScore: Math.floor(Math.random() * 30) + 70,
-      adminApproved: isAdmin, // Auto-approve admin's own videos
-      adminApprovedBy: isAdmin ? user.id : undefined,
-      adminApprovedAt: isAdmin ? new Date().toISOString() : undefined,
+      // Every generated video enters the review queue. Admin-owned videos
+      // are free, but they still require an explicit approval action.
+      adminApproved: false,
+      adminApprovedBy: undefined,
+      adminApprovedAt: undefined,
       userApproved: false,
       cost,
       isFree,
@@ -410,7 +425,7 @@ class Store {
         views: 0,
         likes: 0,
         comments: 0,
-        thumbnail: `/ai-tools-thumbnail.png`,
+        thumbnail: `/characters/brain.png`,
         topic: topics[i],
         aiScore: Math.floor(Math.random() * 30) + 70,
         adminApproved: false,
@@ -473,7 +488,7 @@ class Store {
       "AI Business Tools",
     ]
 
-    return topics.slice(0, count).map((topic, i) => `${topic} | ${strategy}`)
+    return topics.slice(0, count).map((topic) => `${topic} | ${strategy}`)
   }
 
   adminApproveVideo(videoId: string, adminId: string): void {
@@ -571,8 +586,6 @@ class Store {
   getAdminStats() {
     const users = this.getUsers()
     const videos = this.getVideos()
-    const payments: any[] = []
-
     const totalUsers = users.filter((u) => u.role !== "admin").length
     const activeToday = users.filter((u) => {
       const lastActive = new Date(u.lastActive)

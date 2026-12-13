@@ -1,0 +1,6 @@
+Asset mapping
+- Typography / motion-editor imagery: yta-typography-engine, yta-typography-motion
+- Creator workspace / editor imagery: yta-creator-studio, yta-hero-temple, yta-ai-trending-3d-video
+- Camera / cinematic footage imagery: yta-camera-production, yta-cinematic-broll, yta-cinematic-broll-motion, yta-ai-trending-worlds, yta-longform-cinematic-world, yta-shrine-moon
+- Publishing / calendar imagery: yta-publishing-garden, yta-footer-studio
+- Former 3D chef slot now uses creator-workspace imagery: yta-3d-character-chef

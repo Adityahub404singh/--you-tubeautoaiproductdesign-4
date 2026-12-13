@@ -1,0 +1,27 @@
+{
+  "id": "bold-hook-titles",
+  "name": "Bold Hook Titles",
+  "category": [
+    "social",
+    "hooks",
+    "facts"
+  ],
+  "palette": {
+    "background": "#111111",
+    "primary": "#F5F2EA",
+    "accent": "#D9E84F",
+    "secondary": "#E34D91"
+  },
+  "fonts": {
+    "headline": "Oswald",
+    "body": "Inter",
+    "caption": "Inter"
+  },
+  "layout": "oversized-condensed-headline + numbered-side-label",
+  "motion": [
+    "staggered-line-reveal",
+    "scale-pop-soft",
+    "underline-draw"
+  ],
+  "captionMode": "word"
+}

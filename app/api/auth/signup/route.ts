@@ -4,12 +4,21 @@ import { prisma } from "@/lib/prisma";
 
 export async function POST(req: NextRequest) {
   try {
-    const { name, email, password, phone } = await req.json();
-    if (!name || !email || !password) {
+    const body: unknown = await req.json();
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return NextResponse.json({ error: "Invalid request body" }, { status: 400 });
+    }
+    const { name, email, password, phone } = body as Record<string, unknown>;
+    if (typeof name !== "string" || typeof email !== "string" || typeof password !== "string" ||
+        (phone !== undefined && typeof phone !== "string") || name.trim().length < 1 ||
+        name.length > 120 || password.length < 8 || password.length > 256 || email.length > 254) {
       return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
     }
 
     const cleanEmail = email.toLowerCase().trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      return NextResponse.json({ error: "Invalid email address" }, { status: 400 });
+    }
 
     const existing = await prisma.user.findUnique({
       where: { email: cleanEmail }
@@ -24,7 +33,7 @@ export async function POST(req: NextRequest) {
     const newUser = await prisma.user.create({
       data: {
         email: cleanEmail,
-        name,
+        name: name.trim(),
         phone: phone || "",
         password: hashedPassword,
         role: "user",
@@ -49,8 +58,8 @@ export async function POST(req: NextRequest) {
         paidVideoCredits: 0
       }
     });
-  } catch (error: any) {
-    console.error("Signup Error:", error.message);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  } catch {
+    console.error("Signup failed.");
+    return NextResponse.json({ error: "Unable to create account." }, { status: 500 });
   }
 }
