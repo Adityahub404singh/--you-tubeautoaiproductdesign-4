@@ -505,7 +505,17 @@ export default function AIStoryClipStudioPage() {
           </h2>
 
           {/* Video Dropzone OR Live Interactive Preview Player */}
-          {!localPreviewUrl ? (
+          <div className="grid grid-cols-2 gap-2 rounded-xl border bg-muted/30 p-1">
+            <button type="button" onClick={() => setSourceMode("file")} className={`rounded-lg py-2 text-xs font-bold transition ${sourceMode === "file" ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}>Upload Video File</button>
+            <button type="button" onClick={() => { setSourceMode("link"); setFile(null); }} className={`rounded-lg py-2 text-xs font-bold transition ${sourceMode === "link" ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}>Paste Video Link (YouTube / URL)</button>
+          </div>
+          {sourceMode === "link" ? (
+            <div className="space-y-2 rounded-2xl border border-primary/30 bg-primary/5 p-4">
+              <label className="block text-xs font-bold text-foreground">YouTube Video Link Ya Direct MP4 URL Paste Karein</label>
+              <input type="url" value={videoLink} onChange={(e) => setVideoLink(e.target.value)} placeholder="https://www.youtube.com/watch?v=... ya https://example.com/video.mp4" className="w-full rounded-xl border bg-background px-3.5 py-2.5 text-sm" />
+              <p className="text-[11px] text-muted-foreground">YouTube link ya direct .mp4 video URL paste karein - AI title fetch karke clips aur schedule banayega.</p>
+            </div>
+          ) : !localPreviewUrl ? (
             <label className="block cursor-pointer rounded-2xl border-2 border-dashed border-primary/30 bg-muted/20 p-6 text-center transition hover:border-primary">
               <input
                 type="file"
