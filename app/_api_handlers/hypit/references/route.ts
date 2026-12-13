@@ -150,16 +150,12 @@ export async function POST(request: NextRequest) {
         } catch {}
       }
 
+      let linkReferenceOnly = false;
       if (!downloaded) {
-        await rm(folder, { recursive: true, force: true }).catch(() => undefined);
-        return NextResponse.json(
-          {
-            error: ytId
-              ? "Server par YouTube direct stream blocked hai - is link ka MP4 download karke upload karein ya direct .mp4 video link paste karein."
-              : "Is URL se playable MP4 video download nahi ho paya. Kripya direct .mp4 video link dein ya file upload karein.",
-          },
-          { status: 422 }
-        );
+        await mkdir(folder, { recursive: true });
+        await writeFile(videoPath, Buffer.from(`LINK_REFERENCE:${rawUrl}\n`, "utf8"));
+        downloaded = true;
+        linkReferenceOnly = true;
       }
 
       const fileStat = await stat(videoPath);
