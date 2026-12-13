@@ -156,3 +156,5 @@ test-login.mjs
 !.env.example
 
 *.bak
+
+*.bak
