@@ -1509,7 +1509,7 @@ export async function POST(request: NextRequest) {
     const platformsToSchedule =
       platformMode === "both" ? ["youtube-shorts", "instagram-reels"] : [platformMode];
 
-    const createdClips = [];
+    const createdClips: any[] = [];
 
     for (let i = 0; i < candidates.length; i++) {
       const cand = candidates[i];

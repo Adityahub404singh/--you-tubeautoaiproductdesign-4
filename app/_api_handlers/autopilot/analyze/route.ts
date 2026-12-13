@@ -731,7 +731,7 @@ export async function POST(request: NextRequest) {
       warnings?: string[];
     };
     const extraWarnings: string[] = [];
-    let updatedSettings = null;
+    let updatedSettings: any = null;
 
     const existing = await prisma.autopilotSettings.findUnique({ where: { userId } });
     const resolvedNiche = resolveIntelligentCategory(report.detectedNiche, report.subCategory);

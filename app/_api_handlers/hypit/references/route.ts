@@ -54,7 +54,7 @@ export async function GET() {
   const userDir = path.join(LIBRARY, ownerFolder(userId));
   await mkdir(userDir, { recursive: true });
   const dirs = await readdir(userDir, { withFileTypes: true });
-  const references = [];
+  const references: any[] = [];
   for (const dir of dirs) {
     if (!dir.isDirectory() || !safeId(dir.name)) continue;
     const record = await loadRecord(userId, dir.name);

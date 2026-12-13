@@ -111,7 +111,7 @@ export async function POST(request: NextRequest) {
     }
 
     const { buildAt, publishAt, leadMinutes } = computeDualScheduleTimestamps(scheduledFor, 25);
-    const createdRecords = [];
+    const createdRecords: any[] = [];
 
     for (const plat of platforms) {
       const idempotencyKey = buildIdempotencyKey([
