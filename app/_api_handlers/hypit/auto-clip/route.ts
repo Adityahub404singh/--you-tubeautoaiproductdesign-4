@@ -15,7 +15,7 @@ export const maxDuration = 300;
 const execFileAsync = promisify(execFile);
 const FFMPEG = process.env.FFMPEG_PATH || "ffmpeg";
 const FFPROBE = process.env.FFPROBE_PATH || "ffprobe";
-const ROOT = process.cwd();
+const ROOT = process.env.VERCEL === "1" ? "/tmp" : process.cwd();
 const LIBRARY = path.join(ROOT, "hypit-references");
 
 function safeId(value: string) {

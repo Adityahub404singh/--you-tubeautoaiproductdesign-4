@@ -98,7 +98,9 @@ export default function AIStoryClipStudioPage() {
   const [platformFilter, setPlatformFilter] = useState<string>("all");
   const [showGuide, setShowGuide] = useState<boolean>(true);
 
-  // Upload + Live Local Preview Timeline state
+  // Upload + Video Link + Live Local Preview Timeline state
+  const [sourceMode, setSourceMode] = useState<"file" | "link">("file");
+  const [videoLink, setVideoLink] = useState<string>("");
   const [file, setFile] = useState<File | null>(null);
   const [localPreviewUrl, setLocalPreviewUrl] = useState<string>("");
   const [videoDuration, setVideoDuration] = useState<number>(60);
@@ -163,21 +165,22 @@ export default function AIStoryClipStudioPage() {
     setLoading(true);
     try {
       const [refsRes, postsRes] = await Promise.all([
-        fetch("/api/hypit/references", { cache: "no-store" }),
-        fetch("/api/hypit/auto-clip", { cache: "no-store" }),
+        fetch("/api/hypit/references", { cache: "no-store" }).catch(() => null),
+        fetch("/api/hypit/auto-clip", { cache: "no-store" }).catch(() => null),
       ]);
-      const refsData = await refsRes.json();
-      const postsData = await postsRes.json();
-      if (refsRes.ok) {
+      if (refsRes && refsRes.ok) {
+        const refsData = await refsRes.json().catch(() => ({}));
         const list = (refsData.references || []) as Reference[];
         setRefs(list);
         if (!activeRefId && list[0]) setActiveRefId(list[0].id);
       }
-      if (postsRes.ok) {
+      if (postsRes && postsRes.ok) {
+        const postsData = await postsRes.json().catch(() => ({}));
         setPosts((postsData.queue || []) as ScheduleItem[]);
       }
+      setError("");
     } catch {
-      setError("Data load nahi ho paya. Page refresh karke dekhein.");
+      // Keep UI usable even on transient network hiccup
     } finally {
       setLoading(false);
     }
@@ -238,8 +241,12 @@ export default function AIStoryClipStudioPage() {
 
   async function handleUploadAndCreate(e: React.FormEvent) {
     e.preventDefault();
-    if (!file) {
+    if (sourceMode === "file" && !file) {
       setError("Pehle apne device se koi video file select karein.");
+      return;
+    }
+    if (sourceMode === "link" && !videoLink.trim()) {
+      setError("Pehle YouTube ya direct MP4 video link paste karein.");
       return;
     }
     setUploading(true);
@@ -247,33 +254,46 @@ export default function AIStoryClipStudioPage() {
     setSuccess("");
 
     try {
-      const form = new FormData();
-      form.append("video", file);
-      form.append("title", title.trim() || file.name.replace(/\.[^.]+$/, ""));
-      form.append(
-        "brief",
-        JSON.stringify({
-          goal: storyGoal || "Create story-complete vertical shorts",
-          platform,
-          aspectRatio: framingMode === "square" ? "1:1" : "9:16",
-          targetDuration: `${clipDuration} seconds`,
-        })
-      );
+      const briefPayload = {
+        goal: storyGoal || "Create story-complete vertical shorts",
+        platform,
+        aspectRatio: framingMode === "square" ? "1:1" : "9:16",
+        targetDuration: `${clipDuration} seconds`,
+      };
 
-      const uploadRes = await fetch("/api/hypit/references", { method: "POST", body: form });
+      let uploadRes: Response;
+      if (sourceMode === "link") {
+        uploadRes = await fetch("/api/hypit/references", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            videoUrl: videoLink.trim(),
+            title: title.trim(),
+            brief: briefPayload,
+          }),
+        });
+      } else {
+        const form = new FormData();
+        form.append("video", file!);
+        form.append("title", title.trim() || file!.name.replace(/\.[^.]+$/, ""));
+        form.append("brief", JSON.stringify(briefPayload));
+        uploadRes = await fetch("/api/hypit/references", { method: "POST", body: form });
+      }
+
       const uploadData = await uploadRes.json();
-      if (!uploadRes.ok) throw new Error(uploadData.error || "Video upload fail ho gaya.");
+      if (!uploadRes.ok) throw new Error(uploadData.error || "Video import fail ho gaya.");
 
       const created = uploadData.reference as Reference;
       setRefs((prev) => [created, ...prev]);
       setActiveRefId(created.id);
       setFile(null);
+      setVideoLink("");
       setTitle("");
       setUploading(false);
 
       await createClipsFromVideo(created.id);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Upload fail ho gaya.");
+      setError(err instanceof Error ? err.message : "Upload/Link import fail ho gaya.");
       setUploading(false);
     }
   }
@@ -402,7 +422,7 @@ export default function AIStoryClipStudioPage() {
             AI Story Clipper, Karaoke Captions &amp; Auto-Post Studio
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Video ko editable story workflow me badlein—AI story context, word-by-word karaoke captions, B-roll scene plan aur full schedule control ke saath.
+            Video ko editable story workflow me badlein---AI story context, word-by-word karaoke captions, B-roll scene plan aur full schedule control ke saath.
           </p>
         </div>
 
@@ -419,14 +439,14 @@ export default function AIStoryClipStudioPage() {
             href="#scheduled-table"
             className="rounded-xl bg-primary/10 px-4 py-2 text-sm font-semibold text-primary hover:bg-primary/20"
           >
-            Scheduled Posts ({posts.length}) ↓
+            Scheduled Posts ({posts.length}) ---
           </a>
           <button
             type="button"
             onClick={() => router.push("/dashboard/my-videos")}
             className="rounded-xl border px-4 py-2 text-sm font-semibold hover:bg-muted"
           >
-            Meri Saari Videos →
+            Meri Saari Videos ---
           </button>
         </div>
       </header>
@@ -471,7 +491,7 @@ export default function AIStoryClipStudioPage() {
             href="#scheduled-table"
             className="rounded-lg bg-emerald-600 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-emerald-500"
           >
-            Schedule Table Dekhein ↓
+            Schedule Table Dekhein ---
           </a>
         </div>
       )}
@@ -498,7 +518,7 @@ export default function AIStoryClipStudioPage() {
                 Video Upload Karne Ke Liye Yahan Click Karein
               </div>
               <div className="mt-1 text-xs text-muted-foreground">
-                MP4, MOV, MKV supported (500 MB tak) · Select karte hi live preview khulega
+                MP4, MOV, MKV supported (500 MB tak) -- Select karte hi live preview khulega
               </div>
             </label>
           ) : (
@@ -872,7 +892,7 @@ export default function AIStoryClipStudioPage() {
 
           <button
             type="submit"
-            disabled={uploading || clipping || !file}
+            disabled={uploading || clipping || (sourceMode === "file" ? !file : !videoLink.trim())}
             className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3.5 text-sm font-bold text-primary-foreground transition hover:opacity-90 disabled:opacity-50"
           >
             {uploading || clipping ? (
@@ -923,7 +943,7 @@ export default function AIStoryClipStudioPage() {
                     <div className="min-w-0">
                       <div className="truncate text-sm font-bold">{r.title}</div>
                       <div className="text-xs text-muted-foreground">
-                        {r.originalName} · {bytes(r.size)}
+                        {r.originalName} -- {bytes(r.size)}
                       </div>
                     </div>
                     <button
@@ -1055,7 +1075,7 @@ export default function AIStoryClipStudioPage() {
                         )}
                         <div className="flex items-center gap-1 text-[11px] font-semibold text-muted-foreground">
                           <span>{Math.round(item.durationSec)}s</span>
-                          <span>·</span>
+                          <span>--</span>
                           <span>{item.aspectRatio}</span>
                         </div>
                       </div>

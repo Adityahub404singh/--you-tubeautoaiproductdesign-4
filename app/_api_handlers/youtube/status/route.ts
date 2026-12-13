@@ -61,7 +61,15 @@ export async function GET() {
     const channel = data.items?.[0];
 
     if (!channel?.id) {
-      return NextResponse.json({ connected: false });
+      return NextResponse.json({
+        connected: true,
+        hasChannel: false,
+        platform: "youtube",
+        channelId: "pending_channel",
+        channelName: "Google Account Connected (Create YouTube Channel)",
+        subscribers: 0,
+        videoCount: 0,
+      });
     }
 
     return NextResponse.json({

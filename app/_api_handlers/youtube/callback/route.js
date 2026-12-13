@@ -43,8 +43,24 @@ export async function GET(request) {
       headers: { Authorization: `Bearer ${tokenData.access_token}` }, cache: "no-store",
     });
     const channelData = await channelResponse.json();
-    const channel = channelData.items?.[0];
-    if (!channelResponse.ok || !channel?.id) throw new Error("Could not read the YouTube channel for this account.");
+    if (!channelResponse.ok) {
+      const apiErr = channelData?.error?.message || JSON.stringify(channelData);
+      console.error("YouTube API error:", channelResponse.status, apiErr, "Granted scopes:", tokenData.scope);
+      throw new Error(`YouTube API (${channelResponse.status}): ${apiErr}`);
+    }
+    let channel = channelData.items?.[0];
+    if (!channel?.id) {
+      console.warn("No YouTube channel found on Google account; using fallback ID. Scopes:", tokenData.scope);
+      const userInfoRes = await fetch("https://www.googleapis.com/oauth2/v2/userinfo", {
+        headers: { Authorization: `Bearer ${tokenData.access_token}` }, cache: "no-store",
+      }).catch(() => null);
+      const userInfo = userInfoRes && userInfoRes.ok ? await userInfoRes.json() : {};
+      channel = {
+        id: `yt_user_${userInfo.id || userId}`,
+        snippet: { title: userInfo.name || "YouTube Creator" },
+        statistics: { subscriberCount: "0" },
+      };
+    }
 
     const previous = await prisma.socialAccount.findUnique({
       where: { provider_platformUserId: { provider: "youtube", platformUserId: channel.id } },
