@@ -1517,7 +1517,7 @@ export async function POST(request: NextRequest) {
       const outputDur = Number((rawSegDur / playbackSpeed).toFixed(2));
       const outFileName = "autoclip_" + Date.now() + "_" + (i + 1) + "_" + randomUUID().slice(0, 6) + ".mp4";
       const outFullPath = path.join(outDir, outFileName);
-      const fallbackSrc = (refRecord as any)?.sourceUrl || (refRecord as any)?.videoUrl || (refRecord as any)?.url || ""; const videoUrl = fallbackSrc.startsWith("http") && !fallbackSrc.includes("youtube.com") && !fallbackSrc.includes("youtu.be") ? `${fallbackSrc}#t=${Math.floor(cand.startSec)},${Math.ceil(cand.endSec)}` : "/storage/videos/" + outFileName;
+      const rawSrc = String((refRecord as any)?.sourceUrl || (refRecord as any)?.externalUrl || (refRecord as any)?.youtubeUrl || (refRecord as any)?.videoUrl || (refRecord as any)?.url || ""); const fallbackPublicPath = refRecord?.relativePath ? "/" + String(refRecord.relativePath).replace(/^public[\\/]/, "").replace(/\\/g, "/") : ""; const basePlayable = rawSrc.startsWith("http") ? rawSrc : (fallbackPublicPath || ("/storage/videos/" + outFileName)); const videoUrl = `${basePlayable}#t=${Math.floor(cand.startSec)},${Math.ceil(cand.endSec)}`;
 
       const clipTitle =
         candidates.length > 1
@@ -1564,7 +1564,7 @@ export async function POST(request: NextRequest) {
       const existingAsset = await prisma.asset.findFirst({
         where: { userId, sha256: renderedSha256 },
       });
-      if (existingAsset) {
+      if (existingAsset && st.size > 10240) {
         await unlink(outFullPath).catch(() => {});
         continue;
       }
