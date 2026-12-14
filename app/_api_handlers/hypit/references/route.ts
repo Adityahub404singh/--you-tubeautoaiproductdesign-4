@@ -1,3 +1,13 @@
+import { writeFileSync } from "node:fs";
+function getYtCookieArgs(): string[] {
+  const b64 = process.env.YOUTUBE_COOKIES_B64?.trim();
+  if (!b64) return [];
+  try {
+    const p = "/tmp/yt_cookies.txt";
+    writeFileSync(p, Buffer.from(b64, "base64"));
+    return ["--cookies", p];
+  } catch { return []; }
+}
 import { NextRequest, NextResponse } from "next/server";
 import { mkdir, open, readdir, readFile, writeFile, stat, rm } from "node:fs/promises";
 import { createWriteStream } from "node:fs";
@@ -157,7 +167,7 @@ export async function POST(request: NextRequest) { const uid = await currentUser
       let ytErrMsg = "";
       if (!downloaded) {
         const ytArgs = [
-          "--no-playlist",
+          "--no-playlist", ...getYtCookieArgs(),
           "--no-warnings",
           "--retries", "3",
           "--fragment-retries", "3",

@@ -1,3 +1,13 @@
+import { writeFileSync } from "node:fs";
+function getYtCookieArgs(): string[] {
+  const b64 = process.env.YOUTUBE_COOKIES_B64?.trim();
+  if (!b64) return [];
+  try {
+    const p = "/tmp/yt_cookies.txt";
+    writeFileSync(p, Buffer.from(b64, "base64"));
+    return ["--cookies", p];
+  } catch { return []; }
+}
 import { NextRequest, NextResponse } from "next/server";
 import { execFile } from "child_process";
 import { promisify } from "util";
@@ -43,7 +53,7 @@ export async function GET(req: NextRequest) {
       await execFileAsync(
         "C:\\Users\\alc\\AppData\\Local\\Microsoft\\WinGet\\Packages\\yt-dlp.yt-dlp_Microsoft.Winget.Source_8wekyb3d8bbwe\\yt-dlp.exe",
         [
-          "--no-playlist",
+          "--no-playlist", ...getYtCookieArgs(),
           "--ffmpeg-location", "C:\\Users\\alc\\AppData\\Local\\Microsoft\\WinGet\\Packages\\Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe\\ffmpeg-9.1-full_build\\bin",
           "--js-runtimes", "node",
           "--extractor-args", "youtube:player_client=web_safari,android,mweb",
