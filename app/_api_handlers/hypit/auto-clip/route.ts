@@ -910,7 +910,7 @@ export async function GET() {
         let settings: { [key: string]: unknown } = {};
         try { meta = JSON.parse(rec.metadataJson || "{}"); } catch {}
         try { settings = JSON.parse(rec.project?.settingsJson || "{}"); } catch {}
-        const videoUrl = String(meta.videoUrl || settings.videoUrl || "");
+        let videoUrl = String(meta.videoUrl || settings.videoUrl || "");
         const title = rec.project?.title || rec.project?.topic || String(meta.topic || "Short Clip");
         const caption = String(meta.caption || settings.script || "");
         const durationSec = Number(rec.project?.targetDurationSec || meta.durationSec || 25);
@@ -1510,7 +1510,7 @@ export async function POST(req: Request) {
       const outputDur = Number((rawSegDur / playbackSpeed).toFixed(2));
       const outFileName = "autoclip_" + Date.now() + "_" + (i + 1) + "_" + randomUUID().slice(0, 6) + ".mp4";
       const outFullPath = path.join(outDir, outFileName);
-      const rawSrc = String((refRecord as any)?.sourceUrl || (refRecord as any)?.externalUrl || (refRecord as any)?.youtubeUrl || (refRecord as any)?.videoUrl || (refRecord as any)?.url || ""); const fallbackPublicPath = refRecord?.relativePath ? "/" + String(refRecord.relativePath).replace(/^public[\\/]/, "").replace(/\\/g, "/") : ""; const videoUrl = "/api/hypit/stream?file=" + encodeURIComponent(outFileName);
+      const rawSrc = String((refRecord as any)?.sourceUrl || (refRecord as any)?.externalUrl || (refRecord as any)?.youtubeUrl || (refRecord as any)?.videoUrl || (refRecord as any)?.url || ""); const fallbackPublicPath = refRecord?.relativePath ? "/" + String(refRecord.relativePath).replace(/^public[\\/]/, "").replace(/\\/g, "/") : ""; let videoUrl = "/api/hypit/stream?file=" + encodeURIComponent(outFileName);
 
       const clipTitle =
         candidates.length > 1
