@@ -4,7 +4,7 @@ function getYtCookieArgs(): string[] {
   if (!b64) return [];
   try {
     const p = "/tmp/yt_cookies.txt";
-    writeFileSync(p, Buffer.from(b64, "base64"));
+    const decoded = Buffer.from(b64, "base64").toString("utf8").replace(/^\uFEFF/, "").replace(/\r\n/g, "\n"); writeFileSync(p, decoded, "utf8");
     return ["--cookies", p];
   } catch { return []; }
 }
@@ -56,7 +56,7 @@ export async function GET(req: NextRequest) {
           "--no-playlist", ...getYtCookieArgs(),
           "--ffmpeg-location", "C:\\Users\\alc\\AppData\\Local\\Microsoft\\WinGet\\Packages\\Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe\\ffmpeg-9.1-full_build\\bin",
           "--js-runtimes", "node",
-          "--extractor-args", "youtube:player_client=web_safari,android,mweb",
+          "--extractor-args", "youtube:player_client=tv_embedded,web_safari,mweb",
           "-f", "bv*[height<=720][ext=mp4]+ba[ext=m4a]/b[height<=720]/bv*+ba/b",
           "--merge-output-format", "mp4",
           "-o", sourcePath,
