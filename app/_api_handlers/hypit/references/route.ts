@@ -192,28 +192,61 @@ export async function POST(request: NextRequest) { const uid = await currentUser
         }
       }
 
-      if (!downloaded && process.env.YT_WORKER_URL) {
+            if (!downloaded && process.env.YT_WORKER_URL) {
         try {
           const workerBase = process.env.YT_WORKER_URL.replace(/\/$/, "");
           const workerKey = process.env.YT_WORKER_KEY || "";
-          const wUrl = `${workerBase}/download?url=${encodeURIComponent(rawUrl)}`;
-          const wRes = await fetch(wUrl, {
-            headers: workerKey ? { "x-worker-key": workerKey } : {},
-            signal: AbortSignal.timeout(180000),
+          const callRes = await fetch(`${workerBase}/gradio_api/call/download_video`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ data: [rawUrl, workerKey] }),
+            signal: AbortSignal.timeout(30000),
           });
-          if (wRes.ok && wRes.body) {
-            await pipeline(Readable.fromWeb(wRes.body as never), createWriteStream(videoPath, { flags: "w" }));
-            const st = await stat(videoPath).catch(() => null);
-            if (st && st.size > 10240 && st.size <= MAX_BYTES) {
-              downloaded = true;
+          if (callRes.ok) {
+            const callJson = await callRes.json().catch(() => ({}));
+            const eventId = typeof callJson?.event_id === "string" ? callJson.event_id : "";
+            if (eventId) {
+              const streamRes = await fetch(`${workerBase}/gradio_api/call/download_video/${encodeURIComponent(eventId)}`, {
+                signal: AbortSignal.timeout(220000),
+              });
+              const streamText = await streamRes.text();
+              let fileUrl = "";
+              for (const line of streamText.split("\n")) {
+                if (!line.startsWith("data:")) continue;
+                const rawPayload = line.slice(5).trim();
+                if (!rawPayload || rawPayload === "null") continue;
+                try {
+                  const parsedArr = JSON.parse(rawPayload);
+                  const fileObj = Array.isArray(parsedArr) ? parsedArr[0] : null;
+                  const candidate =
+                    (typeof fileObj?.url === "string" && fileObj.url) ||
+                    (typeof fileObj?.path === "string" && fileObj.path) ||
+                    "";
+                  if (candidate) {
+                    fileUrl = candidate.startsWith("http")
+                      ? candidate
+                      : `${workerBase}/gradio_api/file=${encodeURIComponent(candidate.replace(/^\/+/, ""))}`;
+                  }
+                } catch {}
+              }
+              if (fileUrl) {
+                const mp4Res = await fetch(fileUrl, { signal: AbortSignal.timeout(180000) });
+                if (mp4Res.ok && mp4Res.body) {
+                  await pipeline(Readable.fromWeb(mp4Res.body as never), createWriteStream(videoPath, { flags: "w" }));
+                  const st = await stat(videoPath).catch(() => null);
+                  if (st && st.size > 10240 && st.size <= MAX_BYTES) {
+                    downloaded = true;
+                  }
+                }
+              }
             }
           } else {
-            ytErrMsg = `Worker HTTP ${wRes.status}`;
-            console.error("yt-worker failed:", ytErrMsg);
+            ytErrMsg = `HF Gradio HTTP ${callRes.status}`;
+            console.error("hf gradio call failed:", ytErrMsg);
           }
         } catch (wErr) {
           ytErrMsg = wErr instanceof Error ? wErr.message : String(wErr);
-          console.error("yt-worker request error:", ytErrMsg);
+          console.error("hf gradio worker error:", ytErrMsg);
         }
       }
 
