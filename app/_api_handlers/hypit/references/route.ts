@@ -1,3 +1,4 @@
+import { downloadWithYtDlp } from "./ytdl";
 import { writeFileSync } from "node:fs";
 function getYtCookieArgs(): string[] {
   const b64 = process.env.YOUTUBE_COOKIES_B64?.trim();
@@ -192,53 +193,9 @@ export async function POST(request: NextRequest) { const uid = await currentUser
       }
 
       if (!downloaded) {
-        const ytArgs = [
-          "--no-playlist", "--retries", "3",
-          "--fragment-retries", "3",
-          "--sleep-requests", "1",
-          "--ffmpeg-location", resolveFfmpegDir(),
-          "--js-runtimes", "node",
-          "--extractor-args", "youtube:player_client=android_vr,ios",
-          "-f", "best[height<=720]/bestvideo[height<=720]+bestaudio/best",
-          "--merge-output-format", "mp4",
-          "--max-filesize", "450M",
-          "-o", videoPath,
-          rawUrl,
-        ];
-        try {
-          await execFileAsync(resolveYtDlpBin(), ytArgs, { timeout: 240000, windowsHide: true });
-          const st = await stat(videoPath).catch(() => null);
-          if (st && st.size > 10240) downloaded = true;
-        } catch (ytErr) {
-          ytErrMsg = ytErr instanceof Error ? ytErr.message : String(ytErr);
-          console.error("yt-dlp attempt failed:", ytErrMsg);
-        }
-      }
-
-      if (!downloaded && ytId) {
-        const pipedHosts = ["https://pipedapi.kavin.rocks", "https://pipedapi.tokhmi.xyz", "https://api.piped.yt"];
-        for (const host of pipedHosts) {
-          try {
-            const pRes = await fetch(`${host}/streams/${encodeURIComponent(ytId)}`, { signal: AbortSignal.timeout(10000) });
-            if (!pRes.ok) continue;
-            const pData = await pRes.json();
-            const streams = Array.isArray(pData?.videoStreams) ? pData.videoStreams : [];
-            const muxed = streams
-              .filter((s: { url?: string; videoOnly?: boolean; mimeType?: string }) => s?.url && !s.videoOnly && String(s.mimeType || "").includes("mp4"))
-              .sort((a: { height?: number }, b: { height?: number }) => (Number(b.height) || 0) - (Number(a.height) || 0))[0];
-            if (muxed?.url) {
-              const vRes = await fetch(muxed.url, { signal: AbortSignal.timeout(60000) });
-              if (vRes.ok && vRes.body) {
-                await pipeline(Readable.fromWeb(vRes.body as never), createWriteStream(videoPath, { flags: "w" }));
-                const st = await stat(videoPath).catch(() => null);
-                if (st && st.size > 10240 && st.size <= MAX_BYTES) {
-                  downloaded = true;
-                  break;
-                }
-              }
-            }
-          } catch {}
-        }
+        const r = await downloadWithYtDlp({ bin: resolveYtDlpBin(), ffmpegDir: resolveFfmpegDir(), rawUrl, videoPath });
+        downloaded = r.ok;
+        ytErrMsg = r.error;
       }
 
       if (!downloaded) {
