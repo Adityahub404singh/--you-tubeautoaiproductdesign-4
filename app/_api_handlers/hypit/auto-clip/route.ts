@@ -447,7 +447,7 @@ async function selectStoryCompositions(
         startSec: Number(snappedStart.toFixed(2)),
         endSec: Number(snappedEnd.toFixed(2)),
         hookTitle: customHook.trim() || hookLabels[i % hookLabels.length] + ": " + baseTitle,
-        seoTitle: baseTitle + " â€” Story Part " + (i + 1),
+        seoTitle: baseTitle + " Ã¢â‚¬â€ Story Part " + (i + 1),
         storySummary: segText
           ? segText.slice(0, 180) + (segText.length > 180 ? "..." : "")
           : "Speech-aligned high-engagement segment (" + Math.round(snappedStart) + "s - " + Math.round(snappedEnd) + "s)",
@@ -921,7 +921,7 @@ export async function GET() {
         const copyrightReason = String(
           meta.copyrightReason ||
             (fileSha256
-              ? `SHA-256 Verified (${fileSha256.slice(0, 12)}...) Â· Unique File & Audio`
+              ? `SHA-256 Verified (${fileSha256.slice(0, 12)}...) Ã‚Â· Unique File & Audio`
               : "Unique Rendered Clip Verified")
         );
 
@@ -1289,7 +1289,7 @@ export async function PATCH(request: NextRequest) {
           bannerStyle: nextBannerStyle,
           copyrightStatus: "safe",
           copyrightReason: nextSha256
-            ? `SHA-256 Verified (${nextSha256.slice(0, 12)}...) Â· Schedule Locked`
+            ? `SHA-256 Verified (${nextSha256.slice(0, 12)}...) Ã‚Â· Schedule Locked`
             : "Updated & Verified",
           editedCount: Number(prevMeta.editedCount || 0) + 1,
           lastEditedAt: new Date().toISOString(),
