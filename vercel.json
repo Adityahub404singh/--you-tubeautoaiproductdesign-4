@@ -1,8 +1,1 @@
-{
-  "crons": [
-    {
-      "path": "/api/autopilot/run",
-      "schedule": "30 12 * * *"
-    }
-  ]
-}
+{"framework":"nextjs","buildCommand":"npx prisma generate && next build","functions":{"app/api/**":{"maxDuration":60}}}

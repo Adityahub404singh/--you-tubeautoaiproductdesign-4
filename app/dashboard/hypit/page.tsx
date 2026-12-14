@@ -82,8 +82,7 @@ function formatPlatformName(platform: string) {
   return platform;
 }
 
-function getYouTubeEmbedUrl(u:string,s?:number,e?:number){if(!u)return null;const cl=u.split("#")[0];const m=cl.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/);if(!m)return null;const st=Math.max(0,Math.floor(s||0));const en=Math.max(st+5,Math.ceil(e||st+25));return `https://www.youtube.com/embed/${m[1]}?start=${st}&end=${en}&rel=0`;} function ClipMediaPreview({videoUrl,startSec,endSec,className}:{videoUrl:string;startSec?:number;endSec?:number;className:string}){const yt=getYouTubeEmbedUrl(videoUrl,startSec,endSec);if(yt)return <iframe src={yt} title="Clip Preview" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowFullScreen className={className} />;return <video src={videoUrl} controls playsInline preload="metadata" className={className} />;} function downloadClipKit(item:{title:string;videoUrl:string;startSec:number;endSec:number;storySummary?:string;hashtags?:string}){const isYt=Boolean(getYouTubeEmbedUrl(item.videoUrl,item.startSec,item.endSec));if(!isYt&&item.videoUrl){const a=document.createElement("a");a.href=item.videoUrl;a.download=`${item.title.slice(0,32).replace(/[^a-zA-Z0-9_-]/g,"_")||"clip"}.mp4`;document.body.appendChild(a);a.click();a.remove();return;}const cl=item.videoUrl.split("#")[0];const txt=`TITLE: ${item.title}\nCLIP WINDOW: ${Math.floor(item.startSec)}s - ${Math.ceil(item.endSec)}s\nSOURCE LINK: ${cl}${cl.includes("?")?"&":"?"}t=${Math.floor(item.startSec)}s\n\nSTORY:\n${item.storySummary||""}\n\nHASHTAGS:\n${item.hashtags||"#shorts #viral"}`;const b=new Blob([txt],{type:"text/plain;charset=utf-8"});const u=URL.createObjectURL(b);const a=document.createElement("a");a.href=u;a.download=`${item.title.slice(0,32).replace(/[^a-zA-Z0-9_-]/g,"_")||"story-clip"}-kit.txt`;document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(u);} 
-export default function AIStoryClipStudioPage() {
+function getYouTubeEmbedUrl(u:string,s?:number,e?:number){if(!u)return null;const cl=u.split("#")[0];const m=cl.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/);if(!m)return null;const st=Math.max(0,Math.floor(s||0));const en=Math.max(st+5,Math.ceil(e||st+25));return `https://www.youtube.com/embed/${m[1]}?start=${st}&end=${en}&rel=0`;} function ClipMediaPreview({videoUrl,startSec,endSec,className}:{videoUrl:string;startSec?:number;endSec?:number;className:string}){const yt=getYouTubeEmbedUrl(videoUrl,startSec,endSec);if(yt)return <iframe src={yt} title="Clip Preview" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowFullScreen className={className} />;return <video src={videoUrl} controls playsInline preload="metadata" className={className} />;} function downloadClipKit(item:{title:string;videoUrl:string;startSec:number;endSec:number;aspectRatio?:string}){const q=new URLSearchParams({url:item.videoUrl,start:String(Math.floor(item.startSec||0)),end:String(Math.ceil(item.endSec||25)),title:item.title||"clip",ratio:item.aspectRatio||"9:16"});const a=document.createElement("a");a.href=`/api/hypit/download?${q.toString()}`;a.download=`${(item.title||"clip").slice(0,32).replace(/[^a-zA-Z0-9_-]/g,"_")}.mp4`;document.body.appendChild(a);a.click();a.remove();} export default function AIStoryClipStudioPage() {
   const router = useRouter();
   const previewVideoRef = useRef<HTMLVideoElement | null>(null);
 
@@ -258,7 +257,7 @@ export default function AIStoryClipStudioPage() {
       const briefPayload = {
         goal: storyGoal || "Create story-complete vertical shorts",
         platform,
-        aspectRatio: framingMode === "square" ? "1:1" : "9:16",
+        aspectRatio: framingMode === "square" ? "1:1" : framingMode === "original" ? "16:9" : "9:16",
         targetDuration: `${clipDuration} seconds`,
       };
 
@@ -285,7 +284,7 @@ export default function AIStoryClipStudioPage() {
       if (!uploadRes.ok) throw new Error(uploadData.error || "Video import fail ho gaya.");
 
       const created = uploadData.reference as Reference;
-      setRefs((prev) => [created, ...prev]);
+      setRefs((prev) => [created, ...prev.filter((item) => item.id !== (created).id)]);
       setActiveRefId(created.id);
       setFile(null);
       setVideoLink("");
@@ -724,7 +723,7 @@ export default function AIStoryClipStudioPage() {
                     <option value={25}>25 Second (High Retention)</option>
                     <option value={30}>30 Second</option>
                     <option value={45}>45 Second</option>
-                    <option value={60}>60 Second (Complete Mini-Story)</option>
+                    <option value={60}>60 Second (Complete Mini-Story)</option><option value={120}>2 Minute (Detailed Scene)</option><option value={180}>3 Minute (Deep Story Arc)</option><option value={300}>5 Minute (Podcast / Lecture Chapter)</option><option value={600}>10 Minute (Full Chapter / Live Highlight)</option><option value={120}>2 Minute (Detailed Scene)</option><option value={180}>3 Minute (Deep Story Arc)</option><option value={300}>5 Minute (Podcast / Lecture Segment)</option><option value={600}>10 Minute (Full Chapter / Live Highlight)</option>
                   </select>
                 </div>
               </div>

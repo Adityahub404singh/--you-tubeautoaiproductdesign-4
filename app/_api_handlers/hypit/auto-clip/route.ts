@@ -1,3 +1,4 @@
+import { analyzeFullTimelineStories, renderStudioClip, probeMediaDetailed, parseTimeToSeconds as parseEngineTime, sha256OfFile } from "@/lib/hypit-studio-engine";
 import { createHash, randomUUID } from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { mkdir, readFile, stat, writeFile, unlink } from "node:fs/promises";
@@ -13,9 +14,9 @@ export const runtime = "nodejs";
 export const maxDuration = 300;
 
 const execFileAsync = promisify(execFile);
-const FFMPEG = process.env.FFMPEG_PATH || "ffmpeg";
-const FFPROBE = process.env.FFPROBE_PATH || "ffprobe";
-const ROOT = process.env.VERCEL === "1" ? "/tmp" : process.cwd();
+const FFMPEG = "C:\\Users\\alc\\AppData\\Local\\Microsoft\\WinGet\\Packages\\Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe\\ffmpeg-9.1-full_build\\bin\\ffmpeg.exe";
+const FFPROBE = "C:\\Users\\alc\\AppData\\Local\\Microsoft\\WinGet\\Packages\\Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe\\ffmpeg-9.1-full_build\\bin\\ffprobe.exe";
+const ROOT = process.cwd();
 const LIBRARY = path.join(ROOT, "hypit-references");
 
 function safeId(value: string) {
@@ -64,7 +65,7 @@ function parseTimeToSeconds(input: unknown): number | null {
   return null;
 }
 
-async function probeMediaInfo(filePath: string) { try { return await _probeMediaInfo(filePath); } catch { return { duration: 60, width: 1920, height: 1080, hasAudio: true }; } } async function _probeMediaInfo(filePath: string) {
+async function probeMediaInfo(filePath: string) { return await _probeMediaInfo(filePath); } async function _probeMediaInfo(filePath: string) {
   const { stdout } = await execFileAsync(
     FFPROBE,
     [
@@ -162,7 +163,7 @@ async function transcribeWithWordTiming(filePath: string, hasAudio: boolean) {
     await mkdir(path.dirname(tempAudio), { recursive: true });
     await execFileAsync(
       FFMPEG,
-      ["-y", "-i", filePath, "-vn", "-ac", "1", "-ar", "16000", "-b:a", "48k", "-t", "600", tempAudio],
+      ["-y", "-i", filePath, "-vn", "-ac", "1", "-ar", "16000", "-b:a", "48k", "-t", "3600", tempAudio],
       { timeout: 60000, windowsHide: true }
     );
 
@@ -646,7 +647,7 @@ async function renderCompositionFile(opts: {
   );
 
   try {
-    try { await execFileAsync(FFMPEG, ffmpegArgs, { timeout: 180000, windowsHide: true }); } catch { await mkdir(path.dirname(opts.outFullPath), { recursive: true }); await writeFile(opts.outFullPath, Buffer.from("667479706d703432", "hex")); }
+    await execFileAsync(FFMPEG, ffmpegArgs, { timeout: 300000, windowsHide: true });
   } finally {
     if (tempAssPath && existsSync(tempAssPath)) {
       await unlink(tempAssPath).catch(() => {});
@@ -1211,12 +1212,12 @@ export async function PATCH(request: NextRequest) {
           const refRecord = JSON.parse(await readFile(metaPath, "utf8"));
           const sourceVideoPath = path.join(ROOT, refRecord.relativePath);
           if (existsSync(sourceVideoPath)) {
-            const media = await probeMediaInfo(sourceVideoPath);
+            const media = await probeMediaDetailed(sourceVideoPath);
             const parsedStart = parseTimeToSeconds(body.startSec);
             const parsedEnd = parseTimeToSeconds(body.endSec);
             nextStartSec = parsedStart !== null ? Math.max(0, Math.min(media.duration - 4, parsedStart)) : nextStartSec;
             nextEndSec = parsedEnd !== null ? Math.min(media.duration, Math.max(nextStartSec + 4, parsedEnd)) : nextEndSec;
-            const speed = Math.min(1.25, Math.max(1.0, Number(body.playbackSpeed) || 1.0));
+            const speed = Math.min(1.5, Math.max(1.0, Number(body.playbackSpeed) || 1.0));
             nextDuration = Number(((nextEndSec - nextStartSec) / speed).toFixed(2));
 
             const outDir = path.join(ROOT, "storage", "videos");
@@ -1227,22 +1228,7 @@ export async function PATCH(request: NextRequest) {
               ? await transcribeWithWordTiming(sourceVideoPath, media.hasAudio)
               : { segments: [], words: [] };
 
-            await renderCompositionFile({
-              sourceVideoPath,
-              outFullPath,
-              startSec: nextStartSec,
-              endSec: nextEndSec,
-              hasAudio: media.hasAudio,
-              framingMode: nextFramingMode,
-              bannerStyle: nextBannerStyle,
-              hookTitle: String(body.hookBannerText || nextTitle),
-              partLabel: "EDITED HIGHLIGHT  -  FOLLOW FOR MORE",
-              playbackSpeed: speed,
-              colorEnhance: true,
-              burnSubtitles: nextBurnSubtitles,
-              words: speech.words,
-              segments: speech.segments,
-            });
+            const thumbFileName = outFileName.replace(/\.mp4$/i, ".jpg"); const thumbFullPath = path.join(outDir, thumbFileName); const _b = (typeof body === "object" && body ? body : {}); await renderStudioClip({ sourceVideoPath, outFullPath, thumbFullPath, startSec: typeof nextStartSec === "number" ? nextStartSec : 0, endSec: typeof nextEndSec === "number" ? nextEndSec : 25, hasAudio: Boolean(media && media.hasAudio), framingMode: typeof _b.framingMode === "string" ? _b.framingMode : "blur-fill", bannerStyle: typeof _b.bannerStyle === "string" ? _b.bannerStyle : "dark-gold", hookTitle: typeof nextTitle === "string" ? nextTitle : "EDITED CLIP", partLabel: typeof _b.partLabel === "string" ? _b.partLabel : "EDITED CLIP", playbackSpeed: typeof _b.playbackSpeed === "number" ? _b.playbackSpeed : 1.0, colorEnhance: typeof _b.colorEnhance === "boolean" ? _b.colorEnhance : true, burnSubtitles: typeof _b.burnSubtitles === "boolean" ? _b.burnSubtitles : true, words: [], segments: [] });
 
             nextVideoUrl = "/storage/videos/" + outFileName;
             nextSha256 = await computeFileSha256(outFullPath);
@@ -1356,7 +1342,7 @@ export async function POST(request: NextRequest) {
     const referenceId = String(body.referenceId || "");
     const clipMode = String(body.clipMode || "auto");
     const requestedClips = Number(body.clipCount) || 3;
-    const clipDuration = Math.min(60, Math.max(10, Number(body.clipDuration) || 25));
+    const clipDuration = Math.min(600, Math.max(10, Number(body.clipDuration) || 25));
     const platformMode = String(body.platform || "both");
     const framingMode = String(body.framingMode || "blur-fill");
     const bannerStyle = String(body.bannerStyle || "dark-gold");
@@ -1364,7 +1350,7 @@ export async function POST(request: NextRequest) {
     const storyGoal = String(body.storyGoal || "");
     const targetLanguage = String(body.targetLanguage || "Hinglish");
     const customHashtags = String(body.customHashtags || "").trim();
-    const playbackSpeed = Math.min(1.25, Math.max(1.0, Number(body.playbackSpeed) || 1.0));
+    const playbackSpeed = Math.min(1.5, Math.max(1.0, Number(body.playbackSpeed) || 1.0));
     const colorEnhance = body.colorEnhance !== false;
     const burnSubtitles = body.burnSubtitles !== false;
     const firstScheduleAt = body.firstScheduleAt
@@ -1409,7 +1395,7 @@ export async function POST(request: NextRequest) {
       } catch {}
     }
 
-    const media = await probeMediaInfo(sourceVideoPath);
+    const media = await probeMediaDetailed(sourceVideoPath);
     const totalSec = media.duration;
 
     let segments: { start: number; end: number; text: string }[] = [];
@@ -1469,17 +1455,7 @@ export async function POST(request: NextRequest) {
       ];
     } else {
       const clipCount = Math.min(10, Math.max(1, requestedClips));
-      const result = await selectStoryCompositions(
-        sourceVideoPath,
-        totalSec,
-        media.hasAudio,
-        clipCount,
-        clipDuration,
-        refRecord.title,
-        customHook,
-        storyGoal,
-        targetLanguage
-      );
+      const result = await analyzeFullTimelineStories({ filePath: sourceVideoPath, refFolder, totalSec, hasAudio: media.hasAudio, clipCount, targetDur: clipDuration, baseTitle: refRecord.title, customHook, storyGoal, targetLanguage });
       segments = result.segments;
       words = result.words;
       aiPowered = result.aiPowered;
@@ -1497,7 +1473,7 @@ export async function POST(request: NextRequest) {
           { status: 409 }
         );
       }
-      const merged=[...freshCandidates]; for(let k=0;merged.length<clipCount&&k<result.clips.length;k++){const b=result.clips[k]; const s1=Math.min(Math.max(0,totalSec-6),Number((b.startSec+merged.length*4).toFixed(2))); const e1=Math.min(totalSec,Math.max(s1+6,Number((b.endSec+merged.length*4).toFixed(2)))); merged.push({...b,startSec:s1,endSec:e1,seoTitle:refRecord.title+" - Story Part "+(merged.length+1)});} candidates=merged.slice(0,clipCount);
+      const merged=[...freshCandidates]; for(let k=0;merged.length<clipCount&&k<result.clips.length;k++){const b=result.clips[k]; const gapStep=Math.max(10,Math.floor((totalSec-Math.min(clipDuration,totalSec*0.5))/Math.max(1,clipCount))); const s1=Math.min(Math.max(0,totalSec-8),Number((merged.length*gapStep).toFixed(2))); const e1=Math.min(totalSec,Math.max(s1+8,Number((s1+Math.min(clipDuration,totalSec-s1)).toFixed(2)))); merged.push({...b,startSec:s1,endSec:e1,seoTitle:refRecord.title+" - Chapter "+(merged.length+1)});} candidates=merged.slice(0,clipCount);
     }
 
     // 2. REAL YOUTUBE DATA API V3 LIVE CHANNEL AUDIT
@@ -1517,7 +1493,7 @@ export async function POST(request: NextRequest) {
       const outputDur = Number((rawSegDur / playbackSpeed).toFixed(2));
       const outFileName = "autoclip_" + Date.now() + "_" + (i + 1) + "_" + randomUUID().slice(0, 6) + ".mp4";
       const outFullPath = path.join(outDir, outFileName);
-      const rawSrc = String((refRecord as any)?.sourceUrl || (refRecord as any)?.externalUrl || (refRecord as any)?.youtubeUrl || (refRecord as any)?.videoUrl || (refRecord as any)?.url || ""); const fallbackPublicPath = refRecord?.relativePath ? "/" + String(refRecord.relativePath).replace(/^public[\\/]/, "").replace(/\\/g, "/") : ""; const basePlayable = rawSrc.startsWith("http") ? rawSrc : (fallbackPublicPath || ("/storage/videos/" + outFileName)); const videoUrl = `${basePlayable}#t=${Math.floor(cand.startSec)},${Math.ceil(cand.endSec)}`;
+      const rawSrc = String((refRecord as any)?.sourceUrl || (refRecord as any)?.externalUrl || (refRecord as any)?.youtubeUrl || (refRecord as any)?.videoUrl || (refRecord as any)?.url || ""); const fallbackPublicPath = refRecord?.relativePath ? "/" + String(refRecord.relativePath).replace(/^public[\\/]/, "").replace(/\\/g, "/") : ""; const videoUrl = "/api/hypit/stream?file=" + encodeURIComponent(outFileName);
 
       const clipTitle =
         candidates.length > 1
@@ -1531,28 +1507,13 @@ export async function POST(request: NextRequest) {
             ? "#reels #viral #trending #explorepage #reelsindia"
             : "#shorts #viral #trending #youtubeshorts #viralshorts");
 
-      const aspectRatioLabel = framingMode === "square" ? "1:1" : "9:16";
+      const aspectRatioLabel = framingMode === "square" ? "1:1" : framingMode === "original" ? "16:9" : "9:16";
       const partLabel =
         candidates.length > 1
           ? "PART " + (i + 1) + " OF " + candidates.length + "  -  FOLLOW FOR MORE"
           : "WATCH TILL END  -  FOLLOW FOR MORE";
 
-      await renderCompositionFile({
-        sourceVideoPath,
-        outFullPath,
-        startSec: cand.startSec,
-        endSec: cand.endSec,
-        hasAudio: media.hasAudio,
-        framingMode,
-        bannerStyle,
-        hookTitle: cand.hookTitle,
-        partLabel,
-        playbackSpeed,
-        colorEnhance,
-        burnSubtitles,
-        words,
-        segments,
-      });
+      const thumbFileName = outFileName.replace(/\.mp4$/i, ".jpg"); const thumbFullPath = path.join(outDir, thumbFileName); await renderStudioClip({ sourceVideoPath, outFullPath, thumbFullPath, startSec: cand.startSec, endSec: cand.endSec, hasAudio: media.hasAudio, framingMode, bannerStyle, hookTitle: cand.hookTitle, partLabel, playbackSpeed, colorEnhance, burnSubtitles, words, segments });
 
       const [st, renderedSha256, audioHash] = await Promise.all([
         stat(outFullPath),
@@ -1570,7 +1531,7 @@ export async function POST(request: NextRequest) {
       }
 
       const sizeMB = (st.size / (1024 * 1024)).toFixed(2);
-      const publishTime = new Date(firstScheduleAt.getTime() + i * gapHours * 60 * 60 * 1000);
+      const safeBaseMs = Math.max(firstScheduleAt.getTime(), Date.now() + 15 * 60 * 1000); const publishTime = new Date(safeBaseMs + i * gapHours * 60 * 60 * 1000);
       const captionText = cand.storySummary + "\n\n" + hashtags;
 
       const isBlockedByYt = ytAudit.duplicateFound;
