@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "build": "prisma generate && next build --webpack",
+    "build": "prisma generate && next build",
     "dev": "next dev",
     "lint": "eslint app components lib scripts tests",
     "lint:ratchet": "node scripts/lint-ratchet.mjs",

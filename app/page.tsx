@@ -1,4 +1,4 @@
-import { Sora } from "next/font/google"
+
 import { LandingStyles } from "@/components/landing/landing-styles"
 import { Header } from "@/components/landing/header"
 import { Hero } from "@/components/landing/hero"
@@ -16,7 +16,7 @@ import { Footer } from "@/components/landing/footer"
 import { StickyCTA } from "@/components/landing/sticky-cta"
 
 // Display font for headings. Body text keeps your site's font.
-const sora = Sora({ subsets: ["latin"], weight: ["600", "700", "800"], variable: "--font-display", display: "swap" })
+const sora = { className: "font-sans", variable: "--font-sora" };
 
 export default function Home() {
   return (
