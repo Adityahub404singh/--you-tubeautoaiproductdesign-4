@@ -158,3 +158,5 @@ test-login.mjs
 *.bak
 
 *.bak
+
+cookies_clean.txt

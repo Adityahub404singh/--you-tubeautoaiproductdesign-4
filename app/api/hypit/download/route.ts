@@ -46,7 +46,7 @@ export async function GET(req: NextRequest) {
           "--no-playlist",
           "--ffmpeg-location", "C:\\Users\\alc\\AppData\\Local\\Microsoft\\WinGet\\Packages\\Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe\\ffmpeg-9.1-full_build\\bin",
           "--js-runtimes", "node",
-          "--extractor-args", "youtube:player_client=default,tv_embedded,mweb",
+          "--extractor-args", "youtube:player_client=web_safari,android,mweb",
           "-f", "bv*[height<=720][ext=mp4]+ba[ext=m4a]/b[height<=720]/bv*+ba/b",
           "--merge-output-format", "mp4",
           "-o", sourcePath,
