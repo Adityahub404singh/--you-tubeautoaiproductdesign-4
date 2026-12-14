@@ -174,7 +174,7 @@ export async function POST(request: NextRequest) { const uid = await currentUser
           "--sleep-requests", "1",
           "--ffmpeg-location", resolveFfmpegDir(),
           "--js-runtimes", "node",
-          ""--extractor-args", "youtube:player_client=default,-tv_simply",
+          "--extractor-args", "youtube:player_client=default,-tv_simply",
           "-f", "best[height<=720]/bestvideo[height<=720]+bestaudio/best",
           "--merge-output-format", "mp4",
           "--max-filesize", "450M",
