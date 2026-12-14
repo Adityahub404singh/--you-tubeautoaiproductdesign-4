@@ -7,7 +7,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 
 export const runtime = "nodejs";
-const ROOT = process.cwd();
+const ROOT = process.env.VERCEL ? "/tmp" : process.cwd();
 
 /** Streams the stored reference with HTTP Range support, so large files can be previewed and seeked. */
 export async function GET(request: Request, context: { params: Promise<{ id: string }> }) {

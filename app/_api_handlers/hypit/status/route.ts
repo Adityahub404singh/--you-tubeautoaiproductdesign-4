@@ -13,7 +13,7 @@ async function readJson(file: string) {
 }
 
 export async function GET() {
-  const root = process.cwd();
+  const root = process.env.VERCEL ? "/tmp" : process.cwd();
   const pointerPath = path.join(root, ".hypit", "runtime");
   let selectedProfile: string | null = null;
   let profile: any = null;

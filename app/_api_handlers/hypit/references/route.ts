@@ -14,7 +14,7 @@ export const runtime = "nodejs";
 export const maxDuration = 300;
 
 const execFileAsync = promisify(execFile);
-const ROOT = process.cwd();
+const ROOT = process.env.VERCEL ? "/tmp" : process.cwd();
 const LIBRARY = path.join(ROOT, "hypit-references");
 const MAX_BYTES = 500 * 1024 * 1024;
 const MIME_BY_EXT: Record<string, string> = {
@@ -49,7 +49,30 @@ function extractYouTubeId(rawUrl: string): string | null {
   return null;
 }
 
-export async function GET() {
+async function proxyToRenderWorker(request: NextRequest, method: string) {
+  const workerUrl = (process.env.RENDER_WORKER_URL || "").replace(/\/+$/, "");
+  if (!workerUrl || request.headers.get("x-render-worker-proxy") === "1") return null;
+  const headers: Record<string, string> = {
+    "x-render-worker-proxy": "1",
+    cookie: request.headers.get("cookie") || "",
+  };
+  const ct = request.headers.get("content-type");
+  if (ct) headers["content-type"] = ct;
+  const init: RequestInit = { method, headers, cache: "no-store" };
+  if (method !== "GET" && method !== "HEAD") {
+    init.body = await request.arrayBuffer();
+  }
+  const upstream = await fetch(`${workerUrl}/api/hypit/references${request.nextUrl.search}`, init);
+  const text = await upstream.text();
+  return new NextResponse(text, {
+    status: upstream.status,
+    headers: { "content-type": upstream.headers.get("content-type") || "application/json", "cache-control": "no-store" },
+  });
+}
+
+export async function GET(request: NextRequest) {
+  const proxied = await proxyToRenderWorker(request, "GET");
+  if (proxied) return proxied;
   const userId = await currentUserId();
   if (!userId) return NextResponse.json({ error: "Authentication required." }, { status: 401 });
   try {
@@ -73,7 +96,7 @@ export async function GET() {
   }
 }
 
-export async function POST(request: NextRequest) {
+export async function POST(request: NextRequest) { const proxied = await proxyToRenderWorker(request, "POST"); if (proxied) return proxied;
   const userId = await currentUserId();
   if (!userId) return NextResponse.json({ error: "Authentication required." }, { status: 401 });
   let folder = "";

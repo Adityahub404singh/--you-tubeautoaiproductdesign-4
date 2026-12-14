@@ -17,7 +17,7 @@ export const maxDuration = 300;
 const execFileAsync = promisify(execFile);
 const FFMPEG = process.env.FFMPEG_PATH || (process.platform === "win32" ? "C:\\Users\\alc\\AppData\\Local\\Microsoft\\WinGet\\Packages\\Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe\\ffmpeg-9.1-full_build\\bin\\ffmpeg.exe" : "ffmpeg");
 const FFPROBE = process.env.FFPROBE_PATH || (process.platform === "win32" ? "C:\\Users\\alc\\AppData\\Local\\Microsoft\\WinGet\\Packages\\Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe\\ffmpeg-9.1-full_build\\bin\\ffprobe.exe" : "ffprobe");
-const ROOT = process.cwd();
+const ROOT = process.env.VERCEL ? "/tmp" : process.cwd();
 const LIBRARY = path.join(ROOT, "hypit-references");
 
 function safeId(value: string) {

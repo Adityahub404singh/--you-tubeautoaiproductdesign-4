@@ -191,7 +191,7 @@ async function synthesizeAutopilotVoiceover(
     throw new Error("Autopilot narration script is empty.");
   }
 
-  const audioDir = path.join(process.cwd(), "storage", "audio");
+  const audioDir = path.join(process.env.VERCEL ? "/tmp" : process.cwd(), "storage", "audio");
   if (!existsSync(audioDir)) {
     await mkdir(audioDir, { recursive: true });
   }

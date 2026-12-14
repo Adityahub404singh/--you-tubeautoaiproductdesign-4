@@ -7,7 +7,7 @@ import path from "node:path";
 export const runtime = "nodejs";
 export const maxDuration = 900;
 const execFileAsync = promisify(execFile);
-const ROOT = process.cwd();
+const ROOT = process.env.VERCEL ? "/tmp" : process.cwd();
 const SKIP = new Set(["node_modules", ".next", ".git", ".hypit", "dist", "build", "coverage"]);
 
 async function findRuns(dir: string, depth = 0): Promise<string[]> {
