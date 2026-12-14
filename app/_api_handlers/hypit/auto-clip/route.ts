@@ -447,7 +447,7 @@ async function selectStoryCompositions(
         startSec: Number(snappedStart.toFixed(2)),
         endSec: Number(snappedEnd.toFixed(2)),
         hookTitle: customHook.trim() || hookLabels[i % hookLabels.length] + ": " + baseTitle,
-        seoTitle: baseTitle + " Ã¢â‚¬â€ Story Part " + (i + 1),
+        seoTitle: baseTitle + " ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â Story Part " + (i + 1),
         storySummary: segText
           ? segText.slice(0, 180) + (segText.length > 180 ? "..." : "")
           : "Speech-aligned high-engagement segment (" + Math.round(snappedStart) + "s - " + Math.round(snappedEnd) + "s)",
@@ -921,7 +921,7 @@ export async function GET() {
         const copyrightReason = String(
           meta.copyrightReason ||
             (fileSha256
-              ? `SHA-256 Verified (${fileSha256.slice(0, 12)}...) Ã‚Â· Unique File & Audio`
+              ? `SHA-256 Verified (${fileSha256.slice(0, 12)}...) Ãƒâ€šÃ‚Â· Unique File & Audio`
               : "Unique Rendered Clip Verified")
         );
 
@@ -1289,7 +1289,7 @@ export async function PATCH(request: NextRequest) {
           bannerStyle: nextBannerStyle,
           copyrightStatus: "safe",
           copyrightReason: nextSha256
-            ? `SHA-256 Verified (${nextSha256.slice(0, 12)}...) Ã‚Â· Schedule Locked`
+            ? `SHA-256 Verified (${nextSha256.slice(0, 12)}...) Ãƒâ€šÃ‚Â· Schedule Locked`
             : "Updated & Verified",
           editedCount: Number(prevMeta.editedCount || 0) + 1,
           lastEditedAt: new Date().toISOString(),
@@ -1386,9 +1386,17 @@ export async function POST(request: Request) {
     }
 
     const refRecord = JSON.parse(await readFile(metaPath, "utf8"));
-    const sourceVideoPath = path.join(ROOT, refRecord.relativePath);
-    if (!existsSync(sourceVideoPath)) {
-      return NextResponse.json({ error: "Source video file missing on disk." }, { status: 404 });
+    const relPath = String(refRecord.relativePath || "").trim();
+    if (refRecord.metadataOnly || !relPath) {
+      return NextResponse.json(
+        { error: "YouTube ne Render server IP par direct download block kiya hai (429). Kripya direct MP4 video file upload karke Auto-Clip run karein." },
+        { status: 422 }
+      );
+    }
+    const sourceVideoPath = path.join(ROOT, relPath);
+    const sourceStat = existsSync(sourceVideoPath) ? await stat(sourceVideoPath).catch(() => null) : null;
+    if (!sourceStat || !sourceStat.isFile()) {
+      return NextResponse.json({ error: "Source video file missing on disk. Kripya MP4 file upload karein." }, { status: 404 });
     }
 
     // 1. REAL SOURCE FILE SHA-256 CHECK
