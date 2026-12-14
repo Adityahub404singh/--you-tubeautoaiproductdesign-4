@@ -14,6 +14,17 @@ export const runtime = "nodejs";
 export const maxDuration = 300;
 
 const execFileAsync = promisify(execFile);
+import { existsSync } from "node:fs";
+function resolveYtDlpBin() {
+  if (existsSync("/usr/local/bin/yt-dlp")) return "/usr/local/bin/yt-dlp";
+  if (existsSync("/usr/bin/yt-dlp")) return "/usr/bin/yt-dlp";
+  return process.platform === "win32" ? resolveYtDlpBin() : "yt-dlp";
+}
+function resolveFfmpegDir() {
+  if (existsSync("/usr/bin/ffmpeg")) return "/usr/bin";
+  if (existsSync("/usr/local/bin/ffmpeg")) return "/usr/local/bin";
+  return resolveFfmpegDir();
+}
 const ROOT = process.env.VERCEL ? "/tmp" : process.cwd();
 const LIBRARY = path.join(ROOT, "hypit-references");
 const MAX_BYTES = 500 * 1024 * 1024;
@@ -53,7 +64,7 @@ async function proxyToRenderWorker(request: NextRequest, method: string, verifie
   const workerUrl = (process.env.RENDER_WORKER_URL || "").replace(/\/+$/, "");
   if (!workerUrl || request.headers.get("x-render-worker-proxy") === "1") return null;
   const headers: Record<string, string> = {
-    "x-render-worker-proxy": "1", ...(verifiedUserId ? { "x-worker-user-id": verifiedUserId } : {}), ...(verifiedUserId ? { "x-worker-user-id": verifiedUserId } : {}),
+    "x-render-worker-proxy": "1", ...(verifiedUserId ? { "x-worker-user-id": verifiedUserId } : {}),
     cookie: request.headers.get("cookie") || "",
   };
   const ct = request.headers.get("content-type");
@@ -145,10 +156,10 @@ export async function POST(request: NextRequest) { const uid = await currentUser
 
       if (!downloaded) {
         await execFileAsync(
-          "C:\\Users\\alc\\AppData\\Local\\Microsoft\\WinGet\\Packages\\yt-dlp.yt-dlp_Microsoft.Winget.Source_8wekyb3d8bbwe\\yt-dlp.exe",
+          resolveYtDlpBin(),
           [
             "--no-playlist",
-            "--ffmpeg-location", "C:\\Users\\alc\\AppData\\Local\\Microsoft\\WinGet\\Packages\\Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe\\ffmpeg-9.1-full_build\\bin",
+            "--ffmpeg-location", resolveFfmpegDir(),
             "--js-runtimes", "node",
             "--extractor-args", "youtube:player_client=default,tv_embedded,mweb",
             "-f", "bv*[height<=720][ext=mp4]+ba[ext=m4a]/b[height<=720]/bv*+ba/b",
