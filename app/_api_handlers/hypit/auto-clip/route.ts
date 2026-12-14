@@ -1326,15 +1326,15 @@ export async function DELETE(request: NextRequest) {
   return NextResponse.json({ ok: true });
 }
 
-export async function POST(req: Request) {
-  if (process.env.VERCEL === "1" && process.env.RENDER_WORKER_URL && req.headers.get("x-worker-forwarded") !== "1") {
+export async function POST(request: Request) {
+  if (process.env.VERCEL === "1" && process.env.RENDER_WORKER_URL && request.headers.get("x-worker-forwarded") !== "1") {
     const workerBase = process.env.RENDER_WORKER_URL.replace(/\/$/, "");
-    const bodyText = await req.text();
+    const bodyText = await request.text();
     const workerRes = await fetch(`${workerBase}/api/hypit/auto-clip`, {
       method: "POST",
       headers: {
-        "content-type": req.headers.get("content-type") || "application/json",
-        "cookie": req.headers.get("cookie") || "",
+        "content-type": request.headers.get("content-type") || "application/json",
+        "cookie": request.headers.get("cookie") || "",
         "x-worker-forwarded": "1",
       },
       body: bodyText,
