@@ -154,30 +154,71 @@ export async function POST(request: NextRequest) { const uid = await currentUser
         }
       }
 
+      let ytErrMsg = "";
       if (!downloaded) {
-        await execFileAsync(
-          resolveYtDlpBin(),
-          [
-            "--no-playlist",
-            "--ffmpeg-location", resolveFfmpegDir(),
-            "--js-runtimes", "node",
-            "--extractor-args", "youtube:player_client=default,tv_embedded,mweb",
-            "-f", "bv*[height<=720][ext=mp4]+ba[ext=m4a]/b[height<=720]/bv*+ba/b",
-            "--merge-output-format", "mp4",
-            "--write-auto-subs", "--write-subs", "--sub-langs", "en,hi", "--sub-format", "vtt",
-            "--max-filesize", "450M",
-            "-o", videoPath,
-            rawUrl,
-          ],
-          { timeout: 240000, windowsHide: true }
-        );
-        const st = await stat(videoPath).catch(() => null);
-        if (st && st.size > 10240) downloaded = true;
+        const ytArgs = [
+          "--no-playlist",
+          "--no-warnings",
+          "--retries", "3",
+          "--fragment-retries", "3",
+          "--sleep-requests", "1",
+          "--ffmpeg-location", resolveFfmpegDir(),
+          "--js-runtimes", "node",
+          "--extractor-args", "youtube:player_client=web_safari,android,mweb",
+          "-f", "bv*[height<=720][ext=mp4]+ba[ext=m4a]/b[height<=720]/bv*+ba/b",
+          "--merge-output-format", "mp4",
+          "--max-filesize", "450M",
+          "-o", videoPath,
+          rawUrl,
+        ];
+        try {
+          await execFileAsync(resolveYtDlpBin(), ytArgs, { timeout: 240000, windowsHide: true });
+          const st = await stat(videoPath).catch(() => null);
+          if (st && st.size > 10240) downloaded = true;
+        } catch (ytErr) {
+          ytErrMsg = ytErr instanceof Error ? ytErr.message : String(ytErr);
+          console.error("yt-dlp attempt failed:", ytErrMsg);
+        }
       }
 
       if (!downloaded) {
+        const isRateLimited = /429|Too Many Requests|Failed to extract any player response/i.test(ytErrMsg);
+        if (isRateLimited && ytId) {
+          let fallbackTranscript = "";
+          try {
+            const trRes = await fetch(`https://youtubetranscript.com/?server_vid2=${encodeURIComponent(ytId)}`, { signal: AbortSignal.timeout(10000) });
+            if (trRes.ok) {
+              const xml = await trRes.text();
+              fallbackTranscript = xml.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 8000);
+            }
+          } catch {}
+          const finalTitle = resolvedTitle || `YouTube Video (${ytId})`;
+          const brief: Brief = typeof body.brief === "object" && body.brief ? body.brief : {};
+          const normalizedBrief = {
+            goal: safeText(brief.goal, "Create a new video inspired by the linked video."),
+            audience: safeText(brief.audience), platform: safeText(brief.platform, "YouTube"),
+            aspectRatio: safeText(brief.aspectRatio, "9:16"), targetDuration: safeText(brief.targetDuration, "60 seconds"),
+            keep: safeText(brief.keep), change: safeText(brief.change),
+            notes: safeText(brief.notes, `Imported from URL: ${rawUrl}${fallbackTranscript ? ` | Transcript: ${fallbackTranscript.slice(0, 1200)}` : ""}`),
+          };
+          const record = {
+            id,
+            title: finalTitle,
+            originalName: `youtube_${ytId}.mp4`,
+            sourceUrl: rawUrl,
+            relativePath: "",
+            size: 1048576,
+            mimeType: "video/mp4",
+            transcript: fallbackTranscript || undefined,
+            metadataOnly: true,
+            createdAt: new Date().toISOString(),
+            brief: normalizedBrief,
+          };
+          await writeFile(path.join(folder, "reference.json"), JSON.stringify(record, null, 2), "utf8");
+          return NextResponse.json({ reference: record, warning: "YouTube blocked direct Render download (HTTP 429); imported metadata/transcript reference instead." }, { status: 201 });
+        }
         await rm(folder, { recursive: true, force: true }).catch(() => {});
-        return NextResponse.json({ error: "YouTube video download nahi ho paya. Kripya public video link ya direct MP4 file upload karein." }, { status: 422 });
+        return NextResponse.json({ error: isRateLimited ? "YouTube ne Render server IP par temporary rate-limit (429) lagaya hai. Kripya thodi der baad try karein ya direct MP4 video file upload karein." : "YouTube video download nahi ho paya. Kripya public video link ya direct MP4 file upload karein." }, { status: 422 });
       }
 
       const fileStat = await stat(videoPath);
