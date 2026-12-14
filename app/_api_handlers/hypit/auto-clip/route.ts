@@ -17,7 +17,7 @@ export const maxDuration = 300;
 const execFileAsync = promisify(execFile);
 const FFMPEG = process.env.FFMPEG_PATH || (process.platform === "win32" ? "C:\\Users\\alc\\AppData\\Local\\Microsoft\\WinGet\\Packages\\Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe\\ffmpeg-9.1-full_build\\bin\\ffmpeg.exe" : "ffmpeg");
 const FFPROBE = process.env.FFPROBE_PATH || (process.platform === "win32" ? "C:\\Users\\alc\\AppData\\Local\\Microsoft\\WinGet\\Packages\\Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe\\ffmpeg-9.1-full_build\\bin\\ffprobe.exe" : "ffprobe");
-const ROOT = process.env.VERCEL ? "/tmp" : process.cwd();
+const ROOT = process.platform === "win32" ? process.cwd() : "/tmp";
 const LIBRARY = path.join(ROOT, "hypit-references");
 
 function safeId(value: string) {
@@ -447,7 +447,7 @@ async function selectStoryCompositions(
         startSec: Number(snappedStart.toFixed(2)),
         endSec: Number(snappedEnd.toFixed(2)),
         hookTitle: customHook.trim() || hookLabels[i % hookLabels.length] + ": " + baseTitle,
-        seoTitle: baseTitle + " — Story Part " + (i + 1),
+        seoTitle: baseTitle + " â€” Story Part " + (i + 1),
         storySummary: segText
           ? segText.slice(0, 180) + (segText.length > 180 ? "..." : "")
           : "Speech-aligned high-engagement segment (" + Math.round(snappedStart) + "s - " + Math.round(snappedEnd) + "s)",
@@ -921,7 +921,7 @@ export async function GET() {
         const copyrightReason = String(
           meta.copyrightReason ||
             (fileSha256
-              ? `SHA-256 Verified (${fileSha256.slice(0, 12)}...) · Unique File & Audio`
+              ? `SHA-256 Verified (${fileSha256.slice(0, 12)}...) Â· Unique File & Audio`
               : "Unique Rendered Clip Verified")
         );
 
@@ -1289,7 +1289,7 @@ export async function PATCH(request: NextRequest) {
           bannerStyle: nextBannerStyle,
           copyrightStatus: "safe",
           copyrightReason: nextSha256
-            ? `SHA-256 Verified (${nextSha256.slice(0, 12)}...) · Schedule Locked`
+            ? `SHA-256 Verified (${nextSha256.slice(0, 12)}...) Â· Schedule Locked`
             : "Updated & Verified",
           editedCount: Number(prevMeta.editedCount || 0) + 1,
           lastEditedAt: new Date().toISOString(),
