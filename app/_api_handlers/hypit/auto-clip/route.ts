@@ -1517,7 +1517,7 @@ export async function POST(request: NextRequest) {
       const outputDur = Number((rawSegDur / playbackSpeed).toFixed(2));
       const outFileName = "autoclip_" + Date.now() + "_" + (i + 1) + "_" + randomUUID().slice(0, 6) + ".mp4";
       const outFullPath = path.join(outDir, outFileName);
-      const videoUrl = "/storage/videos/" + outFileName;
+      const fallbackSrc = (refRecord as any)?.sourceUrl || (refRecord as any)?.videoUrl || (refRecord as any)?.url || ""; const videoUrl = fallbackSrc.startsWith("http") && !fallbackSrc.includes("youtube.com") && !fallbackSrc.includes("youtu.be") ? `${fallbackSrc}#t=${Math.floor(cand.startSec)},${Math.ceil(cand.endSec)}` : "/storage/videos/" + outFileName;
 
       const clipTitle =
         candidates.length > 1
