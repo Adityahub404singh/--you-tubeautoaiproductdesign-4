@@ -167,14 +167,12 @@ export async function POST(request: NextRequest) { const uid = await currentUser
       let ytErrMsg = "";
       if (!downloaded) {
         const ytArgs = [
-          "--no-playlist", ...getYtCookieArgs(),
-          "--no-warnings",
-          "--retries", "3",
+          "--no-playlist", "--retries", "3",
           "--fragment-retries", "3",
           "--sleep-requests", "1",
           "--ffmpeg-location", resolveFfmpegDir(),
           "--js-runtimes", "node",
-          "--extractor-args", "youtube:player_client=default,-tv_simply",
+          "--extractor-args", "youtube:player_client=android_vr,ios",
           "-f", "best[height<=720]/bestvideo[height<=720]+bestaudio/best",
           "--merge-output-format", "mp4",
           "--max-filesize", "450M",

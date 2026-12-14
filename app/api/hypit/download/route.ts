@@ -53,10 +53,9 @@ export async function GET(req: NextRequest) {
       await execFileAsync(
         "C:\\Users\\alc\\AppData\\Local\\Microsoft\\WinGet\\Packages\\yt-dlp.yt-dlp_Microsoft.Winget.Source_8wekyb3d8bbwe\\yt-dlp.exe",
         [
-          "--no-playlist", ...getYtCookieArgs(),
-          "--ffmpeg-location", "C:\\Users\\alc\\AppData\\Local\\Microsoft\\WinGet\\Packages\\Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe\\ffmpeg-9.1-full_build\\bin",
+          "--no-playlist", "--ffmpeg-location", "C:\\Users\\alc\\AppData\\Local\\Microsoft\\WinGet\\Packages\\Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe\\ffmpeg-9.1-full_build\\bin",
           "--js-runtimes", "node",
-          "--extractor-args", "youtube:player_client=default,-tv_simply",
+          "--extractor-args", "youtube:player_client=android_vr,ios",
           "-f", "best[height<=720]/bestvideo[height<=720]+bestaudio/best",
           "--merge-output-format", "mp4",
           "-o", sourcePath,
