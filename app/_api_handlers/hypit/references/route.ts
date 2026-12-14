@@ -192,7 +192,7 @@ export async function POST(request: NextRequest) { const uid = await currentUser
         }
       }
 
-            if (!downloaded && process.env.YT_WORKER_URL) {
+                  if (!downloaded && process.env.YT_WORKER_URL) {
         try {
           const workerBase = process.env.YT_WORKER_URL.replace(/\/$/, "");
           const workerKey = process.env.YT_WORKER_KEY || "";
