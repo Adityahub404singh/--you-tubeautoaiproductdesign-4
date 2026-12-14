@@ -196,12 +196,21 @@ export async function POST(request: NextRequest) { const uid = await currentUser
         try {
           const workerBase = process.env.YT_WORKER_URL.replace(/\/$/, "");
           const workerKey = process.env.YT_WORKER_KEY || "";
-          const callRes = await fetch(`${workerBase}/gradio_api/call/download_video`, {
+          let callRes = await fetch(`${workerBase}/gradio_api/call/download_video`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ data: [rawUrl, workerKey] }),
-            signal: AbortSignal.timeout(30000),
+            signal: AbortSignal.timeout(45000),
           });
+          if (callRes.status === 502 || callRes.status === 503) {
+            await new Promise((r) => setTimeout(r, 18000));
+            callRes = await fetch(`${workerBase}/gradio_api/call/download_video`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ data: [rawUrl, workerKey] }),
+              signal: AbortSignal.timeout(60000),
+            });
+          }
           if (callRes.ok) {
             const callJson = await callRes.json().catch(() => ({}));
             const eventId = typeof callJson?.event_id === "string" ? callJson.event_id : "";
