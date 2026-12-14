@@ -1,1 +1,1 @@
-{"framework":"nextjs","buildCommand":"npx prisma generate && npx prisma db push && next build","functions":{"app/api/**":{"maxDuration":60}}}
+{"framework":"nextjs","buildCommand":"npx prisma generate && npx prisma db push && next build --webpack","functions":{"app/api/**":{"maxDuration":60}}}
