@@ -26,7 +26,7 @@ type Brief = Record<string, unknown>;
 function safeText(value: unknown, fallback = "") { return typeof value === "string" ? value.trim().slice(0, 4000) : fallback; }
 function safeId(value: string) { return /^[a-f0-9-]{36}$/i.test(value); }
 function ownerFolder(userId: string) { return userId.replace(/[^a-zA-Z0-9_-]/g, "_"); }
-async function currentUserId() { const session = await getServerSession(authOptions); return (session?.user as { id?: string } | undefined)?.id || null; }
+async function currentUserId(req?: NextRequest) { const hdr = req?.headers.get("x-worker-user-id"); if (hdr && req?.headers.get("x-render-worker-proxy") === "1") return hdr; const session = await getServerSession(authOptions); return (session?.user as { id?: string } | undefined)?.id || null; }
 async function loadRecord(userId: string, id: string) {
   if (!safeId(id)) return null;
   try { return JSON.parse(await readFile(path.join(LIBRARY, ownerFolder(userId), id, "reference.json"), "utf8")); } catch { return null; }
@@ -49,11 +49,11 @@ function extractYouTubeId(rawUrl: string): string | null {
   return null;
 }
 
-async function proxyToRenderWorker(request: NextRequest, method: string) {
+async function proxyToRenderWorker(request: NextRequest, method: string, verifiedUserId?: string | null) {
   const workerUrl = (process.env.RENDER_WORKER_URL || "").replace(/\/+$/, "");
   if (!workerUrl || request.headers.get("x-render-worker-proxy") === "1") return null;
   const headers: Record<string, string> = {
-    "x-render-worker-proxy": "1",
+    "x-render-worker-proxy": "1", ...(verifiedUserId ? { "x-worker-user-id": verifiedUserId } : {}),
     cookie: request.headers.get("cookie") || "",
   };
   const ct = request.headers.get("content-type");
@@ -71,9 +71,9 @@ async function proxyToRenderWorker(request: NextRequest, method: string) {
 }
 
 export async function GET(request: NextRequest) {
-  const proxied = await proxyToRenderWorker(request, "GET");
+  const uid = await currentUserId(request); const proxied = await proxyToRenderWorker(request, "GET", uid);
   if (proxied) return proxied;
-  const userId = await currentUserId();
+  const userId = await currentUserId(request);
   if (!userId) return NextResponse.json({ error: "Authentication required." }, { status: 401 });
   try {
     const userDir = path.join(LIBRARY, ownerFolder(userId));
@@ -96,8 +96,8 @@ export async function GET(request: NextRequest) {
   }
 }
 
-export async function POST(request: NextRequest) { const proxied = await proxyToRenderWorker(request, "POST"); if (proxied) return proxied;
-  const userId = await currentUserId();
+export async function POST(request: NextRequest) { const uid = await currentUserId(request); const proxied = await proxyToRenderWorker(request, "POST", uid); if (proxied) return proxied;
+  const userId = await currentUserId(request);
   if (!userId) return NextResponse.json({ error: "Authentication required." }, { status: 401 });
   let folder = "";
   try {
