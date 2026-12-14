@@ -53,7 +53,7 @@ async function proxyToRenderWorker(request: NextRequest, method: string, verifie
   const workerUrl = (process.env.RENDER_WORKER_URL || "").replace(/\/+$/, "");
   if (!workerUrl || request.headers.get("x-render-worker-proxy") === "1") return null;
   const headers: Record<string, string> = {
-    "x-render-worker-proxy": "1", ...(verifiedUserId ? { "x-worker-user-id": verifiedUserId } : {}),
+    "x-render-worker-proxy": "1", ...(verifiedUserId ? { "x-worker-user-id": verifiedUserId } : {}), ...(verifiedUserId ? { "x-worker-user-id": verifiedUserId } : {}),
     cookie: request.headers.get("cookie") || "",
   };
   const ct = request.headers.get("content-type");
