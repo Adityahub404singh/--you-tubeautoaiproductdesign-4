@@ -1,3 +1,4 @@
+import { uploadMediaToCloud, isCloudinaryConfigured } from "@/lib/cloud-storage";
 import { analyzeFullTimelineStories, renderStudioClip, probeMediaDetailed, parseTimeToSeconds as parseEngineTime, sha256OfFile } from "@/lib/hypit-studio-engine";
 import { createHash, randomUUID } from "crypto";
 import { NextRequest, NextResponse } from "next/server";
@@ -14,8 +15,8 @@ export const runtime = "nodejs";
 export const maxDuration = 300;
 
 const execFileAsync = promisify(execFile);
-const FFMPEG = "C:\\Users\\alc\\AppData\\Local\\Microsoft\\WinGet\\Packages\\Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe\\ffmpeg-9.1-full_build\\bin\\ffmpeg.exe";
-const FFPROBE = "C:\\Users\\alc\\AppData\\Local\\Microsoft\\WinGet\\Packages\\Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe\\ffmpeg-9.1-full_build\\bin\\ffprobe.exe";
+const FFMPEG = process.env.FFMPEG_PATH || (process.platform === "win32" ? "C:\\Users\\alc\\AppData\\Local\\Microsoft\\WinGet\\Packages\\Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe\\ffmpeg-9.1-full_build\\bin\\ffmpeg.exe" : "ffmpeg");
+const FFPROBE = process.env.FFPROBE_PATH || (process.platform === "win32" ? "C:\\Users\\alc\\AppData\\Local\\Microsoft\\WinGet\\Packages\\Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe\\ffmpeg-9.1-full_build\\bin\\ffprobe.exe" : "ffprobe");
 const ROOT = process.cwd();
 const LIBRARY = path.join(ROOT, "hypit-references");
 
@@ -1237,7 +1238,7 @@ export async function PATCH(request: NextRequest) {
               data: {
                 projectId: existing.projectId,
                 userId: dbUser.id,
-                provider: "ffmpeg-local",
+                provider: isCloudinaryConfigured() ? "cloudinary" : "ffmpeg-local",
                 kind: "rendered-clip",
                 storageKey: nextVideoUrl,
                 mimeType: "video/mp4",
@@ -1325,7 +1326,23 @@ export async function DELETE(request: NextRequest) {
   return NextResponse.json({ ok: true });
 }
 
-export async function POST(request: NextRequest) {
+export async function POST(req: Request) {
+  if (process.env.VERCEL === "1" && process.env.RENDER_WORKER_URL && req.headers.get("x-worker-forwarded") !== "1") {
+    const workerBase = process.env.RENDER_WORKER_URL.replace(/\/$/, "");
+    const bodyText = await req.text();
+    const workerRes = await fetch(`${workerBase}/api/hypit/auto-clip`, {
+      method: "POST",
+      headers: {
+        "content-type": req.headers.get("content-type") || "application/json",
+        "cookie": req.headers.get("cookie") || "",
+        "x-worker-forwarded": "1",
+      },
+      body: bodyText,
+    });
+    const resText = await workerRes.text();
+    return new Response(resText, { status: workerRes.status, headers: { "content-type": workerRes.headers.get("content-type") || "application/json" } });
+  }
+
   const session = await getServerSession(authOptions);
   const sessionUser = session?.user as { id?: string; email?: string | null; name?: string | null } | undefined;
   const sessionUserId = sessionUser?.id;
@@ -1520,6 +1537,9 @@ export async function POST(request: NextRequest) {
         computeFileSha256(outFullPath),
         computeAudioFingerprint(outFullPath, media.hasAudio),
       ]);
+      const cloudVideoUrl = await uploadMediaToCloud(outFullPath, "video", "hypit-studio/clips");
+      const cloudThumbUrl = await uploadMediaToCloud(thumbFullPath, "image", "hypit-studio/thumbs");
+      if (cloudVideoUrl) { videoUrl = cloudVideoUrl; }
 
       // Check if an identical rendered SHA-256 already exists in DB Asset table
       const existingAsset = await prisma.asset.findFirst({
@@ -1578,7 +1598,7 @@ export async function POST(request: NextRequest) {
         data: {
           projectId: project.id,
           userId,
-          provider: "ffmpeg-local",
+          provider: isCloudinaryConfigured() ? "cloudinary" : "ffmpeg-local",
           kind: "rendered-clip",
           storageKey: videoUrl,
           mimeType: "video/mp4",
