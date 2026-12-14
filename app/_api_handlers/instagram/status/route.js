@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+﻿import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
@@ -12,6 +12,7 @@ export async function GET() {
     const account = await prisma.socialAccount.findFirst({ where: { userId: ownerId, provider: "instagram", isConnected: true }, orderBy: { updatedAt: "desc" } });
     if (!account) return NextResponse.json({ connected: false });
     const token = decryptSocialToken(account.accessToken);
+    if (!token) return NextResponse.json({ connected: false, reconnectRequired: true });
     const userId = account.platformUserId;
 
     const params = new URLSearchParams({
@@ -86,3 +87,4 @@ export async function GET() {
     );
   }
 }
+

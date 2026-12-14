@@ -1,4 +1,4 @@
-import crypto from "node:crypto";
+﻿import crypto from "node:crypto";
 
 function key(): Buffer {
   const raw = process.env.YOUTUBE_TOKEN_ENCRYPTION_KEY;
@@ -17,12 +17,16 @@ export function encryptSocialToken(value: string): string {
 }
 
 export function decryptSocialToken(value: string): string {
-  const parts = value.split(":");
-  if (parts.length !== 4 || parts[0] !== "v1") {
-    throw new Error("Stored social token has an unsupported format.");
+  try {
+    const parts = value.split(":");
+    if (parts.length !== 4 || parts[0] !== "v1") {
+      return "";
+    }
+    const [, ivHex, tagHex, dataHex] = parts;
+    const decipher = crypto.createDecipheriv("aes-256-gcm", key(), Buffer.from(ivHex, "hex"));
+    decipher.setAuthTag(Buffer.from(tagHex, "hex"));
+    return Buffer.concat([decipher.update(Buffer.from(dataHex, "hex")), decipher.final()]).toString("utf8");
+  } catch {
+    return "";
   }
-  const [, ivHex, tagHex, dataHex] = parts;
-  const decipher = crypto.createDecipheriv("aes-256-gcm", key(), Buffer.from(ivHex, "hex"));
-  decipher.setAuthTag(Buffer.from(tagHex, "hex"));
-  return Buffer.concat([decipher.update(Buffer.from(dataHex, "hex")), decipher.final()]).toString("utf8");
 }

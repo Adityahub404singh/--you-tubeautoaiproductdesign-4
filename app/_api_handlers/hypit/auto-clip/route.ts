@@ -1,4 +1,4 @@
-import { uploadMediaToCloud, isCloudinaryConfigured } from "@/lib/cloud-storage";
+﻿import { uploadMediaToCloud, isCloudinaryConfigured } from "@/lib/cloud-storage";
 import { analyzeFullTimelineStories, renderStudioClip, probeMediaDetailed, parseTimeToSeconds as parseEngineTime, sha256OfFile } from "@/lib/hypit-studio-engine";
 import { createHash, randomUUID } from "crypto";
 import { NextRequest, NextResponse } from "next/server";
@@ -17,7 +17,7 @@ export const maxDuration = 300;
 const execFileAsync = promisify(execFile);
 const FFMPEG = process.env.FFMPEG_PATH || (process.platform === "win32" ? "C:\\Users\\alc\\AppData\\Local\\Microsoft\\WinGet\\Packages\\Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe\\ffmpeg-9.1-full_build\\bin\\ffmpeg.exe" : "ffmpeg");
 const FFPROBE = process.env.FFPROBE_PATH || (process.platform === "win32" ? "C:\\Users\\alc\\AppData\\Local\\Microsoft\\WinGet\\Packages\\Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe\\ffmpeg-9.1-full_build\\bin\\ffprobe.exe" : "ffprobe");
-const ROOT = process.platform === "win32" ? process.cwd() : "/tmp";
+const ROOT = process.env.VERCEL ? "/tmp" : process.cwd();
 const LIBRARY = path.join(ROOT, "hypit-references");
 
 function safeId(value: string) {
@@ -66,7 +66,11 @@ function parseTimeToSeconds(input: unknown): number | null {
   return null;
 }
 
-async function probeMediaInfo(filePath: string) { return await _probeMediaInfo(filePath); } async function _probeMediaInfo(filePath: string) {
+async function probeMediaInfo(filePath: string) {
+  return await _probeMediaInfo(filePath);
+}
+
+async function _probeMediaInfo(filePath: string) {
   const { stdout } = await execFileAsync(
     FFPROBE,
     [
@@ -151,9 +155,6 @@ async function detectEnergyPeaks(filePath: string, totalSec: number) {
   return energyBySec;
 }
 
-/**
- * Word-level & segment-level transcription for Karaoke Captions + Story Analysis
- */
 async function transcribeWithWordTiming(filePath: string, hasAudio: boolean) {
   if (!hasAudio) return { segments: [], words: [] };
   const groqKey = process.env.GROQ_API_KEY || "";
@@ -209,10 +210,6 @@ async function transcribeWithWordTiming(filePath: string, hasAudio: boolean) {
   }
 }
 
-/**
- * Hypit-Style Video Composition & Story Analyzer (Gemini 2.5 Flash / Groq LLM)
- * Builds an editable production workflow: Story Arc + Hook + Karaoke Captions + B-Roll Scene Plan
- */
 async function buildVideoCompositionWorkflow(
   transcript: { start: number; end: number; text: string }[],
   totalSec: number,
@@ -386,7 +383,6 @@ async function selectStoryCompositions(
     };
   }
 
-  // Fallback with speech-pause boundary snapping
   const effectiveDur = Math.max(6, Math.min(targetDur, Math.floor(totalSec * 0.85) || Math.floor(totalSec)));
   const maxStart = Math.max(0, totalSec - effectiveDur);
   const hookLabels = [
@@ -447,7 +443,7 @@ async function selectStoryCompositions(
         startSec: Number(snappedStart.toFixed(2)),
         endSec: Number(snappedEnd.toFixed(2)),
         hookTitle: customHook.trim() || hookLabels[i % hookLabels.length] + ": " + baseTitle,
-        seoTitle: baseTitle + " ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â Story Part " + (i + 1),
+        seoTitle: baseTitle + " — Story Part " + (i + 1),
         storySummary: segText
           ? segText.slice(0, 180) + (segText.length > 180 ? "..." : "")
           : "Speech-aligned high-engagement segment (" + Math.round(snappedStart) + "s - " + Math.round(snappedEnd) + "s)",
@@ -462,9 +458,6 @@ async function selectStoryCompositions(
   };
 }
 
-/**
- * Generates an ASS subtitle file with Karaoke-style word highlighting (active word pops in Yellow)
- */
 function buildKaraokeAssContent(
   startSec: number,
   endSec: number,
@@ -513,7 +506,6 @@ function buildKaraokeAssContent(
     }
   }
 
-  // Fallback to sentence segments
   const clipSegs = segments.filter((s) => s.end > startSec && s.start < endSec && s.text);
   if (clipSegs.length === 0) return "";
   const events = clipSegs.map((s) => {
@@ -883,19 +875,21 @@ export async function GET() {
 
   try {
     const dbUser = await resolveDbUser(sessionUser);
+    const ownerIds = Array.from(new Set([dbUser.id, sessionUser.id].filter(Boolean) as string[]));
+
     const [records, assets, refunds] = await Promise.all([
       prisma.publishRecord.findMany({
-        where: { userId: dbUser.id },
+        where: { userId: { in: ownerIds } },
         include: { project: true },
         orderBy: [{ scheduledAt: "asc" }, { createdAt: "asc" }],
         take: 120,
       }),
       prisma.asset.findMany({
-        where: { userId: dbUser.id, kind: "rendered-clip" },
+        where: { userId: { in: ownerIds }, kind: "rendered-clip" },
         select: { projectId: true, sha256: true },
       }),
       prisma.creditLedger.count({
-        where: { userId: dbUser.id, type: "refund" },
+        where: { userId: { in: ownerIds }, type: "refund" },
       }),
     ]);
 
@@ -910,7 +904,7 @@ export async function GET() {
         let settings: { [key: string]: unknown } = {};
         try { meta = JSON.parse(rec.metadataJson || "{}"); } catch {}
         try { settings = JSON.parse(rec.project?.settingsJson || "{}"); } catch {}
-        let videoUrl = String(meta.videoUrl || settings.videoUrl || "");
+        const videoUrl = String(meta.videoUrl || settings.videoUrl || "");
         const title = rec.project?.title || rec.project?.topic || String(meta.topic || "Short Clip");
         const caption = String(meta.caption || settings.script || "");
         const durationSec = Number(rec.project?.targetDurationSec || meta.durationSec || 25);
@@ -921,7 +915,7 @@ export async function GET() {
         const copyrightReason = String(
           meta.copyrightReason ||
             (fileSha256
-              ? `SHA-256 Verified (${fileSha256.slice(0, 12)}...) Ãƒâ€šÃ‚Â· Unique File & Audio`
+              ? `SHA-256 Verified (${fileSha256.slice(0, 12)}...) · Unique File & Audio`
               : "Unique Rendered Clip Verified")
         );
 
@@ -998,9 +992,11 @@ export async function PATCH(request: NextRequest) {
   if (!sessionUser?.id) {
     return NextResponse.json({ error: "Please log in first." }, { status: 401 });
   }
+
   try {
     const dbUser = await resolveDbUser(sessionUser);
     const body = await request.json();
+    const ownerIds = Array.from(new Set([dbUser.id, sessionUser.id].filter(Boolean) as string[]));
 
     if (body.action === "bulk-reschedule") {
       const startAt = body.firstScheduleAt
@@ -1008,7 +1004,7 @@ export async function PATCH(request: NextRequest) {
         : new Date(Date.now() + 30 * 60 * 1000);
       const gapHours = Math.max(1, Number(body.gapHours) || 4);
       const pending = await prisma.publishRecord.findMany({
-        where: { userId: dbUser.id, state: { not: "published" } },
+        where: { userId: { in: ownerIds }, state: { not: "published" } },
         orderBy: [{ scheduledAt: "asc" }, { createdAt: "asc" }],
       });
       for (let i = 0; i < pending.length; i++) {
@@ -1021,17 +1017,61 @@ export async function PATCH(request: NextRequest) {
       return NextResponse.json({ ok: true, updatedCount: pending.length });
     }
 
-    const publishId = String(body.publishId || "");
-    if (!publishId) {
+    const publishId = String(body.publishId || "").trim();
+    const projectIdHint = String(body.projectId || "").trim();
+    const videoUrlHint = String(body.videoUrl || "").trim();
+
+    if (!publishId && !projectIdHint && !videoUrlHint) {
       return NextResponse.json({ error: "publishId is required" }, { status: 400 });
     }
 
-    const existing = await prisma.publishRecord.findFirst({
-      where: { id: publishId, userId: dbUser.id },
-      include: { project: true },
-    });
+    let existing = publishId
+      ? await prisma.publishRecord.findFirst({
+          where: { id: publishId, userId: { in: ownerIds } },
+          include: { project: true },
+        })
+      : null;
+
+    if (!existing && publishId) {
+      const byIdOnly = await prisma.publishRecord.findUnique({
+        where: { id: publishId },
+        include: { project: true },
+      });
+      if (byIdOnly) {
+        if (!ownerIds.includes(byIdOnly.userId)) {
+          return NextResponse.json(
+            { error: "Post kisi aur account se belong karta hai." },
+            { status: 403 }
+          );
+        }
+        existing = byIdOnly;
+      }
+    }
+
+    if (!existing && projectIdHint) {
+      existing = await prisma.publishRecord.findFirst({
+        where: { projectId: projectIdHint, userId: { in: ownerIds } },
+        include: { project: true },
+        orderBy: { createdAt: "desc" },
+      });
+    }
+
+    if (!existing && videoUrlHint) {
+      existing = await prisma.publishRecord.findFirst({
+        where: {
+          userId: { in: ownerIds },
+          metadataJson: { contains: videoUrlHint },
+        },
+        include: { project: true },
+        orderBy: { createdAt: "desc" },
+      });
+    }
+
     if (!existing) {
-      return NextResponse.json({ error: "Scheduled post not found." }, { status: 404 });
+      return NextResponse.json(
+        { error: `Scheduled post not found (publishId=${publishId || "empty"}, projectId=${projectIdHint || "empty"}).` },
+        { status: 404 }
+      );
     }
 
     let prevMeta: { [key: string]: unknown } = {};
@@ -1039,22 +1079,20 @@ export async function PATCH(request: NextRequest) {
     try { prevMeta = JSON.parse(existing.metadataJson || "{}"); } catch {}
     try { prevSettings = JSON.parse(existing.project?.settingsJson || "{}"); } catch {}
 
-    // REAL PRE-PUBLISH VERIFICATION ON "POST NOW"
+    // REAL PRE-PUBLISH VERIFICATION & YOUTUBE RESUMABLE UPLOAD ON "POST NOW"
     if (body.action === "post-now") {
       const currentVideoUrl = String(prevMeta.videoUrl || prevSettings.videoUrl || "");
       const currentTitle = existing.project?.title || "Short Clip";
       const relDiskPath = currentVideoUrl.replace(/^\/+/, "");
       const absVideoPath = relDiskPath ? path.join(ROOT, relDiskPath) : "";
 
-      // 1. Compute live SHA-256 of the actual video file on disk
       let liveSha256 = String(prevMeta.fileSha256 || "");
       if (absVideoPath && existsSync(absVideoPath)) {
         liveSha256 = await computeFileSha256(absVideoPath);
       }
 
-      // 2. Check DB for any already-published record with the exact same SHA-256 hash or videoUrl on same platform
       const publishedRecords = await prisma.publishRecord.findMany({
-        where: { userId: dbUser.id, platform: existing.platform, state: "published" },
+        where: { userId: existing.userId, platform: existing.platform, state: "published" },
         include: { project: true },
       });
 
@@ -1070,7 +1108,7 @@ export async function PATCH(request: NextRequest) {
 
       if (isDbDuplicate) {
         await refundUserCreditInDb(
-          dbUser.id,
+          existing.userId,
           existing.projectId,
           `Duplicate SHA-256 File Blocked (${liveSha256.slice(0, 10)}) on ${existing.platform}`
         );
@@ -1082,30 +1120,101 @@ export async function PATCH(request: NextRequest) {
         );
       }
 
-      // 3. Real YouTube Data API v3 live channel duplicate & Content-ID check
+      let youtubeVideoId: string | undefined;
+      let youtubeUrl: string | undefined;
+
       if (existing.platform === "youtube-shorts") {
-        const ytCheck = await runRealYouTubeChannelCheck(dbUser.id, currentTitle);
+        const ytCheck = await runRealYouTubeChannelCheck(existing.userId, currentTitle);
         if (ytCheck.duplicateFound) {
-          await prisma.publishRecord.update({
-            where: { id: existing.id },
-            data: {
-              state: "paused",
-              userApproved: false,
-              metadataJson: JSON.stringify({
-                ...prevMeta,
-                copyrightStatus: "blocked",
-                copyrightReason: ytCheck.reason,
-              }),
-            },
-          });
-          await refundUserCreditInDb(dbUser.id, existing.projectId, ytCheck.reason);
+          await refundUserCreditInDb(
+            existing.userId,
+            existing.projectId,
+            ytCheck.reason
+          );
           return NextResponse.json(
-            {
-              error: `${ytCheck.reason} Duplicate upload rok diya gaya aur +1 credit aapke account me wapas refund ho gaya.`,
-            },
+            { error: ytCheck.reason },
             { status: 409 }
           );
         }
+
+        if (!absVideoPath || !existsSync(absVideoPath)) {
+          return NextResponse.json(
+            { error: "Clip video file disk par nahi mili; upload rok diya gaya." },
+            { status: 404 }
+          );
+        }
+
+        const ytToken = await getValidYouTubeAccessToken(existing.userId);
+        if (!ytToken) {
+          return NextResponse.json(
+            { error: "YouTube account connected nahi hai ya token expire hai. Pehle YouTube connect karein." },
+            { status: 400 }
+          );
+        }
+
+        const videoBytes = await readFile(absVideoPath);
+        const clipHashtags = String(prevMeta.hashtags || prevSettings.hashtags || "#shorts #viral");
+        const snippetTitle = currentTitle.slice(0, 95);
+        const snippetDesc = `${currentTitle}\n\n${clipHashtags}`.slice(0, 4900);
+        const tags = clipHashtags
+          .split(/[\s,]+/)
+          .map((t: string) => t.replace(/^#/, "").trim())
+          .filter(Boolean)
+          .slice(0, 15);
+
+        const initRes = await fetch(
+          "https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status",
+          {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${ytToken}`,
+              "Content-Type": "application/json; charset=UTF-8",
+              "X-Upload-Content-Type": "video/mp4",
+              "X-Upload-Content-Length": String(videoBytes.byteLength),
+            },
+            body: JSON.stringify({
+              snippet: {
+                title: snippetTitle,
+                description: snippetDesc,
+                tags,
+                categoryId: "22",
+              },
+              status: {
+                privacyStatus: "public",
+                selfDeclaredMadeForKids: false,
+              },
+            }),
+          }
+        );
+
+        const uploadUrl = initRes.headers.get("location");
+        if (!initRes.ok || !uploadUrl) {
+          const errText = await initRes.text().catch(() => "");
+          return NextResponse.json(
+            { error: `YouTube upload init failed (${initRes.status}): ${errText.slice(0, 200)}` },
+            { status: 502 }
+          );
+        }
+
+        const putRes = await fetch(uploadUrl, {
+          method: "PUT",
+          headers: {
+            "Content-Type": "video/mp4",
+            "Content-Length": String(videoBytes.byteLength),
+          },
+          body: videoBytes,
+        });
+
+        const putJson = (await putRes.json().catch(() => ({}))) as { id?: string; error?: { message?: string } };
+        if (!putRes.ok || !putJson.id) {
+          return NextResponse.json(
+            { error: `YouTube video upload failed (${putRes.status}): ${putJson.error?.message || "Unknown error"}` },
+            { status: 502 }
+          );
+        }
+
+        youtubeVideoId = putJson.id;
+        youtubeUrl = `https://www.youtube.com/shorts/${youtubeVideoId}`;
       }
 
       await prisma.publishRecord.update({
@@ -1117,12 +1226,19 @@ export async function PATCH(request: NextRequest) {
           metadataJson: JSON.stringify({
             ...prevMeta,
             fileSha256: liveSha256,
+            ...(youtubeVideoId ? { youtubeVideoId, youtubeUrl } : {}),
             copyrightStatus: "safe",
             copyrightReason: `SHA-256 (${liveSha256.slice(0, 12)}...) & Live Channel Check Verified`,
           }),
         },
       });
-      return NextResponse.json({ ok: true, sha256: liveSha256 });
+
+      return NextResponse.json({
+        ok: true,
+        publishId: existing.id,
+        sha256: liveSha256,
+        ...(youtubeVideoId ? { youtubeVideoId, youtubeUrl } : {}),
+      });
     }
 
     if (body.action === "toggle-pause") {
@@ -1134,162 +1250,116 @@ export async function PATCH(request: NextRequest) {
           userApproved: nextState === "approved",
         },
       });
-      return NextResponse.json({ ok: true, state: nextState });
+      return NextResponse.json({ ok: true, publishId: existing.id, state: nextState });
     }
 
     if (body.action === "duplicate-platform") {
       const targetPlatform =
         existing.platform === "youtube-shorts" ? "instagram-reels" : "youtube-shorts";
-
-      const alreadyExists = await prisma.publishRecord.findFirst({
-        where: {
-          projectId: existing.projectId,
-          userId: dbUser.id,
-          platform: targetPlatform,
-        },
-      });
-
-      if (alreadyExists) {
-        return NextResponse.json(
-          { error: `Duplicate Blocked: Yeh clip pehle se ${targetPlatform} ke schedule me maujood hai!` },
-          { status: 409 }
-        );
-      }
-
-      await prisma.publishRecord.create({
+      const dup = await prisma.publishRecord.create({
         data: {
+          userId: existing.userId,
           projectId: existing.projectId,
-          userId: dbUser.id,
           platform: targetPlatform,
           state: "approved",
           userApproved: true,
-          scheduledAt: existing.scheduledAt || new Date(Date.now() + 60 * 60 * 1000),
+          scheduledAt: existing.scheduledAt || new Date(Date.now() + 4 * 60 * 60 * 1000),
           metadataJson: existing.metadataJson,
         },
       });
-      return NextResponse.json({ ok: true, platform: targetPlatform });
+      return NextResponse.json({ ok: true, publishId: dup.id, platform: targetPlatform });
     }
 
-    // EDIT HANDLER: Keeps exact schedule time & queue position intact, recomputes SHA-256 if re-rendered
     const nextTitle = typeof body.title === "string" && body.title.trim()
       ? body.title.trim()
       : existing.project?.title || "Short Clip";
-    const nextHashtags = typeof body.hashtags === "string"
-      ? body.hashtags.trim()
-      : String(prevMeta.hashtags || "#shorts #viral");
-    const nextCaption = typeof body.caption === "string"
-      ? body.caption.trim()
-      : String(prevMeta.caption || "");
-    const nextPlatform = typeof body.platform === "string" && body.platform.trim()
-      ? body.platform.trim()
-      : existing.platform;
-
-    let nextScheduledAt = existing.scheduledAt;
-    if (body.scheduledAt) {
-      const parsedNewDate = new Date(String(body.scheduledAt));
-      if (!Number.isNaN(parsedNewDate.getTime())) {
-        nextScheduledAt = parsedNewDate;
-      }
-    }
+    const nextStartSec = typeof body.startSec === "number" ? Math.max(0, body.startSec) : Number(prevSettings.startSec ?? prevMeta.startSec ?? 0);
+    const nextEndSec = typeof body.endSec === "number" ? Math.max(nextStartSec + 3, body.endSec) : Number(prevSettings.endSec ?? prevMeta.endSec ?? nextStartSec + 25);
+    const nextHashtags = typeof body.hashtags === "string" ? body.hashtags.trim() : String(prevMeta.hashtags || prevSettings.hashtags || "#shorts #viral");
+    const nextCaption = typeof body.caption === "string" ? body.caption.trim() : String(prevMeta.caption || prevSettings.caption || nextTitle);
+    const nextFramingMode = typeof body.framingMode === "string" ? body.framingMode : String(prevSettings.framingMode || "blur-fill");
+    const nextBannerStyle = typeof body.bannerStyle === "string" ? body.bannerStyle : String(prevSettings.bannerStyle || "dark-gold");
+    const nextPlaybackSpeed = typeof body.playbackSpeed === "number" ? Math.min(1.5, Math.max(1.0, body.playbackSpeed)) : Number(prevSettings.playbackSpeed || 1.0);
+    const nextColorEnhance = typeof body.colorEnhance === "boolean" ? body.colorEnhance : prevSettings.colorEnhance !== false;
+    const nextBurnSubtitles = typeof body.burnSubtitles === "boolean" ? body.burnSubtitles : prevSettings.burnSubtitles !== false;
+    const nextScheduledAt = body.scheduledAt ? new Date(String(body.scheduledAt)) : existing.scheduledAt;
 
     let nextVideoUrl = String(prevMeta.videoUrl || prevSettings.videoUrl || "");
-    let nextDuration = Number(existing.project?.targetDurationSec || prevMeta.durationSec || 25);
-    let nextStartSec = Number(prevMeta.startSec ?? prevSettings.startSec ?? 0);
-    let nextEndSec = Number(prevMeta.endSec ?? prevSettings.endSec ?? nextDuration);
     let nextSha256 = String(prevMeta.fileSha256 || "");
-    const nextBurnSubtitles =
-      typeof body.burnSubtitles === "boolean"
-        ? body.burnSubtitles
-        : prevMeta.burnSubtitles !== false;
-    const nextBannerStyle = String(body.bannerStyle || prevMeta.bannerStyle || "dark-gold");
-    const nextFramingMode = String(body.framingMode || prevSettings.framingMode || "blur-fill");
+    const relDiskPath = nextVideoUrl.replace(/^\/+/, "");
+    const absVideoPath = relDiskPath ? path.join(ROOT, relDiskPath) : "";
 
-    if (body.reRender === true) {
-      const refId = String(prevMeta.autoClippedFrom || prevSettings.autoClippedFrom || "");
-      if (safeId(refId)) {
-        const refFolder = path.join(LIBRARY, ownerFolder(sessionUser.id), refId);
-        const metaPath = path.join(refFolder, "reference.json");
-        if (existsSync(metaPath)) {
-          const refRecord = JSON.parse(await readFile(metaPath, "utf8"));
-          const sourceVideoPath = path.join(ROOT, refRecord.relativePath);
-          if (existsSync(sourceVideoPath)) {
-            const media = await probeMediaDetailed(sourceVideoPath);
-            const parsedStart = parseTimeToSeconds(body.startSec);
-            const parsedEnd = parseTimeToSeconds(body.endSec);
-            nextStartSec = parsedStart !== null ? Math.max(0, Math.min(media.duration - 4, parsedStart)) : nextStartSec;
-            nextEndSec = parsedEnd !== null ? Math.min(media.duration, Math.max(nextStartSec + 4, parsedEnd)) : nextEndSec;
-            const speed = Math.min(1.5, Math.max(1.0, Number(body.playbackSpeed) || 1.0));
-            nextDuration = Number(((nextEndSec - nextStartSec) / speed).toFixed(2));
-
-            const outDir = path.join(ROOT, "storage", "videos");
-            await mkdir(outDir, { recursive: true });
-            const outFileName = "autoclip_edit_" + Date.now() + "_" + randomUUID().slice(0, 6) + ".mp4";
-            const outFullPath = path.join(outDir, outFileName);
-            const speech = nextBurnSubtitles
-              ? await transcribeWithWordTiming(sourceVideoPath, media.hasAudio)
-              : { segments: [], words: [] };
-
-            const thumbFileName = outFileName.replace(/\.mp4$/i, ".jpg"); const thumbFullPath = path.join(outDir, thumbFileName); const _b = (typeof body === "object" && body ? body : {}); await renderStudioClip({ sourceVideoPath, outFullPath, thumbFullPath, startSec: typeof nextStartSec === "number" ? nextStartSec : 0, endSec: typeof nextEndSec === "number" ? nextEndSec : 25, hasAudio: Boolean(media && media.hasAudio), framingMode: typeof _b.framingMode === "string" ? _b.framingMode : "blur-fill", bannerStyle: typeof _b.bannerStyle === "string" ? _b.bannerStyle : "dark-gold", hookTitle: typeof nextTitle === "string" ? nextTitle : "EDITED CLIP", partLabel: typeof _b.partLabel === "string" ? _b.partLabel : "EDITED CLIP", playbackSpeed: typeof _b.playbackSpeed === "number" ? _b.playbackSpeed : 1.0, colorEnhance: typeof _b.colorEnhance === "boolean" ? _b.colorEnhance : true, burnSubtitles: typeof _b.burnSubtitles === "boolean" ? _b.burnSubtitles : true, words: [], segments: [] });
-
-            nextVideoUrl = "/storage/videos/" + outFileName;
-            nextSha256 = await computeFileSha256(outFullPath);
-            const st = await stat(outFullPath);
-            await prisma.asset.create({
-              data: {
-                projectId: existing.projectId,
-                userId: dbUser.id,
-                provider: isCloudinaryConfigured() ? "cloudinary" : "ffmpeg-local",
-                kind: "rendered-clip",
-                storageKey: nextVideoUrl,
-                mimeType: "video/mp4",
-                sha256: nextSha256,
-                sizeBytes: st.size,
-              },
-            });
-          }
-        }
-      }
+    if (absVideoPath && existsSync(absVideoPath)) {
+      const outDir = path.join(ROOT, "storage", "videos");
+      await mkdir(outDir, { recursive: true });
+      const outFileName = `autoclip_edit_${Date.now()}_${randomUUID().slice(0, 6)}.mp4`;
+      const outFullPath = path.join(outDir, outFileName);
+      const thumbFullPath = path.join(outDir, outFileName.replace(/\.mp4$/i, ".jpg"));
+      const media = await probeMediaDetailed(absVideoPath).catch(() => ({ hasAudio: true, durationSec: nextEndSec }));
+      await renderStudioClip({
+        sourceVideoPath: absVideoPath,
+        outFullPath,
+        thumbFullPath,
+        startSec: nextStartSec,
+        endSec: nextEndSec,
+        hasAudio: Boolean(media && media.hasAudio),
+        framingMode: nextFramingMode,
+        bannerStyle: nextBannerStyle,
+        hookTitle: nextTitle,
+        partLabel: String(prevMeta.partLabel || "EDITED CLIP"),
+        playbackSpeed: nextPlaybackSpeed,
+        colorEnhance: nextColorEnhance,
+        burnSubtitles: nextBurnSubtitles,
+        words: [],
+        segments: [],
+      });
+      nextVideoUrl = "/api/hypit/stream?file=" + encodeURIComponent(outFileName);
+      nextSha256 = await computeFileSha256(outFullPath);
     }
 
-    await prisma.project.update({
-      where: { id: existing.projectId },
-      data: {
-        title: nextTitle,
-        topic: nextTitle,
-        targetDurationSec: nextDuration,
-        settingsJson: JSON.stringify({
-          ...prevSettings,
-          videoUrl: nextVideoUrl,
-          hashtags: nextHashtags,
-          script: nextCaption,
-          startSec: nextStartSec,
-          endSec: nextEndSec,
-          framingMode: nextFramingMode,
-          bannerStyle: nextBannerStyle,
-        }),
-      },
-    });
+    if (existing.projectId) {
+      await prisma.project.update({
+        where: { id: existing.projectId },
+        data: {
+          title: nextTitle,
+          settingsJson: JSON.stringify({
+            ...prevSettings,
+            title: nextTitle,
+            startSec: nextStartSec,
+            endSec: nextEndSec,
+            hashtags: nextHashtags,
+            caption: nextCaption,
+            framingMode: nextFramingMode,
+            bannerStyle: nextBannerStyle,
+            playbackSpeed: nextPlaybackSpeed,
+            colorEnhance: nextColorEnhance,
+            burnSubtitles: nextBurnSubtitles,
+            videoUrl: nextVideoUrl,
+            fileSha256: nextSha256,
+          }),
+        },
+      });
+    }
 
     await prisma.publishRecord.update({
       where: { id: existing.id },
       data: {
-        platform: nextPlatform,
-        scheduledAt: nextScheduledAt,
+        ...(nextScheduledAt && !Number.isNaN(nextScheduledAt.getTime()) ? { scheduledAt: nextScheduledAt } : {}),
         metadataJson: JSON.stringify({
           ...prevMeta,
-          videoUrl: nextVideoUrl,
-          fileSha256: nextSha256,
-          topic: nextTitle,
-          hashtags: nextHashtags,
-          caption: nextCaption,
-          durationSec: nextDuration,
+          title: nextTitle,
           startSec: nextStartSec,
           endSec: nextEndSec,
-          burnSubtitles: nextBurnSubtitles,
+          durationSec: Math.max(1, Math.round((nextEndSec - nextStartSec) / nextPlaybackSpeed)),
+          hashtags: nextHashtags,
+          caption: nextCaption,
+          videoUrl: nextVideoUrl,
+          fileSha256: nextSha256,
+          framingMode: nextFramingMode,
           bannerStyle: nextBannerStyle,
           copyrightStatus: "safe",
           copyrightReason: nextSha256
-            ? `SHA-256 Verified (${nextSha256.slice(0, 12)}...) Ãƒâ€šÃ‚Â· Schedule Locked`
+            ? `SHA-256 Verified (${nextSha256.slice(0, 12)}...) · Schedule Locked`
             : "Updated & Verified",
           editedCount: Number(prevMeta.editedCount || 0) + 1,
           lastEditedAt: new Date().toISOString(),
@@ -1299,6 +1369,7 @@ export async function PATCH(request: NextRequest) {
 
     return NextResponse.json({
       ok: true,
+      publishId: existing.id,
       videoUrl: nextVideoUrl,
       sha256: nextSha256,
       preservedScheduleAt: nextScheduledAt ? nextScheduledAt.toISOString() : null,
@@ -1320,8 +1391,9 @@ export async function DELETE(request: NextRequest) {
     return NextResponse.json({ error: "publishId required" }, { status: 400 });
   }
   const dbUser = await resolveDbUser(sessionUser);
+  const ownerIds = Array.from(new Set([dbUser.id, sessionUser.id].filter(Boolean) as string[]));
   await prisma.publishRecord.deleteMany({
-    where: { id: publishId, userId: dbUser.id },
+    where: { id: publishId, userId: { in: ownerIds } },
   });
   return NextResponse.json({ ok: true });
 }
@@ -1379,12 +1451,21 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Invalid video reference ID." }, { status: 400 });
     }
 
-    const refFolder = path.join(LIBRARY, ownerFolder(sessionUserId), referenceId);
-    const metaPath = path.join(refFolder, "reference.json");
+    const candidateRoots = Array.from(new Set([ROOT, process.cwd(), "/tmp"]));
+    const candidateOwners = Array.from(new Set([sessionUserId, userId].filter(Boolean).map((u) => ownerFolder(String(u)))));
+    let metaPath = "";
+    for (const r of candidateRoots) {
+      for (const own of candidateOwners) {
+        const p = path.join(r, "hypit-references", own, referenceId, "reference.json");
+        if (existsSync(p)) { metaPath = p; break; }
+      }
+      if (metaPath) break;
+    }
     if (!existsSync(metaPath)) {
       return NextResponse.json({ error: "Uploaded video not found." }, { status: 404 });
     }
 
+    const refFolder = path.dirname(metaPath);
     const refRecord = JSON.parse(await readFile(metaPath, "utf8"));
     const relPath = String(refRecord.relativePath || "").trim();
     if (refRecord.metadataOnly || !relPath) {
@@ -1393,13 +1474,17 @@ export async function POST(request: Request) {
         { status: 422 }
       );
     }
-    const sourceVideoPath = path.join(ROOT, relPath);
+
+    let sourceVideoPath = path.join(ROOT, relPath);
+    for (const r of candidateRoots) {
+      const candidateVideo = path.join(r, relPath);
+      if (existsSync(candidateVideo)) { sourceVideoPath = candidateVideo; break; }
+    }
     const sourceStat = existsSync(sourceVideoPath) ? await stat(sourceVideoPath).catch(() => null) : null;
     if (!sourceStat || !sourceStat.isFile()) {
       return NextResponse.json({ error: "Source video file missing on disk. Kripya MP4 file upload karein." }, { status: 404 });
     }
 
-    // 1. REAL SOURCE FILE SHA-256 CHECK
     const sourceFileSha256 = await computeFileSha256(sourceVideoPath);
 
     const existingProjects = await prisma.project.findMany({
@@ -1480,7 +1565,18 @@ export async function POST(request: Request) {
       ];
     } else {
       const clipCount = Math.min(10, Math.max(1, requestedClips));
-      const result = await analyzeFullTimelineStories({ filePath: sourceVideoPath, refFolder, totalSec, hasAudio: media.hasAudio, clipCount, targetDur: clipDuration, baseTitle: refRecord.title, customHook, storyGoal, targetLanguage });
+      const result = await analyzeFullTimelineStories({
+        filePath: sourceVideoPath,
+        refFolder,
+        totalSec,
+        hasAudio: media.hasAudio,
+        clipCount,
+        targetDur: clipDuration,
+        baseTitle: refRecord.title,
+        customHook,
+        storyGoal,
+        targetLanguage,
+      });
       segments = result.segments;
       words = result.words;
       aiPowered = result.aiPowered;
@@ -1498,10 +1594,17 @@ export async function POST(request: Request) {
           { status: 409 }
         );
       }
-      const merged=[...freshCandidates]; for(let k=0;merged.length<clipCount&&k<result.clips.length;k++){const b=result.clips[k]; const gapStep=Math.max(10,Math.floor((totalSec-Math.min(clipDuration,totalSec*0.5))/Math.max(1,clipCount))); const s1=Math.min(Math.max(0,totalSec-8),Number((merged.length*gapStep).toFixed(2))); const e1=Math.min(totalSec,Math.max(s1+8,Number((s1+Math.min(clipDuration,totalSec-s1)).toFixed(2)))); merged.push({...b,startSec:s1,endSec:e1,seoTitle:refRecord.title+" - Chapter "+(merged.length+1)});} candidates=merged.slice(0,clipCount);
+      const merged = [...freshCandidates];
+      for (let k = 0; merged.length < clipCount && k < result.clips.length; k++) {
+        const b = result.clips[k];
+        const gapStep = Math.max(10, Math.floor((totalSec - Math.min(clipDuration, totalSec * 0.5)) / Math.max(1, clipCount)));
+        const s1 = Math.min(Math.max(0, totalSec - 8), Number((merged.length * gapStep).toFixed(2)));
+        const e1 = Math.min(totalSec, Math.max(s1 + 8, Number((s1 + Math.min(clipDuration, totalSec - s1)).toFixed(2))));
+        merged.push({ ...b, startSec: s1, endSec: e1, seoTitle: refRecord.title + " - Chapter " + (merged.length + 1) });
+      }
+      candidates = merged.slice(0, clipCount);
     }
 
-    // 2. REAL YOUTUBE DATA API V3 LIVE CHANNEL AUDIT
     const ytAudit = await runRealYouTubeChannelCheck(userId, refRecord.title);
 
     const outDir = path.join(ROOT, "storage", "videos");
@@ -1518,7 +1621,7 @@ export async function POST(request: Request) {
       const outputDur = Number((rawSegDur / playbackSpeed).toFixed(2));
       const outFileName = "autoclip_" + Date.now() + "_" + (i + 1) + "_" + randomUUID().slice(0, 6) + ".mp4";
       const outFullPath = path.join(outDir, outFileName);
-      const rawSrc = String((refRecord as any)?.sourceUrl || (refRecord as any)?.externalUrl || (refRecord as any)?.youtubeUrl || (refRecord as any)?.videoUrl || (refRecord as any)?.url || ""); const fallbackPublicPath = refRecord?.relativePath ? "/" + String(refRecord.relativePath).replace(/^public[\\/]/, "").replace(/\\/g, "/") : ""; let videoUrl = "/api/hypit/stream?file=" + encodeURIComponent(outFileName);
+      let videoUrl = "/api/hypit/stream?file=" + encodeURIComponent(outFileName);
 
       const clipTitle =
         candidates.length > 1
@@ -1538,7 +1641,25 @@ export async function POST(request: Request) {
           ? "PART " + (i + 1) + " OF " + candidates.length + "  -  FOLLOW FOR MORE"
           : "WATCH TILL END  -  FOLLOW FOR MORE";
 
-      const thumbFileName = outFileName.replace(/\.mp4$/i, ".jpg"); const thumbFullPath = path.join(outDir, thumbFileName); await renderStudioClip({ sourceVideoPath, outFullPath, thumbFullPath, startSec: cand.startSec, endSec: cand.endSec, hasAudio: media.hasAudio, framingMode, bannerStyle, hookTitle: cand.hookTitle, partLabel, playbackSpeed, colorEnhance, burnSubtitles, words, segments });
+      const thumbFileName = outFileName.replace(/\.mp4$/i, ".jpg");
+      const thumbFullPath = path.join(outDir, thumbFileName);
+      await renderStudioClip({
+        sourceVideoPath,
+        outFullPath,
+        thumbFullPath,
+        startSec: cand.startSec,
+        endSec: cand.endSec,
+        hasAudio: media.hasAudio,
+        framingMode,
+        bannerStyle,
+        hookTitle: cand.hookTitle,
+        partLabel,
+        playbackSpeed,
+        colorEnhance,
+        burnSubtitles,
+        words,
+        segments,
+      });
 
       const [st, renderedSha256, audioHash] = await Promise.all([
         stat(outFullPath),
@@ -1546,10 +1667,11 @@ export async function POST(request: Request) {
         computeAudioFingerprint(outFullPath, media.hasAudio),
       ]);
       const cloudVideoUrl = await uploadMediaToCloud(outFullPath, "video", "hypit-studio/clips");
-      const cloudThumbUrl = await uploadMediaToCloud(thumbFullPath, "image", "hypit-studio/thumbs");
-      if (cloudVideoUrl) { videoUrl = cloudVideoUrl; }
+      await uploadMediaToCloud(thumbFullPath, "image", "hypit-studio/thumbs");
+      if (cloudVideoUrl) {
+        videoUrl = cloudVideoUrl;
+      }
 
-      // Check if an identical rendered SHA-256 already exists in DB Asset table
       const existingAsset = await prisma.asset.findFirst({
         where: { userId, sha256: renderedSha256 },
       });
@@ -1559,7 +1681,8 @@ export async function POST(request: Request) {
       }
 
       const sizeMB = (st.size / (1024 * 1024)).toFixed(2);
-      const safeBaseMs = Math.max(firstScheduleAt.getTime(), Date.now() + 15 * 60 * 1000); const publishTime = new Date(safeBaseMs + i * gapHours * 60 * 60 * 1000);
+      const safeBaseMs = Math.max(firstScheduleAt.getTime(), Date.now() + 15 * 60 * 1000);
+      const publishTime = new Date(safeBaseMs + i * gapHours * 60 * 60 * 1000);
       const captionText = cand.storySummary + "\n\n" + hashtags;
 
       const isBlockedByYt = ytAudit.duplicateFound;
@@ -1601,7 +1724,6 @@ export async function POST(request: Request) {
         },
       });
 
-      // Store real SHA-256 fingerprint in Prisma Asset table
       await prisma.asset.create({
         data: {
           projectId: project.id,
@@ -1620,8 +1742,9 @@ export async function POST(request: Request) {
         await refundUserCreditInDb(userId, project.id, copyrightReason);
       }
 
+      const createdRecordIds: string[] = [];
       for (const targetPlat of platformsToSchedule) {
-        await prisma.publishRecord.create({
+        const pubRec = await prisma.publishRecord.create({
           data: {
             projectId: project.id,
             userId,
@@ -1653,10 +1776,13 @@ export async function POST(request: Request) {
             }),
           },
         });
+        createdRecordIds.push(pubRec.id);
       }
 
       createdClips.push({
         index: i + 1,
+        publishId: createdRecordIds[0] || null,
+        publishIds: createdRecordIds,
         projectId: project.id,
         title: clipTitle,
         storySummary: cand.storySummary,

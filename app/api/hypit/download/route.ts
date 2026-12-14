@@ -1,14 +1,4 @@
-import { writeFileSync } from "node:fs";
-function getYtCookieArgs(): string[] {
-  const b64 = process.env.YOUTUBE_COOKIES_B64?.trim();
-  if (!b64) return [];
-  try {
-    const p = "/tmp/yt_cookies.txt";
-    const decoded = Buffer.from(b64, "base64").toString("utf8").replace(/^\uFEFF/, "").replace(/\r\n/g, "\n"); writeFileSync(p, decoded, "utf8");
-    return ["--cookies", p];
-  } catch { return []; }
-}
-import { NextRequest, NextResponse } from "next/server";
+﻿import { NextRequest, NextResponse } from "next/server";
 import { execFile } from "child_process";
 import { promisify } from "util";
 import { readFile, unlink, stat, mkdir } from "fs/promises";
@@ -17,6 +7,22 @@ import path from "path";
 import crypto from "crypto";
 
 const execFileAsync = promisify(execFile);
+
+const STREAM_DIRS = [
+  path.join(process.cwd(), "storage", "videos"),
+  path.join(process.cwd(), "public", "uploads", "yt-cache"),
+  path.join("/tmp", "storage", "videos"),
+];
+
+function findStreamFile(fileParam: string): string {
+  const safeName = path.basename(fileParam || "");
+  if (!safeName) return "";
+  for (const dir of STREAM_DIRS) {
+    const p = path.join(dir, safeName);
+    if (existsSync(p)) return p;
+  }
+  return "";
+}
 
 export async function GET(req: NextRequest) {
   const url = (req.nextUrl.searchParams.get("url") || "").split("#")[0].trim();
@@ -29,23 +35,29 @@ export async function GET(req: NextRequest) {
 
   if (url.startsWith("/api/hypit/stream")) {
     const u = new URL(url, "http://localhost");
-    const file = path.basename(u.searchParams.get("file") || "");
-    const localRendered = path.join(process.cwd(), "storage", "videos", file);
-    if (file && existsSync(localRendered)) {
-      const mp4 = await readFile(localRendered);
-      return new NextResponse(mp4, {
-        headers: {
-          "Content-Type": "video/mp4",
-          "Content-Disposition": 'attachment; filename="' + title + '.mp4"',
-        },
-      });
+    const renderedPath = findStreamFile(u.searchParams.get("file") || "");
+    if (!renderedPath) {
+      return NextResponse.json({ error: "Rendered clip file not found on disk." }, { status: 404 });
     }
+    const mp4 = await readFile(renderedPath);
+    return new NextResponse(mp4, {
+      headers: {
+        "Content-Type": "video/mp4",
+        "Content-Disposition": 'attachment; filename="' + title + '.mp4"',
+      },
+    });
   }
 
   const cacheDir = path.join(process.cwd(), "public", "uploads", "yt-cache");
   await mkdir(cacheDir, { recursive: true });
   const hash = crypto.createHash("md5").update(url).digest("hex").slice(0, 12);
-  const sourcePath = url.startsWith("/") ? path.join(process.cwd(), "public", url.replace(/^\/+/, "")) : path.join(cacheDir, hash + ".mp4");
+  const sourcePath = url.startsWith("/")
+    ? path.join(process.cwd(), "public", url.replace(/^\/+/, ""))
+    : path.join(cacheDir, hash + ".mp4");
+
+  if (url.startsWith("/") && !existsSync(sourcePath)) {
+    return NextResponse.json({ error: "Source file not found." }, { status: 404 });
+  }
 
   if (!url.startsWith("/")) {
     const existing = await stat(sourcePath).catch(() => null);
@@ -73,7 +85,7 @@ export async function GET(req: NextRequest) {
 
   try {
     await execFileAsync(
-      "C:\\Users\\alc\\AppData\\Local\\Microsoft\\WinGet\\Packages\\Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe\\ffmpeg-9.1-full_build\\bin\\ffmpeg.exe",
+      "C:\\Users\\alc\\AppData\\Local\\Microsoft\\WinGet\\Packages\\Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe\\ffmpeg.exe",
       [
         "-y", "-ss", String(start), "-t", String(dur), "-i", sourcePath,
         "-filter_complex", vf,

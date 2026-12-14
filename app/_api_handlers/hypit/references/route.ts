@@ -1,4 +1,4 @@
-import { downloadWithYtDlp } from "./ytdl";
+﻿import { downloadWithYtDlp } from "./ytdl";
 import { writeFileSync } from "node:fs";
 function getYtCookieArgs(): string[] {
   const b64 = process.env.YOUTUBE_COOKIES_B64?.trim();
@@ -29,12 +29,12 @@ import { existsSync } from "node:fs";
 function resolveYtDlpBin() {
   if (existsSync("/usr/local/bin/yt-dlp")) return "/usr/local/bin/yt-dlp";
   if (existsSync("/usr/bin/yt-dlp")) return "/usr/bin/yt-dlp";
-  return process.platform === "win32" ? resolveYtDlpBin() : "yt-dlp";
+  return "yt-dlp";
 }
 function resolveFfmpegDir() {
   if (existsSync("/usr/bin/ffmpeg")) return "/usr/bin";
   if (existsSync("/usr/local/bin/ffmpeg")) return "/usr/local/bin";
-  return resolveFfmpegDir();
+  return "";
 }
 const ROOT = process.env.VERCEL ? "/tmp" : process.cwd();
 const LIBRARY = path.join(ROOT, "hypit-references");
@@ -368,3 +368,5 @@ export async function POST(request: NextRequest) { const uid = await currentUser
     return NextResponse.json({ error: "Video upload/import failed. Please try again." }, { status: 500 });
   }
 }
+
+

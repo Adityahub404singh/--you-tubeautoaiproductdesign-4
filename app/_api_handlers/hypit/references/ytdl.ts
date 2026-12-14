@@ -1,18 +1,20 @@
 ﻿import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { stat, copyFile } from "node:fs/promises";
-import { existsSync } from "node:fs";
+import { existsSync, createWriteStream } from "node:fs";
+import { pipeline } from "node:stream/promises";
+import { Readable } from "node:stream";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
 const execFileAsync = promisify(execFile);
+const MAX_BYTES = 450 * 1024 * 1024;
 
 type Opts = { bin: string; ffmpegDir: string; rawUrl: string; videoPath: string };
 
 async function getCookieArgs(): Promise<string[]> {
   const src = (process.env.YT_COOKIES_FILE || "").trim();
   if (!src || !existsSync(src)) return [];
-  // Render secret files are read-only; yt-dlp wants to write cookies back, so copy to /tmp
   const dst = path.join(tmpdir(), "yt-cookies.txt");
   try {
     await copyFile(src, dst);
@@ -22,26 +24,97 @@ async function getCookieArgs(): Promise<string[]> {
   }
 }
 
+async function viaWorker(rawUrl: string, videoPath: string): Promise<boolean> {
+  const base = (process.env.YT_WORKER_URL || "").trim().replace(/\/$/, "");
+  const key = (process.env.YT_WORKER_KEY || "").trim();
+  if (!base) return false;
+
+  // 1. Try Gradio API endpoint (Hugging Face Spaces)
+  try {
+    const callRes = await fetch(`${base}/gradio_api/call/download_video`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ data: [rawUrl, key] }),
+      signal: AbortSignal.timeout(45000),
+    });
+    if (callRes.ok) {
+      const callJson = await callRes.json().catch(() => ({}));
+      const eventId = typeof callJson?.event_id === "string" ? callJson.event_id : "";
+      if (eventId) {
+        const streamRes = await fetch(`${base}/gradio_api/call/download_video/${encodeURIComponent(eventId)}`, {
+          signal: AbortSignal.timeout(180000),
+        });
+        const streamText = await streamRes.text();
+        let fileUrl = "";
+        for (const line of streamText.split("\n")) {
+          if (!line.startsWith("data:")) continue;
+          const payload = line.slice(5).trim();
+          if (!payload || payload === "null") continue;
+          try {
+            const arr = JSON.parse(payload);
+            const obj = Array.isArray(arr) ? arr[0] : null;
+            const cand = obj?.url || obj?.path || "";
+            if (cand) {
+              fileUrl = cand.startsWith("http") ? cand : `${base}/gradio_api/file=${encodeURIComponent(cand.replace(/^\/+/, ""))}`;
+            }
+          } catch {}
+        }
+        if (fileUrl) {
+          const mp4Res = await fetch(fileUrl, { signal: AbortSignal.timeout(180000) });
+          if (mp4Res.ok && mp4Res.body) {
+            await pipeline(Readable.fromWeb(mp4Res.body as never), createWriteStream(videoPath));
+            const st = await stat(videoPath).catch(() => null);
+            if (st && st.size > 10240 && st.size <= MAX_BYTES) return true;
+          }
+        }
+      }
+    }
+  } catch (e) {
+    console.error("yt gradio worker failed:", e instanceof Error ? e.message : e);
+  }
+
+  // 2. Fallback to direct /download endpoint
+  if (key) {
+    try {
+      const r = await fetch(`${base}/download?url=${encodeURIComponent(rawUrl)}`, {
+        headers: { "x-worker-key": key },
+        signal: AbortSignal.timeout(120000),
+      });
+      if (r.ok && r.body && !(r.headers.get("content-type") || "").includes("text/html")) {
+        await pipeline(Readable.fromWeb(r.body as never), createWriteStream(videoPath));
+        const st = await stat(videoPath).catch(() => null);
+        if (st && st.size > 10240 && st.size <= MAX_BYTES) return true;
+      }
+    } catch {}
+  }
+  return false;
+}
+
 export async function downloadWithYtDlp(o: Opts): Promise<{ ok: boolean; error: string }> {
+  if (await viaWorker(o.rawUrl, o.videoPath)) return { ok: true, error: "" };
+
   const proxy = (process.env.YT_PROXY_URL || process.env.HTTPS_PROXY || "").trim();
   const cookieArgs = await getCookieArgs();
+  console.log("[yt] worker:", !!process.env.YT_WORKER_URL, "proxy:", !!proxy, "cookies:", cookieArgs.length > 0, "out:", o.videoPath);
+
   const common = [
     "--no-playlist", "--retries", "2", "--fragment-retries", "2",
-    "--ffmpeg-location", o.ffmpegDir, "--js-runtimes", "node",
+    ...(o.ffmpegDir ? ["--ffmpeg-location", o.ffmpegDir] : []),
     "--merge-output-format", "mp4", "--max-filesize", "450M",
-    "-f", "bv*[height<=720][ext=mp4]+ba[ext=m4a]/b[height<=720]/bv*+ba/b",
+    "-f", "b[ext=mp4]/bv*[height<=720][ext=mp4]+ba[ext=m4a]/b[height<=720]/b",
     "-o", o.videoPath,
   ];
-  const web = ["--extractor-args", "youtube:player_client=web_safari,mweb"];
-  const app = ["--extractor-args", "youtube:player_client=android_vr,ios"];
 
-  const attempts: string[][] = [];
+  const attempts: string[][] = [
+    [...common, o.rawUrl],
+    [...common, "--extractor-args", "youtube:player_client=android_vr,ios", o.rawUrl],
+  ];
   if (proxy) {
-    attempts.push([...common, "--proxy", proxy, ...cookieArgs, ...web, o.rawUrl]);
-    attempts.push([...common, "--proxy", proxy, ...app, o.rawUrl]);
+    attempts.unshift([...common, "--proxy", proxy, ...cookieArgs, o.rawUrl]);
   }
-  if (cookieArgs.length) attempts.push([...common, ...cookieArgs, ...web, o.rawUrl]);
-  attempts.push([...common, ...app, o.rawUrl]);
+  if (cookieArgs.length) {
+    attempts.unshift([...common, ...cookieArgs, o.rawUrl]);
+  }
 
   let lastErr = "";
   for (const args of attempts) {
@@ -49,9 +122,10 @@ export async function downloadWithYtDlp(o: Opts): Promise<{ ok: boolean; error: 
       await execFileAsync(o.bin, args, { timeout: 120000, windowsHide: true });
       const st = await stat(o.videoPath).catch(() => null);
       if (st && st.size > 10240) return { ok: true, error: "" };
-    } catch (e) {
-      lastErr = e instanceof Error ? e.message : String(e);
-      console.error("yt-dlp attempt failed:", lastErr.slice(0, 300));
+    } catch (e: unknown) {
+      const errObj = e as { stderr?: string; message?: string };
+      lastErr = (errObj?.stderr || errObj?.message || String(e)).trim();
+      console.error("yt-dlp stderr:", lastErr.slice(-400));
     }
   }
   return { ok: false, error: lastErr };
