@@ -192,6 +192,31 @@ export async function POST(request: NextRequest) { const uid = await currentUser
         }
       }
 
+      if (!downloaded && process.env.YT_WORKER_URL) {
+        try {
+          const workerBase = process.env.YT_WORKER_URL.replace(/\/$/, "");
+          const workerKey = process.env.YT_WORKER_KEY || "";
+          const wUrl = `${workerBase}/download?url=${encodeURIComponent(rawUrl)}`;
+          const wRes = await fetch(wUrl, {
+            headers: workerKey ? { "x-worker-key": workerKey } : {},
+            signal: AbortSignal.timeout(180000),
+          });
+          if (wRes.ok && wRes.body) {
+            await pipeline(Readable.fromWeb(wRes.body as never), createWriteStream(videoPath, { flags: "w" }));
+            const st = await stat(videoPath).catch(() => null);
+            if (st && st.size > 10240 && st.size <= MAX_BYTES) {
+              downloaded = true;
+            }
+          } else {
+            ytErrMsg = `Worker HTTP ${wRes.status}`;
+            console.error("yt-worker failed:", ytErrMsg);
+          }
+        } catch (wErr) {
+          ytErrMsg = wErr instanceof Error ? wErr.message : String(wErr);
+          console.error("yt-worker request error:", ytErrMsg);
+        }
+      }
+
       if (!downloaded) {
         const r = await downloadWithYtDlp({ bin: resolveYtDlpBin(), ffmpegDir: resolveFfmpegDir(), rawUrl, videoPath });
         downloaded = r.ok;
