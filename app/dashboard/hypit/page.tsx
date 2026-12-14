@@ -280,8 +280,40 @@ function getYouTubeEmbedUrl(u:string,s?:number,e?:number){if(!u)return null;cons
         uploadRes = await fetch("/api/hypit/references", { method: "POST", body: form });
       }
 
-      const uploadData = await uploadRes.json();
+            let uploadData = await uploadRes.json();
       if (!uploadRes.ok) throw new Error(uploadData.error || "Video import fail ho gaya.");
+
+      if (sourceMode === "link" && (uploadData.reference?.metadataOnly || !uploadData.reference?.relativePath)) {
+        const ytMatch = videoLink.trim().match(/(?:v=|youtu\.be\/|shorts\/)([a-zA-Z0-9_-]{11})/);
+        const vid = ytMatch ? ytMatch[1] : "";
+        let fetchedBlob: Blob | null = null;
+        if (vid) {
+          const clientHosts = ["https://inv.nadeko.net", "https://invidious.nerdvpn.de", "https://invidious.f5.si"];
+          for (const h of clientHosts) {
+            try {
+              const r = await fetch(`${h}/api/v1/videos/${vid}`);
+              if (!r.ok) continue;
+              const j = await r.json();
+              const stream = (j?.formatStreams || []).find((f: { url?: string; container?: string }) => f?.url && String(f.container || "").includes("mp4"));
+              if (stream?.url) {
+                const vResp = await fetch(stream.url);
+                if (vResp.ok) {
+                  const b = await vResp.blob();
+                  if (b.size > 10240) { fetchedBlob = b; break; }
+                }
+              }
+            } catch {}
+          }
+        }
+        if (fetchedBlob) {
+          const form = new FormData();
+          form.append("video", new File([fetchedBlob], `${uploadData.reference?.title || vid || "youtube_video"}.mp4`, { type: "video/mp4" }));
+          form.append("title", title.trim() || uploadData.reference?.title || "YouTube Video");
+          form.append("brief", JSON.stringify(briefPayload));
+          const reUp = await fetch("/api/hypit/references", { method: "POST", body: form });
+          if (reUp.ok) uploadData = await reUp.json();
+        }
+      }
 
       const created = uploadData.reference as Reference;
       setRefs((prev) => [created, ...prev.filter((item) => item.id !== (created).id)]);
