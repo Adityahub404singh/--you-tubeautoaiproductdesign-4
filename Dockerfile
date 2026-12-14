@@ -3,7 +3,7 @@ RUN apt-get update && apt-get install -y ffmpeg python3 curl ca-certificates && 
 WORKDIR /app
 RUN corepack enable && corepack prepare pnpm@10.28.0 --activate
 COPY package.json pnpm-lock.yaml* ./
-RUN pnpm install --dangerously-allow-all-builds
+RUN pnpm install
 COPY . .
 RUN npx prisma generate && pnpm build
 ENV NODE_ENV=production
