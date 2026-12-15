@@ -1,13 +1,65 @@
 import { NextAuthOptions } from "next-auth";
+import { decode as defaultDecode } from "next-auth/jwt";
 import CredentialsProvider from "next-auth/providers/credentials";
 import GoogleProvider from "next-auth/providers/google";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
 
+// ---------------------------------------------------------------------------
+// Session safety notes
+// - NEXTAUTH_SECRET must be ONE fixed value, identical on every server instance
+//   and unchanged between deploys. If it changes, old login cookies cannot be
+//   decrypted ("JWT_SESSION_ERROR decryption operation failed"). Users just log
+//   in again once; nothing is lost.
+// ---------------------------------------------------------------------------
+const SESSION_MAX_AGE_SEC = 30 * 24 * 60 * 60;
+const DB_REFRESH_EVERY_MS = 5 * 60 * 1000;
+
+if (process.env.NODE_ENV === "production" && !process.env.NEXTAUTH_SECRET) {
+  console.error(
+    "[AUTH] NEXTAUTH_SECRET is missing in production. Set one permanent value in your host environment variables."
+  );
+}
+
+let lastJwtWarnAt = 0;
+
 export const authOptions: NextAuthOptions = {
   secret: process.env.NEXTAUTH_SECRET,
   session: {
     strategy: "jwt",
+    maxAge: SESSION_MAX_AGE_SEC,
+  },
+  jwt: {
+    // A cookie made with an old/other secret must behave like "not logged in",
+    // never like a crash. Returning null makes next-auth clear that cookie.
+    async decode(params) {
+      try {
+        return await defaultDecode(params);
+      } catch {
+        return null;
+      }
+    },
+  },
+  logger: {
+    error(code, metadata) {
+      if (code === "JWT_SESSION_ERROR") {
+        const now = Date.now();
+        if (now - lastJwtWarnAt > 60_000) {
+          lastJwtWarnAt = now;
+          console.warn(
+            "[AUTH] An old or invalid login cookie was ignored (usually NEXTAUTH_SECRET changed). User must log in again. Check that NEXTAUTH_SECRET is the same on every instance."
+          );
+        }
+        return;
+      }
+      console.error(`[NEXTAUTH ${code}]`, metadata);
+    },
+    warn(code) {
+      console.warn(`[NEXTAUTH ${code}]`);
+    },
+    debug() {
+      // silent
+    },
   },
   pages: {
     signIn: "/login",
@@ -98,6 +150,7 @@ export const authOptions: NextAuthOptions = {
         token.id = user.id;
         token.role = user.role || "user";
         token.plan = user.plan || "free";
+        token.refreshedAt = Date.now();
       }
 
       if (account?.provider === "google" && user?.email) {
@@ -109,6 +162,7 @@ export const authOptions: NextAuthOptions = {
             token.id = dbUser.id;
             token.role = dbUser.role || "user";
             token.plan = dbUser.plan || "free";
+            token.refreshedAt = Date.now();
           }
         } catch (error) {
           console.error(
@@ -118,21 +172,27 @@ export const authOptions: NextAuthOptions = {
         }
       }
 
+      // Re-read role/plan from the database only every few minutes
+      // (before: one database query on EVERY request, which made sessions slow).
       if (!user && token.email) {
-        try {
-          const dbUser = await prisma.user.findUnique({
-            where: { email: token.email.toLowerCase().trim() },
-          });
-          if (dbUser) {
-            token.id = dbUser.id;
-            token.role = dbUser.role || "user";
-            token.plan = dbUser.plan || "free";
+        const lastRefresh = typeof token.refreshedAt === "number" ? token.refreshedAt : 0;
+        if (!token.id || Date.now() - lastRefresh > DB_REFRESH_EVERY_MS) {
+          try {
+            const dbUser = await prisma.user.findUnique({
+              where: { email: token.email.toLowerCase().trim() },
+            });
+            if (dbUser) {
+              token.id = dbUser.id;
+              token.role = dbUser.role || "user";
+              token.plan = dbUser.plan || "free";
+              token.refreshedAt = Date.now();
+            }
+          } catch (error) {
+            console.error(
+              "[NEXTAUTH JWT REFRESH ERROR]:",
+              error instanceof Error ? error.message : "Unknown error"
+            );
           }
-        } catch (error) {
-          console.error(
-            "[NEXTAUTH JWT REFRESH ERROR]:",
-            error instanceof Error ? error.message : "Unknown error"
-          );
         }
       }
 

@@ -1,4 +1,5 @@
 import { downloadWithYtDlp } from "./ytdl";
+import { enqueueYouTubeReference } from "@/lib/hypit-jobs";
 import { writeFileSync, existsSync } from "node:fs";
 import { NextRequest, NextResponse } from "next/server";
 import { mkdir, open, readdir, readFile, writeFile, stat, rm } from "node:fs/promises";
@@ -175,6 +176,7 @@ export async function GET(request: NextRequest) {
       if (!dir.isDirectory() || !safeId(dir.name)) continue;
       const record = await loadRecord(userId, dir.name);
       if (!record || (record.size && record.size < 10240)) continue;
+      if (record.status === "failed" && Date.now() - Date.parse(String(record.createdAt || 0)) > 3 * 60 * 1000) continue;
       if (record.sourceUrl && seenUrls.has(record.sourceUrl)) continue;
       if (record.sourceUrl) seenUrls.add(record.sourceUrl);
       references.push(record);
@@ -248,6 +250,20 @@ export async function POST(request: NextRequest) {
             if (oembed?.title) resolvedTitle = String(oembed.title).slice(0, 180);
           }
         } catch {}
+      }
+
+      // YouTube links: hand over to the home worker (residential IP) when it is online.
+      if (ytId) {
+        const queued = await enqueueYouTubeReference({
+          userId,
+          id,
+          folder,
+          rawUrl,
+          ytId,
+          title: resolvedTitle,
+          brief: body.brief,
+        });
+        if (queued) return NextResponse.json(queued.body, { status: queued.status });
       }
 
       let downloaded = false;

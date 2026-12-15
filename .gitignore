@@ -165,3 +165,16 @@ cookies_yt.txt
 
 cookies.txt
 youtube_cookies.txt
+
+worker/.worker-key
+
+worker/tunnel.log
+worker/tunnel-url.txt
+
+.studio-backup/
+worker/.worker-key
+worker/tunnel.log
+worker/tunnel-url.txt
+hypit-references/
+
+tsconfig.tsbuildinfo

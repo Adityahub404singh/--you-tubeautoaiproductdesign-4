@@ -82,7 +82,47 @@ function formatPlatformName(platform: string) {
   return platform;
 }
 
-function getYouTubeEmbedUrl(u:string,s?:number,e?:number){if(!u)return null;const cl=u.split("#")[0];const m=cl.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/);if(!m)return null;const st=Math.max(0,Math.floor(s||0));const en=Math.max(st+5,Math.ceil(e||st+25));return `https://www.youtube.com/embed/${m[1]}?start=${st}&end=${en}&rel=0`;} function ClipMediaPreview({videoUrl,startSec,endSec,className}:{videoUrl:string;startSec?:number;endSec?:number;className:string}){const yt=getYouTubeEmbedUrl(videoUrl,startSec,endSec);if(yt)return <iframe src={yt} title="Clip Preview" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowFullScreen className={className} />;return <video src={videoUrl} controls playsInline preload="metadata" className={className} />;} function downloadClipKit(item:{title:string;videoUrl:string;startSec:number;endSec:number;aspectRatio?:string}){const q=new URLSearchParams({url:item.videoUrl,start:String(Math.floor(item.startSec||0)),end:String(Math.ceil(item.endSec||25)),title:item.title||"clip",ratio:item.aspectRatio||"9:16"});const a=document.createElement("a");a.href=`/api/hypit/download?${q.toString()}`;a.download=`${(item.title||"clip").slice(0,32).replace(/[^a-zA-Z0-9_-]/g,"_")}.mp4`;document.body.appendChild(a);a.click();a.remove();} export default function AIStoryClipStudioPage() {
+function getYouTubeEmbedUrl(u:string,s?:number,e?:number){if(!u)return null;const cl=u.split("#")[0];const m=cl.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/);if(!m)return null;const st=Math.max(0,Math.floor(s||0));const en=Math.max(st+5,Math.ceil(e||st+25));return `https://www.youtube.com/embed/${m[1]}?start=${st}&end=${en}&rel=0`;} function ClipMediaPreview({videoUrl,startSec,endSec,className}:{videoUrl:string;startSec?:number;endSec?:number;className:string}){const yt=getYouTubeEmbedUrl(videoUrl,startSec,endSec);if(yt)return <iframe src={yt} title="Clip Preview" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowFullScreen className={className} />;return <video src={videoUrl} controls playsInline preload="metadata" className={className} />;} function downloadClipKit(item:{title:string;videoUrl:string;startSec:number;endSec:number;aspectRatio?:string}){const q=new URLSearchParams({url:item.videoUrl,start:String(Math.floor(item.startSec||0)),end:String(Math.ceil(item.endSec||25)),title:item.title||"clip",ratio:item.aspectRatio||"9:16"});const a=document.createElement("a");a.href=`/api/hypit/download?${q.toString()}`;a.download=`${(item.title||"clip").slice(0,32).replace(/[^a-zA-Z0-9_-]/g,"_")}.mp4`;document.body.appendChild(a);a.click();a.remove();} function friendlyHttpError(status: number): string {
+  if (status === 401 || status === 403) return "Login ki zaroorat hai. Page refresh karke dobara login karein.";
+  if (status === 413) return "Video file bahut badi hai. Chhoti file try karein.";
+  if (status === 502 || status === 503 || status === 504) return "Server abhi busy hai ya restart ho raha hai. 1 minute baad dobara try karein.";
+  return `Server error (${status}). Dobara try karein.`;
+}
+
+// Never crash on non-JSON replies (gateway timeouts, HTML error pages, plain text).
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+async function readJsonSafe(res: Response): Promise<any> {
+  const raw = await res.text().catch(() => "");
+  if (!raw) return {};
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return { error: friendlyHttpError(res.status) };
+  }
+}
+
+// YouTube links are downloaded by the home worker in the background. Wait here until the video is ready.
+async function waitUntilReferenceReady<T extends { id: string }>(ref: T, onProgress: (message: string) => void): Promise<T> {
+  const first = (ref as unknown as { status?: string }).status;
+  if (!first || first === "ready") return ref;
+  const startedAt = Date.now();
+  onProgress("Video download ho raha hai. Isme 1-3 minute lag sakte hain, page band mat karein...");
+  while (Date.now() - startedAt < 12 * 60 * 1000) {
+    await new Promise((resolve) => setTimeout(resolve, 3000));
+    const res = await fetch("/api/hypit/references", { cache: "no-store" }).catch(() => null);
+    if (!res) continue;
+    const data = await readJsonSafe(res);
+    const list: Array<{ id?: string; status?: string; error?: string; statusNote?: string }> = Array.isArray(data.references) ? data.references : [];
+    const current = list.find((item) => item.id === ref.id);
+    if (!current) continue;
+    if (current.status === "failed") throw new Error(current.error || "Video download nahi ho paya. MP4 file upload karein.");
+    if (!current.status || current.status === "ready") return current as unknown as T;
+    if (current.statusNote) onProgress(current.statusNote);
+  }
+  throw new Error("Download me zyada time lag raha hai. Thodi der baad dobara try karein ya MP4 file upload karein.");
+}
+
+export default function AIStoryClipStudioPage() {
   const router = useRouter();
   const previewVideoRef = useRef<HTMLVideoElement | null>(null);
 
@@ -226,8 +266,8 @@ function getYouTubeEmbedUrl(u:string,s?:number,e?:number){if(!u)return null;cons
           gapHours,
         }),
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Clips nahi ban paye.");
+      const data = await readJsonSafe(res);
+      if (!res.ok) throw new Error(data.error || friendlyHttpError(res.status));
       setSuccess(
         `Shandaar! AI ne story context aur word-by-word karaoke captions ke saath ${data.clips?.length || 1} HD Clips bana kar niche Schedule Table me laga diye hain.`
       );
@@ -280,10 +320,10 @@ function getYouTubeEmbedUrl(u:string,s?:number,e?:number){if(!u)return null;cons
         uploadRes = await fetch("/api/hypit/references", { method: "POST", body: form });
       }
 
-            let uploadData = await uploadRes.json();
-      if (!uploadRes.ok) throw new Error(uploadData.error || "Video import fail ho gaya.");
+            let uploadData = await readJsonSafe(uploadRes);
+      if (!uploadRes.ok) throw new Error(uploadData.error || friendlyHttpError(uploadRes.status));
 
-      if (sourceMode === "link" && (uploadData.reference?.metadataOnly || !uploadData.reference?.relativePath)) {
+      if (sourceMode === "link" && !uploadData.queued && (uploadData.reference?.metadataOnly || !uploadData.reference?.relativePath)) {
         const ytMatch = videoLink.trim().match(/(?:v=|youtu\.be\/|shorts\/)([a-zA-Z0-9_-]{11})/);
         const vid = ytMatch ? ytMatch[1] : "";
         let fetchedBlob: Blob | null = null;
@@ -311,11 +351,12 @@ function getYouTubeEmbedUrl(u:string,s?:number,e?:number){if(!u)return null;cons
           form.append("title", title.trim() || uploadData.reference?.title || "YouTube Video");
           form.append("brief", JSON.stringify(briefPayload));
           const reUp = await fetch("/api/hypit/references", { method: "POST", body: form });
-          if (reUp.ok) uploadData = await reUp.json();
+          if (reUp.ok) uploadData = await readJsonSafe(reUp);
         }
       }
 
-      const created = uploadData.reference as Reference;
+      let created = uploadData.reference as Reference;
+      created = await waitUntilReferenceReady(created, (message) => setSuccess(message));
       setRefs((prev) => [created, ...prev.filter((item) => item.id !== (created).id)]);
       setActiveRefId(created.id);
       setFile(null);
