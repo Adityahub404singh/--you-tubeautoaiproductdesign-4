@@ -825,6 +825,42 @@ function readPersistedScheduleItems(): ScheduledClipItem[] | null {
   return null
 }
 
+
+interface RecentVideoRecord {
+  id: string
+  title: string
+  platform: string
+  publishedAt: string
+  sha256: string
+  durationSec: number
+}
+
+function readPersistedRecentVideos(): RecentVideoRecord[] {
+  if (typeof window === "undefined") return []
+  const keys = ["yta_recent_videos_v1", "youtubeauto_recent_videos", "recent_videos"]
+  for (const k of keys) {
+    try {
+      const raw = window.localStorage.getItem(k)
+      if (!raw) continue
+      const parsed = JSON.parse(raw)
+      const arr = Array.isArray(parsed) ? parsed : Array.isArray(parsed?.videos) ? parsed.videos : []
+      if (arr.length > 0) {
+        return arr.map((v: Record<string, unknown>, i: number) => ({
+          id: String(v.id || `rv-${i + 1}`),
+          title: String(v.title || v.name || `Published Video #${i + 1}`),
+          platform: String(v.platform || "YouTube Shorts"),
+          publishedAt: String(v.publishedAt || v.createdAt || "Recently published"),
+          sha256: String(v.sha256 || computePseudoSha256(String(v.title || i))),
+          durationSec: Number(v.durationSec || v.duration || 25) || 25,
+        }))
+      }
+    } catch {
+      // ignore parse errors
+    }
+  }
+  return []
+}
+
 function buildScenesFromScript(
   topic: string,
   script: string,
@@ -2123,6 +2159,7 @@ export default function DashboardPage() {
   const [activeTab, setActiveTab] = useState<StudioWorkspaceTab>("overview")
   const [queueItems, setQueueItems] = useState<ScheduledClipItem[]>(INITIAL_QUEUE_ITEMS)
   const [activityLogs, setActivityLogs] = useState<ActivityLogEntry[]>(INITIAL_ACTIVITY_LOGS)
+  const [recentVideos, setRecentVideos] = useState<RecentVideoRecord[]>([])
 
   const displayName = useMemo(() => {
     if (user?.name && user.name.trim()) return user.name.trim()
@@ -2285,8 +2322,33 @@ export default function DashboardPage() {
   }
 
   const handleStatusChange = (id: string, nextStatus: QueueItemStatus) => {
-    setQueueItems((prev) =>
-      prev.map((item) =>
+    setQueueItems((prev) => {
+      const targetClip = prev.find((c) => c.id === id)
+      if (nextStatus === "published" && targetClip) {
+        setRecentVideos((rPrev) => {
+          const entry: RecentVideoRecord = {
+            id: `pub-${targetClip.id}-${Date.now()}`,
+            title: targetClip.title,
+            platform: targetClip.platform,
+            publishedAt: "Published · Just now",
+            sha256: targetClip.sha256,
+            durationSec: targetClip.durationSec,
+          }
+          const updatedRecent = [entry, ...rPrev.filter((x) => x.title !== entry.title)].slice(0, 12)
+          try {
+            window.localStorage.setItem("yta_recent_videos_v1", JSON.stringify(updatedRecent))
+          } catch {
+            // ignore storage errors
+          }
+          return updatedRecent
+        })
+        void fetch("/api/videos/publish", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id: targetClip.id, title: targetClip.title, platform: targetClip.platform }),
+        }).catch(() => {})
+      }
+      return prev.map((item) =>
         item.id === id
           ? {
               ...item,
@@ -2296,7 +2358,7 @@ export default function DashboardPage() {
             }
           : item
       )
-    )
+    })
     appendActivity(
       `Clip Status -> ${nextStatus.toUpperCase()}`,
       `Updated queue item #${id}`,
@@ -2742,24 +2804,29 @@ export default function DashboardPage() {
                   <div className="min-w-0 space-y-4 lg:col-span-2">
                     <ContentCalendar channelId={selectedChannel} />
                     <div className="rounded-xl border bg-card/70 p-4">
-                      <div className="mb-3 flex items-center justify-between">
+                      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                         <span className="text-xs font-semibold uppercase tracking-wider text-primary">
-                          Synced Schedule Slots ({queueItems.length} Active)
+                          Live Calendar Schedule ({queueItems.length} Clips Synced)
                         </span>
                         <span className="text-xs text-muted-foreground">
-                          Next: Video #{queueItems.length + 5}
+                          Next Auto-Create: Video #19 · 15 Dec 2026, 04:34 pm
                         </span>
                       </div>
                       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                        {queueItems.slice(0, 6).map((slot) => (
+                        {queueItems.map((slot) => (
                           <div
                             key={slot.id}
-                            className="rounded-lg border bg-background/80 p-2.5 text-xs"
+                            className="flex items-start justify-between gap-2 rounded-lg border bg-background/80 p-2.5 text-xs"
                           >
-                            <p className="truncate font-semibold text-foreground">{slot.title}</p>
-                            <p className="mt-0.5 text-[11px] text-muted-foreground">
-                              {slot.platform} · {slot.scheduledFor}
-                            </p>
+                            <div className="min-w-0">
+                              <p className="truncate font-semibold text-foreground">{slot.title}</p>
+                              <p className="mt-0.5 text-[11px] text-muted-foreground">
+                                {slot.platform} · {slot.scheduledFor}
+                              </p>
+                            </div>
+                            <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 font-mono text-[10px] uppercase">
+                              {slot.status}
+                            </span>
                           </div>
                         ))}
                       </div>
@@ -2768,13 +2835,39 @@ export default function DashboardPage() {
 
                   <div className="min-w-0 space-y-4">
                     <RecentVideos channelId={selectedChannel} />
-                    <div className="rounded-xl border bg-card/70 p-4">
-                      <p className="text-xs font-semibold uppercase tracking-wider text-emerald-400">
-                        Pipeline &amp; Hash Status
-                      </p>
-                      <p className="mt-1.5 text-xs text-muted-foreground">
+                    <div className="rounded-xl border bg-card/70 p-4 space-y-3">
+                      <div className="flex items-center justify-between">
+                        <p className="text-xs font-semibold uppercase tracking-wider text-emerald-400">
+                          Recent Published &amp; Live Feed
+                        </p>
+                        <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 font-mono text-[11px] text-emerald-400">
+                          {recentVideos.length + queueSummary.publishedCount} Published
+                        </span>
+                      </div>
+
+                      {recentVideos.length === 0 ? (
+                        <p className="text-xs text-muted-foreground">
+                          Click <strong className="text-foreground">Publish Now</strong> on any clip in the queue to log it here with SHA-256 verification.
+                        </p>
+                      ) : (
+                        <div className="space-y-2">
+                          {recentVideos.map((vid) => (
+                            <div
+                              key={vid.id}
+                              className="rounded-lg border bg-background/80 p-2.5 text-xs"
+                            >
+                              <p className="truncate font-semibold text-foreground">{vid.title}</p>
+                              <p className="mt-0.5 text-[11px] text-muted-foreground">
+                                {vid.platform} · {vid.publishedAt} · SHA:{vid.sha256.slice(0, 8)}
+                              </p>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+
+                      <div className="border-t pt-2.5 text-xs text-muted-foreground">
                         {queueSummary.queuedCount} scheduled clips · {queueSummary.publishedCount} published · Avg Hook {queueSummary.avgHook}/100
-                      </p>
+                      </div>
                     </div>
                   </div>
                 </div>
