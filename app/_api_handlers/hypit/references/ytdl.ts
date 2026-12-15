@@ -12,6 +12,11 @@ const MAX_BYTES = 450 * 1024 * 1024;
 
 type Opts = { bin: string; ffmpegDir: string; rawUrl: string; videoPath: string };
 
+function normalizeNetscapeCookies(raw: Buffer | string): string {
+  const str = typeof raw === "string" ? raw : raw.toString("utf8");
+  return str.replace(/^\uFEFF/, "").replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+}
+
 async function getCookieArgs(): Promise<string[]> {
   const dst = path.join(tmpdir(), "yt-hypit-cookies.txt");
 
@@ -24,7 +29,8 @@ async function getCookieArgs(): Promise<string[]> {
 
   if (base64) {
     try {
-      await writeFile(dst, Buffer.from(base64, "base64"));
+      const decoded = Buffer.from(base64, "base64");
+      await writeFile(dst, normalizeNetscapeCookies(decoded), "utf8");
       return ["--cookies", dst];
     } catch {}
   }
