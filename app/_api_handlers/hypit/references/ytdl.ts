@@ -1,6 +1,6 @@
 ﻿import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-import { stat, copyFile } from "node:fs/promises";
+import { stat, copyFile, writeFile } from "node:fs/promises";
 import { existsSync, createWriteStream } from "node:fs";
 import { pipeline } from "node:stream/promises";
 import { Readable } from "node:stream";
@@ -13,15 +13,54 @@ const MAX_BYTES = 450 * 1024 * 1024;
 type Opts = { bin: string; ffmpegDir: string; rawUrl: string; videoPath: string };
 
 async function getCookieArgs(): Promise<string[]> {
-  const src = (process.env.YT_COOKIES_FILE || "").trim();
-  if (!src || !existsSync(src)) return [];
-  const dst = path.join(tmpdir(), "yt-cookies.txt");
-  try {
-    await copyFile(src, dst);
-    return ["--cookies", dst];
-  } catch {
-    return [];
+  const dst = path.join(tmpdir(), "yt-hypit-cookies.txt");
+
+  const base64 = (process.env.YOUTUBE_COOKIES_BASE64 || "").trim();
+  if (base64) {
+    try {
+      await writeFile(dst, Buffer.from(base64, "base64"));
+      return ["--cookies", dst];
+    } catch {}
   }
+
+  const candidates = [
+    (process.env.YT_COOKIES_FILE || "").trim(),
+    path.join(process.cwd(), "youtube_cookies.txt"),
+  ].filter(Boolean);
+
+  for (const src of candidates) {
+    if (existsSync(src)) {
+      try {
+        await copyFile(src, dst);
+        return ["--cookies", dst];
+      } catch {}
+    }
+  }
+
+  return [];
+}
+
+async function resolveBinary(bin: string): Promise<string> {
+  if (process.platform === "win32") {
+    return bin || "yt-dlp";
+  }
+
+  if (bin && existsSync(bin)) {
+    return bin;
+  }
+
+  const tmpBin = path.join(tmpdir(), "yt-dlp");
+  if (!existsSync(tmpBin)) {
+    const res = await fetch(
+      "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_linux"
+    );
+    if (!res.ok) {
+      throw new Error(`Failed to download yt-dlp binary: ${res.status}`);
+    }
+    const buf = Buffer.from(await res.arrayBuffer());
+    await writeFile(tmpBin, buf, { mode: 0o755 });
+  }
+  return tmpBin;
 }
 
 async function viaWorker(rawUrl: string, videoPath: string): Promise<boolean> {
@@ -29,7 +68,6 @@ async function viaWorker(rawUrl: string, videoPath: string): Promise<boolean> {
   const key = (process.env.YT_WORKER_KEY || "").trim();
   if (!base) return false;
 
-  // 1. Try Gradio API endpoint (Hugging Face Spaces)
   try {
     const callRes = await fetch(`${base}/gradio_api/call/download_video`, {
       method: "POST",
@@ -55,7 +93,9 @@ async function viaWorker(rawUrl: string, videoPath: string): Promise<boolean> {
             const obj = Array.isArray(arr) ? arr[0] : null;
             const cand = obj?.url || obj?.path || "";
             if (cand) {
-              fileUrl = cand.startsWith("http") ? cand : `${base}/gradio_api/file=${encodeURIComponent(cand.replace(/^\/+/, ""))}`;
+              fileUrl = cand.startsWith("http")
+                ? cand
+                : `${base}/gradio_api/file=${encodeURIComponent(cand.replace(/^\/+/, ""))}`;
             }
           } catch {}
         }
@@ -73,7 +113,6 @@ async function viaWorker(rawUrl: string, videoPath: string): Promise<boolean> {
     console.error("yt gradio worker failed:", e instanceof Error ? e.message : e);
   }
 
-  // 2. Fallback to direct /download endpoint
   if (key) {
     try {
       const r = await fetch(`${base}/download?url=${encodeURIComponent(rawUrl)}`, {
@@ -95,13 +134,31 @@ export async function downloadWithYtDlp(o: Opts): Promise<{ ok: boolean; error: 
 
   const proxy = (process.env.YT_PROXY_URL || process.env.HTTPS_PROXY || "").trim();
   const cookieArgs = await getCookieArgs();
-  console.log("[yt] worker:", !!process.env.YT_WORKER_URL, "proxy:", !!proxy, "cookies:", cookieArgs.length > 0, "out:", o.videoPath);
+  const activeBin = await resolveBinary(o.bin);
+  const isServerless = process.platform !== "win32";
+
+  console.log(
+    "[yt] bin:", activeBin,
+    "worker:", !!process.env.YT_WORKER_URL,
+    "proxy:", !!proxy,
+    "cookies:", cookieArgs.length > 0,
+    "out:", o.videoPath
+  );
+
+  const formatSelector = isServerless
+    ? "best[height<=720][ext=mp4]/best[ext=mp4]/b[ext=mp4]/b"
+    : "b[ext=mp4]/bv*[height<=720][ext=mp4]+ba[ext=m4a]/b[height<=720]/b";
 
   const common = [
-    "--no-playlist", "--retries", "2", "--fragment-retries", "2",
+    "--no-playlist",
+    "--no-cache-dir",
+    "--js-runtimes", `node:${process.execPath}`,
+    "--retries", "2",
+    "--fragment-retries", "2",
     ...(o.ffmpegDir ? ["--ffmpeg-location", o.ffmpegDir] : []),
-    "--merge-output-format", "mp4", "--max-filesize", "450M",
-    "-f", "b[ext=mp4]/bv*[height<=720][ext=mp4]+ba[ext=m4a]/b[height<=720]/b",
+    ...(isServerless ? [] : ["--merge-output-format", "mp4"]),
+    "--max-filesize", "450M",
+    "-f", formatSelector,
     "-o", o.videoPath,
   ];
 
@@ -119,7 +176,16 @@ export async function downloadWithYtDlp(o: Opts): Promise<{ ok: boolean; error: 
   let lastErr = "";
   for (const args of attempts) {
     try {
-      await execFileAsync(o.bin, args, { timeout: 120000, windowsHide: true });
+      await execFileAsync(activeBin, args, {
+        timeout: 120000,
+        windowsHide: true,
+        maxBuffer: 1024 * 1024 * 20,
+        env: {
+          ...process.env,
+          HOME: tmpdir(),
+          XDG_CACHE_HOME: tmpdir(),
+        },
+      });
       const st = await stat(o.videoPath).catch(() => null);
       if (st && st.size > 10240) return { ok: true, error: "" };
     } catch (e: unknown) {
