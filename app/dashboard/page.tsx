@@ -439,7 +439,7 @@ function normalizeRealUserRecords(rawRecords: unknown[]): RealUserVideoItem[] {
       0,
       Number(
         entry.watchMinutes ??
-          (typeof entry.watchHours === "number" ? entry.watchHours * 60 : 0) ??
+          (typeof entry.watchHours === "number" ? entry.watchHours * 60 : undefined) ??
           0
       ) || 0
     )
@@ -2361,13 +2361,13 @@ export default function DashboardPage() {
           const ch = store.getChannels(user.id)
           if (Array.isArray(ch)) storeChannels = ch
         }
-        if (typeof (store as Record<string, unknown>).getVideos === "function") {
+        if (typeof (store as unknown as Record<string, unknown>).getVideos === "function") {
           const vids = (store as { getVideos: (uid: string) => unknown[] }).getVideos(user.id)
           if (Array.isArray(vids)) storeCollectedRecords.push(...vids)
         }
-        if (typeof (store as Record<string, unknown>).getScheduledPosts === "function") {
+        if (typeof (store as unknown as Record<string, unknown>).getScheduledPosts === "function") {
           const sched = (
-            store as { getScheduledPosts: (uid: string) => unknown[] }
+            store as unknown as { getScheduledPosts: (uid: string) => unknown[] }
           ).getScheduledPosts(user.id)
           if (Array.isArray(sched)) storeCollectedRecords.push(...sched)
         }
@@ -2590,9 +2590,9 @@ export default function DashboardPage() {
   const handleCreateRealVideo = async (clip: RealUserVideoItem) => {
     setUserVideos((prev) => [clip, ...prev])
 
-    if (user?.id && store && typeof (store as Record<string, unknown>).addVideo === "function") {
+    if (user?.id && store && typeof (store as unknown as Record<string, unknown>).addVideo === "function") {
       try {
-        ;(store as { addVideo: (uid: string, v: unknown) => void }).addVideo(user.id, clip)
+        ;(store as unknown as { addVideo: (uid: string, v: unknown) => void }).addVideo(user.id, clip)
       } catch {
         // ignore
       }
@@ -3068,3 +3068,4 @@ export default function DashboardPage() {
     </ProtectedRoute>
   )
 }
+
