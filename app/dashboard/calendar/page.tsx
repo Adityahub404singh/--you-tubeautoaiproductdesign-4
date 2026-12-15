@@ -1,280 +1,385 @@
-"use client"
+﻿"use client"
 
-import { useState, useEffect } from "react"
-import { DashboardHeader } from "@/components/dashboard/dashboard-header"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
-import { Calendar, Eye, Trash2, CheckCircle, Clock, AlertCircle, RefreshCw, Plus } from "lucide-react"
+import React, { useMemo, useState } from "react"
 import Link from "next/link"
+import {
+  Calendar,
+  CalendarDays,
+  CheckCircle2,
+  Clock,
+  Pause,
+  Play,
+  Plus,
+  Search,
+  Trash2,
+  Upload,
+} from "lucide-react"
 
-interface ScheduledVideo {
-  id: string
-  date: string
-  title: string
-  status: "live" | "scheduled" | "pending-approval" | "failed" | "approved" | "user-approved" | "rejected"
-  duration?: string
-  category?: string
-  videoUrl?: string
-  youtubeUrl?: string
-  instagramUrl?: string
-}
+import { Button } from "@/components/ui/button"
+import { useDashboard } from "@/lib/dashboard/dashboard-context"
+import type { QueueItemStatus } from "@/lib/dashboard/types"
 
-type StoredVideo = Record<string, unknown>
+export default function CalendarAndQueuePage() {
+  const {
+    clips,
+    activeChannelLabel,
+    assignToDay,
+    changeStatus,
+    publishAllDue,
+    adjustTrim,
+    deleteClip,
+    clearPublished,
+  } = useDashboard()
 
-function isStoredVideo(value: unknown): value is StoredVideo {
-  return value !== null && typeof value === "object" && !Array.isArray(value)
-}
+  const [selectedDay, setSelectedDay] = useState<number>(() =>
+    Math.min(31, Math.max(1, new Date().getDate()))
+  )
+  const [statusFilter, setStatusFilter] = useState<"all" | QueueItemStatus>("all")
+  const [searchTerm, setSearchTerm] = useState("")
 
-function text(value: unknown, fallback: string): string {
-  return typeof value === "string" ? value : fallback
-}
+  const { dayMap, unscheduledItems } = useMemo(() => {
+    const map = new Map<number, typeof clips>()
+    for (let d = 1; d <= 31; d++) map.set(d, [])
+    const unscheduled: typeof clips = []
 
-export default function CalendarPage() {
-  const [selectedChannel, setSelectedChannel] = useState("main-channel")
-  const [videos, setVideos] = useState<ScheduledVideo[]>([])
-  const [loading, setLoading] = useState(true)
-
-  useEffect(() => {
-    loadVideos()
-  }, [])
-
-  function loadVideos() {
-    setLoading(true)
-    try {
-      // Load from localStorage (same place store.ts saves)
-      const stored = localStorage.getItem("videos")
-      if (stored) {
-        const parsed: unknown = JSON.parse(stored)
-        const mapped: ScheduledVideo[] = Array.isArray(parsed) ? parsed.filter(isStoredVideo).map((v, index) => ({
-          id: text(v.id, `video-${index}`),
-          date: text(v.createdAt, text(v.date, new Date().toISOString())),
-          title: text(v.title, "Untitled Video"),
-          status: text(v.status, "pending-approval") as ScheduledVideo["status"],
-          duration: text(v.duration, ""),
-          category: text(v.category, "general"),
-          videoUrl: text(v.videoUrl, ""),
-          youtubeUrl: text(v.youtubeUrl, ""),
-          instagramUrl: text(v.instagramUrl, ""),
-        })) : []
-        // Sort newest first
-        mapped.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
-        setVideos(mapped)
+    clips.forEach((item) => {
+      if (
+        typeof item.calendarDayIndex === "number" &&
+        item.calendarDayIndex >= 1 &&
+        item.calendarDayIndex <= 31
+      ) {
+        map.get(item.calendarDayIndex)!.push(item)
       } else {
-        setVideos([])
+        unscheduled.push(item)
       }
-    } catch {
-      setVideos([])
-    }
-    setLoading(false)
-  }
+    })
+    return { dayMap: map, unscheduledItems: unscheduled }
+  }, [clips])
 
-  function deleteVideo(id: string) {
-    if (!confirm("Delete this video?")) return
-    try {
-      const stored = localStorage.getItem("videos")
-      if (stored) {
-        const parsed: unknown = JSON.parse(stored)
-        const updated = Array.isArray(parsed) ? parsed.filter((v) => !isStoredVideo(v) || v.id !== id) : []
-        localStorage.setItem("videos", JSON.stringify(updated))
-        loadVideos()
-      }
-    } catch {}
-  }
+  const selectedDayItems = dayMap.get(selectedDay) || []
 
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case "live":          return "bg-green-500/10 text-green-500 border-green-500/20"
-      case "approved":
-      case "user-approved": return "bg-blue-500/10 text-blue-500 border-blue-500/20"
-      case "scheduled":     return "bg-blue-500/10 text-blue-500 border-blue-500/20"
-      case "pending-approval": return "bg-yellow-500/10 text-yellow-500 border-yellow-500/20"
-      case "failed":
-      case "rejected":      return "bg-red-500/10 text-red-500 border-red-500/20"
-      default:              return "bg-muted text-muted-foreground"
-    }
-  }
+  const filteredQueue = useMemo(() => {
+    const q = searchTerm.trim().toLowerCase()
+    return clips.filter((item) => {
+      const stOk = statusFilter === "all" || item.status === statusFilter
+      const qOk =
+        !q ||
+        item.title.toLowerCase().includes(q) ||
+        item.platform.toLowerCase().includes(q)
+      return stOk && qOk
+    })
+  }, [clips, statusFilter, searchTerm])
 
-  const getStatusIcon = (status: string) => {
-    switch (status) {
-      case "live":
-      case "approved":
-      case "user-approved": return <CheckCircle className="h-3 w-3" />
-      case "pending-approval":
-      case "scheduled":     return <Clock className="h-3 w-3" />
-      case "failed":
-      case "rejected":      return <AlertCircle className="h-3 w-3" />
-      default:              return null
-    }
-  }
-
-  const getStatusLabel = (status: string) => {
-    switch (status) {
-      case "live":            return "Live"
-      case "approved":        return "Approved"
-      case "user-approved":   return "Approved"
-      case "pending-approval":return "Pending"
-      case "scheduled":       return "Scheduled"
-      case "failed":          return "Failed"
-      case "rejected":        return "Rejected"
-      default:                return status
-    }
-  }
-
-  const getCategoryColor = (cat: string) => {
-    const map: Record<string, string> = {
-      shorts:     "bg-red-500/10 text-red-400",
-      tech:       "bg-green-500/10 text-green-400",
-      facts:      "bg-cyan-500/10 text-cyan-400",
-      motivation: "bg-orange-500/10 text-orange-400",
-      horror:     "bg-red-900/20 text-red-300",
-      story:      "bg-purple-500/10 text-purple-400",
-      finance:    "bg-yellow-500/10 text-yellow-400",
-      health:     "bg-emerald-500/10 text-emerald-400",
-      top10:      "bg-amber-500/10 text-amber-400",
-    }
-    return map[cat] || "bg-muted text-muted-foreground"
-  }
-
-  const liveCount    = videos.filter(v => v.status === "live").length
-  const pendingCount = videos.filter(v => v.status === "pending-approval").length
-  const failedCount  = videos.filter(v => v.status === "failed" || v.status === "rejected").length
+  const counts = useMemo(
+    () => ({
+      all: clips.length,
+      queued: clips.filter((i) => i.status === "queued").length,
+      ready: clips.filter((i) => i.status === "ready").length,
+      published: clips.filter((i) => i.status === "published").length,
+      paused: clips.filter((i) => i.status === "paused").length,
+    }),
+    [clips]
+  )
 
   return (
-    <div className="min-h-screen bg-background">
-      <DashboardHeader selectedChannel={selectedChannel} onChannelChange={setSelectedChannel} />
-
-      <main className="mx-auto max-w-7xl px-4 py-8">
-        <div className="space-y-6">
-
-          {/* Header */}
-          <div className="flex items-center justify-between">
-            <div>
-              <h1 className="text-3xl font-bold">Content Calendar</h1>
-              <p className="text-muted-foreground mt-1">Your generated videos — {videos.length} total</p>
-            </div>
-            <div className="flex items-center gap-3">
-              <Button variant="outline" size="sm" onClick={loadVideos}>
-                <RefreshCw className="h-4 w-4 mr-2" />
-                Refresh
-              </Button>
-              <Link href="/dashboard/new-prompt">
-                <Button size="sm">
-                  <Plus className="h-4 w-4 mr-2" />
-                  New Video
-                </Button>
-              </Link>
-            </div>
-          </div>
-
-          {/* Stats */}
-          <div className="grid grid-cols-3 gap-4">
-            <Card>
-              <CardContent className="pt-4 pb-4">
-                <p className="text-sm text-muted-foreground">Live / Published</p>
-                <p className="text-2xl font-bold text-green-500">{liveCount}</p>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardContent className="pt-4 pb-4">
-                <p className="text-sm text-muted-foreground">Pending Approval</p>
-                <p className="text-2xl font-bold text-yellow-500">{pendingCount}</p>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardContent className="pt-4 pb-4">
-                <p className="text-sm text-muted-foreground">Failed / Rejected</p>
-                <p className="text-2xl font-bold text-red-500">{failedCount}</p>
-              </CardContent>
-            </Card>
-          </div>
-
-          {/* Video List */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Calendar className="h-5 w-5" />
-                All Videos
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              {loading ? (
-                <div className="text-center py-12 text-muted-foreground">Loading...</div>
-              ) : videos.length === 0 ? (
-                <div className="text-center py-12">
-                  <p className="text-muted-foreground mb-4">No videos yet</p>
-                  <Link href="/dashboard/new-prompt">
-                    <Button><Plus className="h-4 w-4 mr-2" />Create First Video</Button>
-                  </Link>
-                </div>
-              ) : (
-                <div className="space-y-3">
-                  {videos.map((video) => (
-                    <div key={video.id} className="flex items-center justify-between p-4 border rounded-lg hover:bg-accent/50 transition-colors">
-                      <div className="flex items-center gap-4 flex-1 min-w-0">
-                        {/* Date */}
-                        <div className="flex flex-col items-center justify-center min-w-[52px]">
-                          <span className="text-xs text-muted-foreground">
-                            {new Date(video.date).toLocaleDateString("en-US", { month: "short" })}
-                          </span>
-                          <span className="text-xl font-bold">
-                            {new Date(video.date).toLocaleDateString("en-US", { day: "numeric" })}
-                          </span>
-                        </div>
-
-                        {/* Info */}
-                        <div className="flex-1 min-w-0 space-y-1">
-                          <h3 className="font-medium leading-tight truncate">{video.title}</h3>
-                          <div className="flex items-center gap-2 flex-wrap">
-                            {video.category && (
-                              <span className={"text-xs px-2 py-0.5 rounded-full " + getCategoryColor(video.category)}>
-                                {video.category.toUpperCase()}
-                              </span>
-                            )}
-                            {video.duration && (
-                              <span className="text-xs text-muted-foreground">{video.duration}</span>
-                            )}
-                            <span className="text-xs text-muted-foreground">
-                              {new Date(video.date).toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" })}
-                            </span>
-                          </div>
-                        </div>
-
-                        {/* Status */}
-                        <Badge className={getStatusColor(video.status)}>
-                          {getStatusIcon(video.status)}
-                          <span className="ml-1">{getStatusLabel(video.status)}</span>
-                        </Badge>
-                      </div>
-
-                      {/* Actions */}
-                      <div className="flex items-center gap-1 ml-3">
-                        {video.youtubeUrl && (
-                          <a href={video.youtubeUrl} target="_blank" rel="noreferrer">
-                            <Button variant="ghost" size="icon" title="View on YouTube">
-                              <Eye className="h-4 w-4 text-red-500" />
-                            </Button>
-                          </a>
-                        )}
-                        {video.videoUrl && !video.youtubeUrl && (
-                          <a href={video.videoUrl} target="_blank" rel="noreferrer">
-                            <Button variant="ghost" size="icon" title="View Video">
-                              <Eye className="h-4 w-4" />
-                            </Button>
-                          </a>
-                        )}
-                        <Button variant="ghost" size="icon" onClick={() => deleteVideo(video.id)} title="Delete">
-                          <Trash2 className="h-4 w-4 text-destructive" />
-                        </Button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </CardContent>
-          </Card>
+    <div className="space-y-6">
+      <section className="flex flex-col justify-between gap-4 rounded-2xl border bg-card p-5 sm:p-6 lg:flex-row lg:items-center">
+        <div>
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-400">
+            <CheckCircle2 className="h-3.5 w-3.5" />
+            {activeChannelLabel} · Schedule &amp; Queue
+          </span>
+          <h1 className="mt-1.5 text-2xl font-bold tracking-tight sm:text-3xl">
+            Publishing Calendar &amp; Queue
+          </h1>
         </div>
-      </main>
+
+        <div className="flex flex-wrap items-center gap-2">
+          {counts.ready > 0 && (
+            <Button type="button" size="sm" variant="secondary" onClick={publishAllDue}>
+              Publish Due ({counts.ready})
+            </Button>
+          )}
+          <Button asChild size="sm" className="gap-1.5">
+            <Link href="/dashboard/create">
+              <Plus className="h-4 w-4" />
+              Schedule New Clip
+            </Link>
+          </Button>
+        </div>
+      </section>
+
+      <section className="space-y-4 rounded-2xl border bg-card p-5">
+        <div className="flex items-center justify-between">
+          <h2 className="text-lg font-bold">Monthly Schedule Grid (Days 01 – 31)</h2>
+          <span className="text-xs text-muted-foreground">
+            {unscheduledItems.length} unscheduled clip(s)
+          </span>
+        </div>
+
+        <div className="grid grid-cols-5 gap-2 sm:grid-cols-7 md:grid-cols-10">
+          {Array.from({ length: 31 }, (_, idx) => idx + 1).map((dayNum) => {
+            const list = dayMap.get(dayNum) || []
+            const isSelected = dayNum === selectedDay
+            const allPublished = list.length > 0 && list.every((i) => i.status === "published")
+
+            return (
+              <button
+                key={dayNum}
+                type="button"
+                onClick={() => setSelectedDay(dayNum)}
+                className={`flex flex-col justify-between rounded-xl border p-2 text-left transition ${
+                  isSelected
+                    ? "border-primary bg-primary/10 ring-1 ring-primary/40"
+                    : list.length > 0
+                      ? "bg-background hover:border-foreground/30"
+                      : "bg-background/40 opacity-75 hover:opacity-100"
+                }`}
+              >
+                <div className="flex items-center justify-between">
+                  <span className="font-mono text-xs font-bold">
+                    {String(dayNum).padStart(2, "0")}
+                  </span>
+                  {list.length > 0 && (
+                    <span
+                      className={`h-2 w-2 rounded-full ${
+                        allPublished ? "bg-emerald-400" : "bg-amber-400"
+                      }`}
+                    />
+                  )}
+                </div>
+                <span className="mt-1.5 truncate text-[10px] text-muted-foreground">
+                  {list.length > 0 ? `${list.length} post${list.length > 1 ? "s" : ""}` : "Open"}
+                </span>
+              </button>
+            )
+          })}
+        </div>
+
+        <div className="space-y-3 rounded-xl border bg-background/70 p-4">
+          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider">
+            <CalendarDays className="h-4 w-4 text-primary" />
+            <span>
+              Day {String(selectedDay).padStart(2, "0")} · {selectedDayItems.length} Scheduled
+            </span>
+          </div>
+
+          {selectedDayItems.length === 0 ? (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-dashed p-3 text-xs text-muted-foreground">
+              <span>No clip scheduled for Day {String(selectedDay).padStart(2, "0")}.</span>
+              {unscheduledItems.length > 0 && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => assignToDay(unscheduledItems[0].id, selectedDay)}
+                  className="h-7 text-xs"
+                >
+                  Assign &ldquo;{unscheduledItems[0].title.slice(0, 24)}…&rdquo; to Day{" "}
+                  {selectedDay}
+                </Button>
+              )}
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {selectedDayItems.map((clip) => (
+                <div
+                  key={clip.id}
+                  className="flex flex-col justify-between gap-2 rounded-lg border bg-card p-3 text-xs sm:flex-row sm:items-center"
+                >
+                  <div className="min-w-0">
+                    <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[10px] text-cyan-400">
+                      {clip.platform}
+                    </span>
+                    <p className="mt-1 truncate font-semibold">{clip.title}</p>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-2">
+                    {clip.status !== "published" && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        onClick={() => changeStatus(clip.id, "published")}
+                        className="h-7 px-2.5 text-[11px]"
+                      >
+                        Publish
+                      </Button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => deleteClip(clip.id)}
+                      className="rounded border border-red-500/20 bg-red-500/10 p-1 text-red-400 hover:bg-red-500/20"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </section>
+
+      <section className="space-y-4 rounded-2xl border bg-card p-5">
+        <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+          <div>
+            <h2 className="text-lg font-bold">Publishing Queue ({clips.length})</h2>
+            <p className="text-xs text-muted-foreground">
+              Trim duration, pause, or publish individual clips immediately.
+            </p>
+          </div>
+          {counts.published > 0 && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={clearPublished}
+              className="text-xs text-muted-foreground"
+            >
+              Clear Published View
+            </Button>
+          )}
+        </div>
+
+        <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+          <div className="flex flex-wrap gap-1.5">
+            {(
+              [
+                { id: "all", label: `All (${counts.all})` },
+                { id: "queued", label: `Queued (${counts.queued})` },
+                { id: "ready", label: `Ready (${counts.ready})` },
+                { id: "published", label: `Published (${counts.published})` },
+                { id: "paused", label: `Paused (${counts.paused})` },
+              ] as const
+            ).map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setStatusFilter(tab.id)}
+                className={`rounded-full border px-3 py-1 text-xs font-medium ${
+                  statusFilter === tab.id
+                    ? "border-primary bg-primary text-primary-foreground"
+                    : "bg-background text-muted-foreground"
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex items-center gap-2 rounded-lg border bg-background px-3 py-1.5 text-xs sm:w-56">
+            <Search className="h-3.5 w-3.5 text-muted-foreground" />
+            <input
+              type="text"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder="Search queue..."
+              className="w-full bg-transparent outline-none"
+            />
+          </div>
+        </div>
+
+        <div className="space-y-2.5">
+          {filteredQueue.map((item) => {
+            const effectiveDuration = Math.max(5, item.trimEndSec - item.trimStartSec)
+            return (
+              <div
+                key={item.id}
+                className="flex flex-col justify-between gap-3 rounded-xl border bg-background/70 p-4 md:flex-row md:items-center"
+              >
+                <div className="min-w-0 space-y-1">
+                  <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                    <span className="rounded-full border px-2 py-0.5 font-semibold capitalize">
+                      {item.status}
+                    </span>
+                    <span className="rounded bg-primary/10 px-2 py-0.5 font-semibold text-primary">
+                      {item.platform}
+                    </span>
+                    <span className="font-mono text-muted-foreground">{item.aspectRatio}</span>
+                    {item.calendarDayIndex && (
+                      <span className="text-muted-foreground">Day {item.calendarDayIndex}</span>
+                    )}
+                  </div>
+                  <p className="truncate text-sm font-bold">{item.title}</p>
+                  <div className="flex items-center gap-4 text-xs text-muted-foreground">
+                    <span className="inline-flex items-center gap-1">
+                      <Clock className="h-3.5 w-3.5" />
+                      {effectiveDuration}s
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                      <Calendar className="h-3.5 w-3.5" />
+                      {item.scheduledFor}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="flex shrink-0 flex-wrap items-center gap-2">
+                  <div className="inline-flex items-center rounded-lg border bg-card">
+                    <button
+                      type="button"
+                      onClick={() => adjustTrim(item.id, -2)}
+                      className="px-2 py-1 text-xs hover:bg-muted"
+                    >
+                      -2s
+                    </button>
+                    <span className="px-2 font-mono text-[11px] text-muted-foreground">Trim</span>
+                    <button
+                      type="button"
+                      onClick={() => adjustTrim(item.id, 2)}
+                      className="px-2 py-1 text-xs hover:bg-muted"
+                    >
+                      +2s
+                    </button>
+                  </div>
+
+                  {item.status !== "published" && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      onClick={() => changeStatus(item.id, "published")}
+                      className="h-8 gap-1 text-xs"
+                    >
+                      <Upload className="h-3.5 w-3.5" />
+                      Publish Now
+                    </Button>
+                  )}
+
+                  {item.status === "queued" || item.status === "ready" ? (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => changeStatus(item.id, "paused")}
+                      className="h-8 gap-1 text-xs"
+                    >
+                      <Pause className="h-3.5 w-3.5" />
+                      Pause
+                    </Button>
+                  ) : item.status === "paused" ? (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => changeStatus(item.id, "queued")}
+                      className="h-8 gap-1 text-xs"
+                    >
+                      <Play className="h-3.5 w-3.5" />
+                      Resume
+                    </Button>
+                  ) : null}
+
+                  <button
+                    type="button"
+                    onClick={() => deleteClip(item.id)}
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-red-500/20 bg-red-500/10 text-red-400 hover:bg-red-500/20"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </div>
+            )
+          })}
+        </div>
+      </section>
     </div>
   )
 }

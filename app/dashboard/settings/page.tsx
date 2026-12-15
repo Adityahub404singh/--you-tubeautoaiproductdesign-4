@@ -1,97 +1,164 @@
-"use client"
-import { DashboardHeader } from "@/components/dashboard/dashboard-header"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { Separator } from "@/components/ui/separator"
-import { Switch } from "@/components/ui/switch"
+﻿"use client"
+
+import React from "react"
+import { Activity, Settings, ShieldCheck } from "lucide-react"
+
+import { useDashboard } from "@/lib/dashboard/dashboard-context"
+import YouTubeConnect from "@/components/YouTubeConnect"
 
 export default function SettingsPage() {
-  return (
-    <div className="min-h-screen bg-background">
-      <DashboardHeader selectedChannel="main-channel" onChannelChange={() => {}} />
+  const {
+    guards,
+    updateGuards,
+    activityLogs,
+    channels,
+    selectedChannel,
+    selectChannel,
+  } = useDashboard()
 
-      <main className="mx-auto max-w-4xl px-4 py-8">
-        <div className="space-y-6">
-          <div>
-            <h1 className="text-3xl font-bold">Settings</h1>
-            <p className="text-muted-foreground mt-1">Manage your account and preferences</p>
+  return (
+    <div className="space-y-6">
+      <section className="rounded-2xl border bg-card p-5 sm:p-6">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
+          <Settings className="h-3.5 w-3.5" />
+          Workspace Configuration
+        </span>
+        <h1 className="mt-1.5 text-2xl font-bold tracking-tight sm:text-3xl">
+          Pipeline Safeguards &amp; Settings
+        </h1>
+      </section>
+
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <section className="space-y-4 rounded-2xl border bg-card p-5">
+          <div className="flex items-center gap-2 font-bold">
+            <ShieldCheck className="h-4 w-4 text-emerald-400" />
+            <h2>Automation &amp; Credit Safeguards</h2>
           </div>
 
-          <Card>
-            <CardHeader>
-              <CardTitle>Profile Information</CardTitle>
-              <CardDescription>Update your personal details</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="grid gap-4 md:grid-cols-2">
-                <div className="space-y-2">
-                  <Label htmlFor="first-name">First Name</Label>
-                  <Input id="first-name" defaultValue="John" />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="last-name">Last Name</Label>
-                  <Input id="last-name" defaultValue="Doe" />
-                </div>
+          <div className="space-y-3 text-xs">
+            <label className="flex cursor-pointer items-center justify-between rounded-xl border bg-background p-3.5">
+              <div>
+                <p className="font-semibold">Block duplicate SHA-256</p>
+                <p className="text-muted-foreground">
+                  Prevent queuing identical scripts/clips twice
+                </p>
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="email">Email</Label>
-                <Input id="email" type="email" defaultValue="john@example.com" />
-              </div>
-              <Button>Save Changes</Button>
-            </CardContent>
-          </Card>
+              <input
+                type="checkbox"
+                checked={guards.blockDuplicateSha256}
+                onChange={(e) =>
+                  updateGuards({ ...guards, blockDuplicateSha256: e.target.checked })
+                }
+              />
+            </label>
 
-          <Card>
-            <CardHeader>
-              <CardTitle>Notifications</CardTitle>
-              <CardDescription>Manage your notification preferences</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="flex items-center justify-between">
-                <div className="space-y-0.5">
-                  <Label>Video Published</Label>
-                  <p className="text-sm text-muted-foreground">Get notified when videos are published</p>
-                </div>
-                <Switch defaultChecked />
+            <label className="flex cursor-pointer items-center justify-between rounded-xl border bg-background p-3.5">
+              <div>
+                <p className="font-semibold">Audio-first scene duration lock</p>
+                <p className="text-muted-foreground">
+                  Auto-fit scene length to spoken voiceover pace
+                </p>
               </div>
-              <Separator />
-              <div className="flex items-center justify-between">
-                <div className="space-y-0.5">
-                  <Label>Approval Required</Label>
-                  <p className="text-sm text-muted-foreground">Alerts when videos need approval</p>
-                </div>
-                <Switch defaultChecked />
-              </div>
-              <Separator />
-              <div className="flex items-center justify-between">
-                <div className="space-y-0.5">
-                  <Label>Weekly Reports</Label>
-                  <p className="text-sm text-muted-foreground">Receive weekly analytics summary</p>
-                </div>
-                <Switch defaultChecked />
-              </div>
-            </CardContent>
-          </Card>
+              <input
+                type="checkbox"
+                checked={guards.audioFirstSceneLock}
+                onChange={(e) =>
+                  updateGuards({ ...guards, audioFirstSceneLock: e.target.checked })
+                }
+              />
+            </label>
 
-          <Card>
-            <CardHeader>
-              <CardTitle>Danger Zone</CardTitle>
-              <CardDescription>Irreversible actions</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="flex items-center justify-between p-4 border border-destructive/50 rounded-lg">
-                <div>
-                  <h4 className="font-medium">Delete Account</h4>
-                  <p className="text-sm text-muted-foreground">Permanently delete your account and all data</p>
-                </div>
-                <Button variant="destructive">Delete</Button>
+            <label className="flex cursor-pointer items-center justify-between rounded-xl border bg-background p-3.5">
+              <div>
+                <p className="font-semibold">Auto-retry failed uploads</p>
+                <p className="text-muted-foreground">
+                  Retry transient YouTube or Instagram upload timeouts
+                </p>
               </div>
-            </CardContent>
-          </Card>
+              <input
+                type="checkbox"
+                checked={guards.autoRetryFailedUploads}
+                onChange={(e) =>
+                  updateGuards({ ...guards, autoRetryFailedUploads: e.target.checked })
+                }
+              />
+            </label>
+
+            <div className="grid grid-cols-2 gap-3 pt-1">
+              <div className="space-y-1">
+                <label className="text-muted-foreground">Target Loudness (LUFS)</label>
+                <input
+                  type="number"
+                  value={guards.targetLufs}
+                  onChange={(e) =>
+                    updateGuards({ ...guards, targetLufs: Number(e.target.value) || -14 })
+                  }
+                  className="w-full rounded-lg border bg-background px-3 py-2 text-xs font-medium outline-none"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-muted-foreground">Max Daily Shorts</label>
+                <input
+                  type="number"
+                  min={1}
+                  max={20}
+                  value={guards.maxDailyShorts}
+                  onChange={(e) =>
+                    updateGuards({
+                      ...guards,
+                      maxDailyShorts: Math.max(1, Number(e.target.value) || 4),
+                    })
+                  }
+                  className="w-full rounded-lg border bg-background px-3 py-2 text-xs font-medium outline-none"
+                />
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <div className="space-y-6">
+          <section className="space-y-3 rounded-2xl border bg-card p-5">
+            <h2 className="text-base font-bold">Channel Connections</h2>
+            {channels.length > 0 && (
+              <select
+                value={selectedChannel}
+                onChange={(e) => selectChannel(e.target.value)}
+                className="w-full rounded-lg border bg-background px-3 py-2 text-xs font-medium outline-none"
+              >
+                {channels.map((ch) => (
+                  <option key={ch.id} value={ch.id}>
+                    {ch.name || ch.title || ch.id}
+                  </option>
+                ))}
+              </select>
+            )}
+            <YouTubeConnect />
+          </section>
+
+          <section className="space-y-3 rounded-2xl border bg-card p-5">
+            <div className="flex items-center justify-between">
+              <h2 className="text-base font-bold">Recent Activity Log</h2>
+              <Activity className="h-4 w-4 text-primary" />
+            </div>
+
+            {activityLogs.length === 0 ? (
+              <p className="text-xs text-muted-foreground">No recent activity events yet.</p>
+            ) : (
+              <div className="max-h-64 space-y-2 overflow-y-auto">
+                {activityLogs.map((entry) => (
+                  <div key={entry.id} className="rounded-xl border bg-background/70 p-3 text-xs">
+                    <div className="flex items-center justify-between">
+                      <span className="font-semibold">{entry.action}</span>
+                      <span className="text-[10px] text-muted-foreground">{entry.timestamp}</span>
+                    </div>
+                    <p className="mt-1 text-muted-foreground">{entry.detail}</p>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
         </div>
-      </main>
+      </div>
     </div>
   )
 }

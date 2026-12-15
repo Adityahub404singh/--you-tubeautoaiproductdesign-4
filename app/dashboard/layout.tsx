@@ -1,5 +1,16 @@
-import type { ReactNode } from "react"
+﻿"use client"
 
-export default function DashboardLayout({ children }: { children: ReactNode }) {
-  return <div className="yta-v3-workspace">{children}</div>
+import React from "react"
+import { ProtectedRoute } from "@/components/auth/protected-route"
+import { DashboardProvider } from "@/lib/dashboard/dashboard-context"
+import { DashboardShell } from "@/components/dashboard/dashboard-shell"
+
+export default function DashboardLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <ProtectedRoute>
+      <DashboardProvider>
+        <DashboardShell>{children}</DashboardShell>
+      </DashboardProvider>
+    </ProtectedRoute>
+  )
 }
