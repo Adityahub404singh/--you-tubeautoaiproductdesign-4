@@ -3700,8 +3700,17 @@ export default function DashboardPage() {
   }
 
   const handleClearCompleted = () => {
-    setQueueItems((prev) => prev.filter((item) => item.status !== "published"))
-    appendActivity("Cleared Published Clips", "Kept active & queued items in schedule.", "info")
+    setQueueItems((prev) => prev.filter((item) => item.backendSource === "youtube-live"))
+    if (typeof window !== "undefined") {
+      try {
+        for (const k of Object.keys(window.localStorage)) {
+          if (/video|schedule|clip|studio|youtubeauto/i.test(k)) {
+            window.localStorage.removeItem(k)
+          }
+        }
+      } catch {}
+    }
+    appendActivity("Purged Local Test Data", "Cleared old localStorage test videos; kept live YouTube channel videos.", "info")
   }
 
   const handleExportMetricsCsv = () => {
@@ -4380,6 +4389,7 @@ export default function DashboardPage() {
     </ProtectedRoute>
   )
 }
+
 
 
 
