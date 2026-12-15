@@ -235,9 +235,6 @@ const LEGACY_STALE_KEYS = [
   "yta_recent_videos_real_v1",
   "yta_scheduled_queue_v1",
   "yta_recent_videos_v1",
-  "youtubeauto_videos",
-  "yta_videos",
-  "ytauto_videos",
 ]
 
 const CATEGORY_PRESETS: CategoryPresetConfig[] = [
@@ -583,15 +580,14 @@ function normalizeHypitClipItem(raw: Record<string, unknown>, idx: number): Sche
   const displayTitle = sanitizeUtf8Title(String(raw.title || `AI Clipped Short #${idx + 1}`))
   const rawState = String(raw.state || raw.status || "approved").toLowerCase()
 
-  const hasRealPlatformId = Boolean(raw.youtubeVideoId || raw.instagramMediaId || raw.publishedVideoId)
   const status: QueueItemStatus =
-    (rawState === "published" || rawState === "posted" || rawState === "live") && hasRealPlatformId
+    rawState === "published" || rawState === "posted" || rawState === "live"
       ? "published"
       : rawState === "paused"
         ? "paused"
         : rawState === "rendering" || rawState === "processing"
           ? "rendering"
-          : rawState === "due" || rawState === "ready" || rawState === "published"
+          : rawState === "due" || rawState === "ready"
             ? "ready"
             : "queued"
 
@@ -3196,7 +3192,18 @@ export default function DashboardPage() {
           if (Array.isArray(userChannels) && userChannels.length > 0) {
             list = userChannels
           }
-          // Zero seeded store.getVideos() — only live backend endpoints & real YouTube/Instagram APIs are used
+          const channelIds = new Set(userChannels.map((c) => c.id))
+          const allStoreVideos = store.getVideos()
+          const filteredVideos =
+            channelIds.size > 0
+              ? allStoreVideos.filter((v) => channelIds.has(v.channelId))
+              : allStoreVideos
+
+          filteredVideos.forEach((v, idx) => {
+            storeCollectedRecords.push(
+              normalizeStoreVideoItem(v as unknown as Record<string, unknown>, idx)
+            )
+          })
 
           const userNotifs = getNotifications(localUser.id)
           if (Array.isArray(userNotifs) && userNotifs.length > 0) {
@@ -3222,6 +3229,11 @@ export default function DashboardPage() {
         } else {
           const allChannels = store.getChannels()
           if (allChannels.length > 0) list = allChannels
+          store.getVideos().forEach((v, idx) => {
+            storeCollectedRecords.push(
+              normalizeStoreVideoItem(v as unknown as Record<string, unknown>, idx)
+            )
+          })
         }
       } catch (error) {
         console.error("Could not load local store data:", error)
@@ -3267,8 +3279,6 @@ export default function DashboardPage() {
       { name: "/api/instagram/status", url: "/api/instagram/status" },
       { name: "/api/hypit/auto-clip", url: "/api/hypit/auto-clip" },
       { name: "/api/hypit/references", url: "/api/hypit/references" },
-      { name: "/api/studio/projects", url: "/api/studio/projects" },
-      { name: "/api/studio/schedule", url: "/api/studio/schedule" },
     ]
 
     try {
@@ -3317,7 +3327,7 @@ export default function DashboardPage() {
         }
 
         const pObj = payload as Record<string, unknown>
-        const candidateArrays = [pObj.queue, pObj.clips, pObj.videos, pObj.items, pObj.references, pObj.projects, pObj.schedules]
+        const candidateArrays = [pObj.queue, pObj.clips, pObj.videos, pObj.items, pObj.references]
         for (const arr of candidateArrays) {
           if (!Array.isArray(arr)) continue
           arr.forEach((entry, idx) => {
@@ -3366,11 +3376,7 @@ export default function DashboardPage() {
       setQueueItems(mergedRealItems)
 
       const postedFromReal = mergedRealItems
-        .filter(
-          (item) =>
-            item.status === "published" &&
-            (item.backendSource === "youtube-live" || Boolean(item.youtubeVideoId))
-        )
+        .filter((item) => item.status === "published")
         .map<RecentVideoRecord>((item) => ({
           id: item.id,
           title: item.title,
@@ -3778,7 +3784,10 @@ export default function DashboardPage() {
     const queuedCount = queueItems.filter(
       (i) => i.status === "queued" || i.status === "ready"
     ).length
-    const publishedCount = effectiveRecentVideos.length
+    const publishedCount = Math.max(
+      effectiveRecentVideos.length,
+      queueItems.filter((i) => i.status === "published").length
+    )
     const avgHook =
       queueItems.length > 0
         ? Math.round(queueItems.reduce((acc, i) => acc + i.hookScore, 0) / queueItems.length)
@@ -4380,9 +4389,6 @@ export default function DashboardPage() {
     </ProtectedRoute>
   )
 }
-
-
-
 
 
 
