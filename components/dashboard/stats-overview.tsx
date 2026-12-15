@@ -1,85 +1,118 @@
-"use client"
+﻿"use client"
 
-import { useEffect, useState } from "react"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { TrendingUp, Video, Eye, Clock } from "lucide-react"
-import { store } from "@/lib/store"
+import React, { useEffect, useState } from "react"
+import { Clock, Eye, TrendingUp, Video } from "lucide-react"
 
-interface StatsOverviewProps {
-  channelId: string
-}
-
-export function StatsOverview({ channelId }: StatsOverviewProps) {
+export function StatsOverview({ channelId }: { channelId?: string }) {
   const [stats, setStats] = useState({
-    videosThisMonth: 0,
+    videosCount: 0,
+    publishedCount: 0,
     totalViews: 0,
-    watchTime: 0,
-    avgEngagement: 0,
+    watchHours: 0,
+    engagementPct: 0,
+    loading: true,
   })
 
   useEffect(() => {
-    if (store && channelId) {
-      const videos = store.getVideos(channelId)
-      const liveVideos = videos.filter((v) => v.status === "live")
+    let active = true
+    async function loadRealStats() {
+      try {
+        const [ytRes, clipRes] = await Promise.allSettled([
+          fetch("/api/youtube/status", { cache: "no-store" }),
+          fetch("/api/hypit/auto-clip", { cache: "no-store" }),
+        ])
 
-      const totalViews = liveVideos.reduce((sum, v) => sum + v.views, 0)
-      const totalLikes = liveVideos.reduce((sum, v) => sum + v.likes, 0)
-      const avgEngagement = liveVideos.length > 0 ? ((totalLikes / totalViews) * 100).toFixed(1) : 0
+        let views = 0
+        let watchHours = 0
+        let videosCount = 0
+        let publishedCount = 0
+        let likes = 0
 
-      setStats({
-        videosThisMonth: videos.length,
-        totalViews,
-        watchTime: Math.floor(totalViews * 0.08), // Estimate: 0.08 hrs per view
-        avgEngagement: Number(avgEngagement),
-      })
+        if (ytRes.status === "fulfilled" && ytRes.value.ok) {
+          const yt = await ytRes.value.json().catch(() => ({}))
+          views = Math.max(views, Number(yt?.totalViews || yt?.viewCount || yt?.channel?.viewCount || 0))
+          watchHours = Math.max(watchHours, Number(yt?.watchTimeHours || yt?.watchHours || 0))
+          videosCount = Math.max(videosCount, Number(yt?.videoCount || yt?.channel?.videoCount || 0))
+        }
+
+        if (clipRes.status === "fulfilled" && clipRes.value.ok) {
+          const cl = await clipRes.value.json().catch(() => ({}))
+          const q = Array.isArray(cl?.queue) ? cl.queue : []
+          if (q.length > 0) {
+            videosCount = Math.max(videosCount, q.length)
+            publishedCount = q.filter((x: any) => ["published", "posted", "live"].includes(String(x?.state || x?.status || "").toLowerCase())).length
+            const qViews = q.reduce((s: number, x: any) => s + Number(x?.viewsCount || x?.views || 0), 0)
+            const qMins = q.reduce((s: number, x: any) => s + Number(x?.watchMinutes || 0), 0)
+            likes = q.reduce((s: number, x: any) => s + Number(x?.likes || x?.likeCount || 0), 0)
+            views = Math.max(views, qViews)
+            watchHours = Math.max(watchHours, Math.round((qMins / 60) * 100) / 100)
+          }
+        }
+
+        const engagementPct = views > 0 ? Math.round((likes / views) * 1000) / 10 : 0
+
+        if (active) {
+          setStats({
+            videosCount,
+            publishedCount,
+            totalViews: views,
+            watchHours,
+            engagementPct,
+            loading: false,
+          })
+        }
+      } catch {
+        if (active) setStats((prev) => ({ ...prev, loading: false }))
+      }
+    }
+    void loadRealStats()
+    return () => {
+      active = false
     }
   }, [channelId])
 
-  const statsData = [
+  const cards = [
     {
-      title: "Videos This Month",
-      value: stats.videosThisMonth.toString(),
-      change: "+3 from last month",
+      label: "Live & Queued Videos",
+      value: stats.loading ? "..." : String(stats.videosCount),
+      sub: `${stats.publishedCount} published on channel`,
       icon: Video,
-      trend: "up",
     },
     {
-      title: "Total Views",
-      value: stats.totalViews > 1000 ? `${(stats.totalViews / 1000).toFixed(1)}K` : stats.totalViews.toString(),
-      change: "+12.5% from last month",
+      label: "Total Real Views",
+      value: stats.loading ? "..." : stats.totalViews.toLocaleString(),
+      sub: "Synced from YouTube & DB",
       icon: Eye,
-      trend: "up",
     },
     {
-      title: "Watch Time",
-      value: `${stats.watchTime} hrs`,
-      change: "+8.2% from last month",
+      label: "Verified Watch Time",
+      value: stats.loading ? "..." : `${stats.watchHours.toLocaleString()} hrs`,
+      sub: "Live watch-hour ledger",
       icon: Clock,
-      trend: "up",
     },
     {
-      title: "Avg. Engagement",
-      value: `${stats.avgEngagement}%`,
-      change: "+0.5% from last month",
+      label: "Real Engagement Rate",
+      value: stats.loading ? "..." : `${stats.engagementPct}%`,
+      sub: stats.totalViews > 0 ? "Likes / Total Views" : "Awaiting channel views",
       icon: TrendingUp,
-      trend: "up",
     },
   ]
 
   return (
-    <div className="yta-stat-grid grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-      {statsData.map((stat) => (
-        <Card key={stat.title} className="yta-stat-card group relative overflow-hidden">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">{stat.title}</CardTitle>
-            <stat.icon className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{stat.value}</div>
-            <p className="text-xs text-muted-foreground mt-1">{stat.change}</p>
-          </CardContent>
-        </Card>
-      ))}
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      {cards.map((c) => {
+        const Icon = c.icon
+        return (
+          <div key={c.label} className="rounded-xl border bg-card p-5">
+            <div className="flex items-center justify-between text-xs text-muted-foreground">
+              <span>{c.label}</span>
+              <Icon className="h-4 w-4 text-primary" />
+            </div>
+            <p className="mt-2 text-2xl font-bold">{c.value}</p>
+            <p className="mt-1 text-xs text-muted-foreground">{c.sub}</p>
+          </div>
+        )
+      })}
     </div>
   )
 }

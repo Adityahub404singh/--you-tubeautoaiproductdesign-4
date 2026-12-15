@@ -235,6 +235,9 @@ const LEGACY_STALE_KEYS = [
   "yta_recent_videos_real_v1",
   "yta_scheduled_queue_v1",
   "yta_recent_videos_v1",
+  "youtubeauto_videos",
+  "yta_videos",
+  "ytauto_videos",
 ]
 
 const CATEGORY_PRESETS: CategoryPresetConfig[] = [
@@ -3192,18 +3195,7 @@ export default function DashboardPage() {
           if (Array.isArray(userChannels) && userChannels.length > 0) {
             list = userChannels
           }
-          const channelIds = new Set(userChannels.map((c) => c.id))
-          const allStoreVideos = store.getVideos()
-          const filteredVideos =
-            channelIds.size > 0
-              ? allStoreVideos.filter((v) => channelIds.has(v.channelId))
-              : allStoreVideos
-
-          filteredVideos.forEach((v, idx) => {
-            storeCollectedRecords.push(
-              normalizeStoreVideoItem(v as unknown as Record<string, unknown>, idx)
-            )
-          })
+          // Zero seeded store.getVideos() — only live backend endpoints & real YouTube/Instagram APIs are used
 
           const userNotifs = getNotifications(localUser.id)
           if (Array.isArray(userNotifs) && userNotifs.length > 0) {
@@ -3229,11 +3221,6 @@ export default function DashboardPage() {
         } else {
           const allChannels = store.getChannels()
           if (allChannels.length > 0) list = allChannels
-          store.getVideos().forEach((v, idx) => {
-            storeCollectedRecords.push(
-              normalizeStoreVideoItem(v as unknown as Record<string, unknown>, idx)
-            )
-          })
         }
       } catch (error) {
         console.error("Could not load local store data:", error)
@@ -3279,6 +3266,8 @@ export default function DashboardPage() {
       { name: "/api/instagram/status", url: "/api/instagram/status" },
       { name: "/api/hypit/auto-clip", url: "/api/hypit/auto-clip" },
       { name: "/api/hypit/references", url: "/api/hypit/references" },
+      { name: "/api/studio/projects", url: "/api/studio/projects" },
+      { name: "/api/studio/schedule", url: "/api/studio/schedule" },
     ]
 
     try {
@@ -3327,7 +3316,7 @@ export default function DashboardPage() {
         }
 
         const pObj = payload as Record<string, unknown>
-        const candidateArrays = [pObj.queue, pObj.clips, pObj.videos, pObj.items, pObj.references]
+        const candidateArrays = [pObj.queue, pObj.clips, pObj.videos, pObj.items, pObj.references, pObj.projects, pObj.schedules]
         for (const arr of candidateArrays) {
           if (!Array.isArray(arr)) continue
           arr.forEach((entry, idx) => {
@@ -3376,7 +3365,13 @@ export default function DashboardPage() {
       setQueueItems(mergedRealItems)
 
       const postedFromReal = mergedRealItems
-        .filter((item) => item.status === "published")
+        .filter(
+          (item) =>
+            item.status === "published" &&
+            (item.backendSource === "youtube-live" ||
+              Boolean(item.youtubeVideoId) ||
+              Boolean(item.videoUrl && /youtube\.com|youtu\.be|instagram\.com/i.test(item.videoUrl)))
+        )
         .map<RecentVideoRecord>((item) => ({
           id: item.id,
           title: item.title,
@@ -4389,6 +4384,7 @@ export default function DashboardPage() {
     </ProtectedRoute>
   )
 }
+
 
 
 
