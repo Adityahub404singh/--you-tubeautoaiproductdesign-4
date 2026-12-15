@@ -1,4 +1,4 @@
-"use client"
+﻿"use client"
 
 import { useCallback, useEffect, useMemo, useState } from "react"
 import Image from "next/image"
@@ -497,11 +497,12 @@ export default function MyVideosPage() {
       if (res.ok) {
         const data = await res.json()
         const queue = Array.isArray(data.queue) ? (data.queue as ClippedItem[]) : []
-        // Deduplicate by videoUrl so Shorts+Reels dual schedules appear once in library
+        // Deduplicate by videoUrl so Shorts+Reels dual schedules appear once, prioritizing published state
         const uniqueMap = new Map<string, ClippedItem>()
         for (const item of queue) {
-          const key = item.videoUrl || item.publishId
-          if (!uniqueMap.has(key)) {
+          const key = (item.videoUrl || item.publishId || "").trim()
+          const existing = uniqueMap.get(key)
+          if (!existing || (item.state === "published" && existing.state !== "published")) {
             uniqueMap.set(key, item)
           }
         }
