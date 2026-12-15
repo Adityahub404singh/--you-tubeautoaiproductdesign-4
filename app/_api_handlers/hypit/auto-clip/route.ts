@@ -1401,10 +1401,52 @@ export async function PATCH(request: NextRequest) {
 
     let nextVideoUrl = String(prevMeta.videoUrl || prevSettings.videoUrl || "");
     let nextSha256 = String(prevMeta.fileSha256 || "");
-    const relDiskPath = nextVideoUrl.replace(/^\/+/, "");
-    const absVideoPath = relDiskPath ? path.join(ROOT, relDiskPath) : "";
 
-    if (absVideoPath && existsSync(absVideoPath)) {
+    const sourceRefId = String(prevMeta.autoClippedFrom || prevSettings.autoClippedFrom || "");
+    let absVideoPath = "";
+    if (sourceRefId && safeId(sourceRefId)) {
+      const ownerDir = ownerFolder(existing.userId);
+      const refCandidates = [
+        path.join(ROOT, "hypit-references", ownerDir, sourceRefId, "reference.mp4"),
+        path.join(process.cwd(), "hypit-references", ownerDir, sourceRefId, "reference.mp4"),
+        path.join("/tmp", "hypit-references", ownerDir, sourceRefId, "reference.mp4"),
+      ];
+      absVideoPath = refCandidates.find((p) => existsSync(p)) || "";
+    }
+
+    if (!absVideoPath && nextVideoUrl) {
+      let parsedFileName = "";
+      try {
+        const u = new URL(nextVideoUrl, "http://localhost");
+        parsedFileName = path.basename(u.searchParams.get("file") || u.pathname || "");
+      } catch {
+        parsedFileName = path.basename(nextVideoUrl.split("?")[0] || "");
+      }
+      const cleanName = /^[a-zA-Z0-9._-]+\.mp4$/i.test(parsedFileName) ? parsedFileName : "";
+      const clipCandidates = [
+        cleanName ? path.join(ROOT, "storage", "videos", cleanName) : "",
+        cleanName ? path.join(process.cwd(), "storage", "videos", cleanName) : "",
+        cleanName ? path.join("/tmp", "storage", "videos", cleanName) : "",
+      ].filter(Boolean);
+      absVideoPath = clipCandidates.find((p) => existsSync(p)) || "";
+
+      if (!absVideoPath && /^https?:\/\//i.test(nextVideoUrl)) {
+        try {
+          const dl = await fetch(nextVideoUrl, { signal: AbortSignal.timeout(30000) });
+          if (dl.ok) {
+            const buf = Buffer.from(await dl.arrayBuffer());
+            if (buf.byteLength > 10240) {
+              const tmpSrc = path.join(ROOT, "storage", `tmp_edit_src_${randomUUID().slice(0, 8)}.mp4`);
+              await mkdir(path.dirname(tmpSrc), { recursive: true });
+              await writeFile(tmpSrc, buf);
+              absVideoPath = tmpSrc;
+            }
+          }
+        } catch {}
+      }
+    }
+
+    if (body.reRender && absVideoPath && existsSync(absVideoPath)) {
       const outDir = path.join(ROOT, "storage", "videos");
       await mkdir(outDir, { recursive: true });
       const outFileName = `autoclip_edit_${Date.now()}_${randomUUID().slice(0, 6)}.mp4`;
@@ -1428,8 +1470,10 @@ export async function PATCH(request: NextRequest) {
         words: [],
         segments: [],
       });
-      nextVideoUrl = "/api/hypit/stream?file=" + encodeURIComponent(outFileName);
       nextSha256 = await computeFileSha256(outFullPath);
+      const cloudUrl = await uploadMediaToCloud(outFullPath, "video", "hypit-studio/clips");
+      await uploadMediaToCloud(thumbFullPath, "image", "hypit-studio/thumbs");
+      nextVideoUrl = cloudUrl || ("/api/hypit/stream?file=" + encodeURIComponent(outFileName));
     }
 
     if (existing.projectId) {
@@ -1539,7 +1583,7 @@ export async function POST(request: Request) {
           "x-vercel-origin": new URL(request.url).origin,
         },
         body: bodyText,
-        signal: AbortSignal.timeout(55000),
+        signal: AbortSignal.timeout(240000),
       });
       const resText = await workerRes.text();
       return new Response(resText, {
@@ -1723,7 +1767,7 @@ export async function POST(request: Request) {
     const finalRelPath = String(refRecord.relativePath || "").trim();
     if (refRecord.metadataOnly || !finalRelPath) {
       return NextResponse.json(
-        { error: "YouTube ne server IP par direct download block kiya hai (429). Render par YOUTUBE_COOKIES_B64 set karein ya direct MP4 video file upload karein." },
+        { error: "YouTube ne cloud IP par download block kiya hai. Website par Local Helper (.zip) chala kar link paste karein ya direct MP4 video upload karein." },
         { status: 422 }
       );
     }
@@ -1920,10 +1964,11 @@ export async function POST(request: Request) {
         computeAudioFingerprint(outFullPath, media.hasAudio),
       ]);
       const cloudVideoUrl = await uploadMediaToCloud(outFullPath, "video", "hypit-studio/clips");
-      await uploadMediaToCloud(thumbFullPath, "image", "hypit-studio/thumbs");
+      const cloudThumbUrl = await uploadMediaToCloud(thumbFullPath, "image", "hypit-studio/thumbs");
       if (cloudVideoUrl) {
         videoUrl = cloudVideoUrl;
       }
+      const thumbnailUrl = cloudThumbUrl || ("/api/hypit/stream?file=" + encodeURIComponent(thumbFileName));
 
       const existingAsset = await prisma.asset.findFirst({
         where: { userId, sha256: renderedSha256 },
@@ -2007,6 +2052,7 @@ export async function POST(request: Request) {
             scheduledAt: publishTime,
             metadataJson: JSON.stringify({
               videoUrl,
+              thumbnailUrl,
               fileSha256: renderedSha256,
               audioHash,
               topic: clipTitle,
