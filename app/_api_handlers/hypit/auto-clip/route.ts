@@ -987,14 +987,46 @@ export async function GET() {
 }
 
 export async function PATCH(request: NextRequest) {
-  const session = await getServerSession(authOptions);
-  const sessionUser = session?.user as { id?: string; email?: string | null; name?: string | null } | undefined;
+  const isForwarded = request.headers.get("x-worker-forwarded") === "1" || request.headers.get("x-render-worker-proxy") === "1";
+  const forwardedUserId = request.headers.get("x-worker-user-id");
+  const session = isForwarded && forwardedUserId ? null : await getServerSession(authOptions);
+  const sessionUser = (isForwarded && forwardedUserId
+    ? { id: forwardedUserId }
+    : (session?.user as { id?: string; email?: string | null; name?: string | null } | undefined));
   if (!sessionUser?.id) {
     return NextResponse.json({ error: "Please log in first." }, { status: 401 });
   }
 
+  if (process.env.VERCEL === "1" && process.env.RENDER_WORKER_URL && !isForwarded) {
+    const workerBase = process.env.RENDER_WORKER_URL.replace(/\/+$/, "");
+    const bodyText = await request.text();
+    try {
+      const workerRes = await fetch(`${workerBase}/api/hypit/auto-clip`, {
+        method: "PATCH",
+        headers: {
+          "content-type": request.headers.get("content-type") || "application/json",
+          "cookie": request.headers.get("cookie") || "",
+          "x-worker-forwarded": "1",
+          "x-worker-user-id": sessionUser.id,
+        },
+        body: bodyText,
+        signal: AbortSignal.timeout(50000),
+      });
+      const resText = await workerRes.text();
+      return new NextResponse(resText, {
+        status: workerRes.status,
+        headers: { "content-type": workerRes.headers.get("content-type") || "application/json" },
+      });
+    } catch (err) {
+      console.warn("[auto-clip PATCH] worker proxy fallback:", err instanceof Error ? err.message : String(err));
+      return NextResponse.json({ error: "Render worker timeout/unreachable during publish." }, { status: 504 });
+    }
+  }
+
   try {
-    const dbUser = await resolveDbUser(sessionUser);
+    const dbUser = isForwarded && forwardedUserId
+      ? (await prisma.user.findUnique({ where: { id: forwardedUserId } })) || (await resolveDbUser(sessionUser))
+      : await resolveDbUser(sessionUser);
     const body = await request.json();
     const ownerIds = Array.from(new Set([dbUser.id, sessionUser.id].filter(Boolean) as string[]));
 
@@ -1449,31 +1481,49 @@ export async function DELETE(request: NextRequest) {
 }
 
 export async function POST(request: Request) {
-  if (process.env.VERCEL === "1" && process.env.RENDER_WORKER_URL && request.headers.get("x-worker-forwarded") !== "1") {
-    const workerBase = process.env.RENDER_WORKER_URL.replace(/\/$/, "");
-    const bodyText = await request.text();
-    const workerRes = await fetch(`${workerBase}/api/hypit/auto-clip`, {
-      method: "POST",
-      headers: {
-        "content-type": request.headers.get("content-type") || "application/json",
-        "cookie": request.headers.get("cookie") || "",
-        "x-worker-forwarded": "1",
-      },
-      body: bodyText,
-    });
-    const resText = await workerRes.text();
-    return new Response(resText, { status: workerRes.status, headers: { "content-type": workerRes.headers.get("content-type") || "application/json" } });
-  }
-
-  const session = await getServerSession(authOptions);
-  const sessionUser = session?.user as { id?: string; email?: string | null; name?: string | null } | undefined;
+  const isForwarded = request.headers.get("x-worker-forwarded") === "1" || request.headers.get("x-render-worker-proxy") === "1";
+  const forwardedUserId = request.headers.get("x-worker-user-id");
+  const session = isForwarded && forwardedUserId ? null : await getServerSession(authOptions);
+  const sessionUser = (isForwarded && forwardedUserId
+    ? { id: forwardedUserId }
+    : (session?.user as { id?: string; email?: string | null; name?: string | null } | undefined));
   const sessionUserId = sessionUser?.id;
   if (!sessionUserId) {
     return NextResponse.json({ error: "Please log in first." }, { status: 401 });
   }
 
+  if (process.env.VERCEL === "1" && process.env.RENDER_WORKER_URL && !isForwarded) {
+    const workerBase = process.env.RENDER_WORKER_URL.replace(/\/+$/, "");
+    const bodyText = await request.text();
+    try {
+      const workerRes = await fetch(`${workerBase}/api/hypit/auto-clip`, {
+        method: "POST",
+        headers: {
+          "content-type": request.headers.get("content-type") || "application/json",
+          "cookie": request.headers.get("cookie") || "",
+          "x-worker-forwarded": "1",
+          "x-worker-user-id": sessionUserId,
+        },
+        body: bodyText,
+        signal: AbortSignal.timeout(55000),
+      });
+      const resText = await workerRes.text();
+      return new Response(resText, {
+        status: workerRes.status,
+        headers: { "content-type": workerRes.headers.get("content-type") || "application/json" },
+      });
+    } catch (err) {
+      return NextResponse.json(
+        { error: `Render worker connection/timeout error: ${err instanceof Error ? err.message : "unknown"}` },
+        { status: 504 }
+      );
+    }
+  }
+
   try {
-    const dbUser = await resolveDbUser(sessionUser);
+    const dbUser = isForwarded && forwardedUserId
+      ? (await prisma.user.findUnique({ where: { id: forwardedUserId } })) || (await resolveDbUser(sessionUser))
+      : await resolveDbUser(sessionUser);
     const userId = dbUser.id;
     const { categoryId, subcategoryId } = await resolveCatalogIds();
 
