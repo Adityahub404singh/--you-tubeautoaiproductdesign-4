@@ -24,7 +24,7 @@ export function StatsOverview({ channelId }: StatsOverviewProps) {
 
       const totalViews = liveVideos.reduce((sum, v) => sum + v.views, 0)
       const totalLikes = liveVideos.reduce((sum, v) => sum + v.likes, 0)
-      const avgEngagement = liveVideos.length > 0 ? ((totalLikes / totalViews) * 100).toFixed(1) : 0
+      const avgEngagement = liveVideos.length > 0 && totalViews > 0 ? ((totalLikes / totalViews) * 100).toFixed(1) : 0
 
       setStats({
         videosThisMonth: videos.length,
