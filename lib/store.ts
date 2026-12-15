@@ -1,4 +1,4 @@
-"use client"
+﻿"use client"
 
 export interface User {
   id: string
@@ -768,3 +768,4 @@ export function requestBrowserNotificationPermission(): void {
     Notification.requestPermission()
   }
 }
+

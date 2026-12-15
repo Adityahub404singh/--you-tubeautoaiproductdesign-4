@@ -3229,7 +3229,7 @@ export default function DashboardPage() {
         } else {
           const allChannels = store.getChannels()
           if (allChannels.length > 0) list = allChannels
-          store.getVideos().forEach((v, idx) => {
+          store.getVideos().filter((v) => !/top [12] ai in 2026|how are your idia|place beyond the postcard/i.test(String(v.title || ""))).forEach((v, idx) => {
             storeCollectedRecords.push(
               normalizeStoreVideoItem(v as unknown as Record<string, unknown>, idx)
             )
@@ -4389,6 +4389,7 @@ export default function DashboardPage() {
     </ProtectedRoute>
   )
 }
+
 
 
 
