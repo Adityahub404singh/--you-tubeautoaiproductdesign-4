@@ -3776,19 +3776,25 @@ export default function DashboardPage() {
   }, [recentVideos])
 
   const queueSummary = useMemo(() => {
-    const queuedCount = queueItems.filter(
+    const uniqueByMedia = new Map<string, (typeof queueItems)[number]>()
+    for (const item of queueItems) {
+      const key = (item.videoUrl || item.title || item.id).trim().toLowerCase()
+      const prev = uniqueByMedia.get(key)
+      if (!prev || (item.status === "published" && prev.status !== "published")) {
+        uniqueByMedia.set(key, item)
+      }
+    }
+    const uniqueList = Array.from(uniqueByMedia.values())
+    const queuedCount = uniqueList.filter(
       (i) => i.status === "queued" || i.status === "ready"
     ).length
-    const publishedCount = Math.max(
-      effectiveRecentVideos.length,
-      queueItems.filter((i) => i.status === "published").length
-    )
+    const publishedCount = uniqueList.filter((i) => i.status === "published").length
     const avgHook =
-      queueItems.length > 0
-        ? Math.round(queueItems.reduce((acc, i) => acc + i.hookScore, 0) / queueItems.length)
+      uniqueList.length > 0
+        ? Math.round(uniqueList.reduce((acc, i) => acc + i.hookScore, 0) / uniqueList.length)
         : 95
     return { queuedCount, publishedCount, avgHook }
-  }, [queueItems, effectiveRecentVideos.length])
+  }, [queueItems])
 
   const realTelemetry: RealUserTelemetry = useMemo(() => {
     const allViewsSum = queueItems.reduce((sum, v) => sum + (v.viewsCount || 0), 0)
