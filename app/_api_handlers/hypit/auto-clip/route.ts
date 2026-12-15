@@ -10,6 +10,7 @@ import path from "node:path";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { decryptSocialToken, encryptSocialToken } from "@/lib/social-account-crypto";
 
 export const runtime = "nodejs";
 export const maxDuration = 300;
@@ -669,8 +670,18 @@ async function computeAudioFingerprint(filePath: string, hasAudio: boolean): Pro
 }
 
 async function getValidYouTubeAccessToken(userId: string, forceRefresh = false): Promise<string | null> {
+  const unwrapToken = (raw: string | null | undefined): string => {
+    if (!raw) return "";
+    if (raw.startsWith("v1:")) {
+      const dec = decryptSocialToken(raw);
+      return dec || "";
+    }
+    return raw;
+  };
+
   const account = await prisma.socialAccount.findFirst({
     where: { userId, provider: "youtube", isConnected: true },
+    orderBy: { id: "desc" },
   });
 
   const oauthFallback = !account?.refreshToken
@@ -680,8 +691,8 @@ async function getValidYouTubeAccessToken(userId: string, forceRefresh = false):
       })
     : null;
 
-  const refreshToken = account?.refreshToken || oauthFallback?.refresh_token || null;
-  const currentAccessToken = account?.accessToken || oauthFallback?.access_token || null;
+  const refreshToken = unwrapToken(account?.refreshToken) || unwrapToken(oauthFallback?.refresh_token) || null;
+  const currentAccessToken = unwrapToken(account?.accessToken) || unwrapToken(oauthFallback?.access_token) || null;
   const expiryMs = account?.accessTokenExpiry
     ? account.accessTokenExpiry.getTime()
     : oauthFallback?.expires_at
@@ -694,14 +705,17 @@ async function getValidYouTubeAccessToken(userId: string, forceRefresh = false):
     return currentAccessToken;
   }
 
-  if (refreshToken && process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET) {
+  const clientId = (process.env.GOOGLE_CLIENT_ID || process.env.YOUTUBE_CLIENT_ID || "").trim();
+  const clientSecret = (process.env.GOOGLE_CLIENT_SECRET || process.env.YOUTUBE_CLIENT_SECRET || "").trim();
+
+  if (refreshToken && clientId && clientSecret) {
     try {
       const resp = await fetch("https://oauth2.googleapis.com/token", {
         method: "POST",
         headers: { "Content-Type": "application/x-www-form-urlencoded" },
         body: new URLSearchParams({
-          client_id: process.env.GOOGLE_CLIENT_ID,
-          client_secret: process.env.GOOGLE_CLIENT_SECRET,
+          client_id: clientId,
+          client_secret: clientSecret,
           refresh_token: refreshToken,
           grant_type: "refresh_token",
         }),
@@ -711,9 +725,11 @@ async function getValidYouTubeAccessToken(userId: string, forceRefresh = false):
         if (data.access_token) {
           const nextExpiry = new Date(Date.now() + (Number(data.expires_in) || 3500) * 1000);
           if (account) {
+            let storedAccess = data.access_token;
+            try { storedAccess = encryptSocialToken(data.access_token); } catch {}
             await prisma.socialAccount.update({
               where: { id: account.id },
-              data: { accessToken: data.access_token, accessTokenExpiry: nextExpiry },
+              data: { accessToken: storedAccess, accessTokenExpiry: nextExpiry },
             }).catch(() => {});
           }
           return data.access_token;
@@ -1532,6 +1548,7 @@ export async function POST(request: Request) {
           "cookie": request.headers.get("cookie") || "",
           "x-worker-forwarded": "1",
           "x-worker-user-id": sessionUserId,
+          "x-vercel-origin": new URL(request.url).origin,
         },
         body: bodyText,
         signal: AbortSignal.timeout(55000),
@@ -1588,10 +1605,89 @@ export async function POST(request: Request) {
         const p = path.join(r, "hypit-references", own, referenceId, "reference.json");
         if (existsSync(p)) { metaPath = p; break; }
       }
+      if (!metaPath) {
+        try {
+          const refBase = path.join(r, "hypit-references");
+          if (existsSync(refBase)) {
+            const { readdirSync } = await import("node:fs");
+            for (const dirEntry of readdirSync(refBase, { withFileTypes: true })) {
+              if (!dirEntry.isDirectory()) continue;
+              const p = path.join(refBase, dirEntry.name, referenceId, "reference.json");
+              if (existsSync(p)) { metaPath = p; break; }
+            }
+          }
+        } catch {}
+      }
       if (metaPath) break;
     }
+
     if (!existsSync(metaPath)) {
-      return NextResponse.json({ error: "Uploaded video not found." }, { status: 404 });
+      const vercelOrigin = request.headers.get("x-vercel-origin") || (process.env.NEXT_PUBLIC_APP_URL || "").replace(/\/+$/, "");
+      if (vercelOrigin) {
+        try {
+          const refListRes = await fetch(`${vercelOrigin}/api/hypit/references`, {
+            headers: {
+              cookie: request.headers.get("cookie") || "",
+              "x-render-worker-proxy": "1",
+              "x-worker-user-id": sessionUserId,
+            },
+            signal: AbortSignal.timeout(15000),
+          });
+          if (refListRes.ok) {
+            const refListJson = await refListRes.json().catch(() => ({}));
+            const refs = Array.isArray(refListJson?.references) ? refListJson.references : [];
+            const matched = refs.find((item: { id?: string }) => item?.id === referenceId);
+            if (matched) {
+              const syncDir = path.join(ROOT, "hypit-references", ownerFolder(String(userId || sessionUserId)), referenceId);
+              await mkdir(syncDir, { recursive: true });
+              const targetVideo = path.join(syncDir, "reference.mp4");
+              const srcUrl = String(matched.sourceUrl || "");
+              const dlCandidates = [
+                srcUrl && !/youtube\.com|youtu\.be/i.test(srcUrl) ? srcUrl : "",
+                matched.relativePath ? `${vercelOrigin}/${String(matched.relativePath).replace(/^\/+/, "")}` : "",
+              ].filter(Boolean);
+              let synced = false;
+              for (const u of dlCandidates) {
+                try {
+                  const vRes = await fetch(u, { signal: AbortSignal.timeout(30000) });
+                  if (vRes.ok) {
+                    const buf = Buffer.from(await vRes.arrayBuffer());
+                    if (buf.byteLength > 10240) {
+                      await writeFile(targetVideo, buf);
+                      synced = true;
+                      break;
+                    }
+                  }
+                } catch {}
+              }
+              if (!synced && srcUrl && /youtube\.com|youtu\.be/i.test(srcUrl)) {
+                const { downloadWithYtDlp } = await import("../references/ytdl");
+                const dl = await downloadWithYtDlp({
+                  bin: existsSync("/usr/local/bin/yt-dlp") ? "/usr/local/bin/yt-dlp" : existsSync("/usr/bin/yt-dlp") ? "/usr/bin/yt-dlp" : "yt-dlp",
+                  ffmpegDir: existsSync("/usr/bin/ffmpeg") ? "/usr/bin" : existsSync("/usr/local/bin/ffmpeg") ? "/usr/local/bin" : "",
+                  rawUrl: srcUrl,
+                  videoPath: targetVideo,
+                });
+                synced = dl.ok;
+              }
+              if (synced && existsSync(targetVideo)) {
+                const syncedRecord = {
+                  ...matched,
+                  relativePath: path.relative(ROOT, targetVideo).split(path.sep).join("/"),
+                  metadataOnly: false,
+                };
+                const syncedMetaPath = path.join(syncDir, "reference.json");
+                await writeFile(syncedMetaPath, JSON.stringify(syncedRecord, null, 2), "utf8");
+                metaPath = syncedMetaPath;
+              }
+            }
+          }
+        } catch {}
+      }
+    }
+
+    if (!existsSync(metaPath)) {
+      return NextResponse.json({ error: "Uploaded video not found. Kripya video dubara upload/import karein." }, { status: 404 });
     }
 
     const refFolder = path.dirname(metaPath);
