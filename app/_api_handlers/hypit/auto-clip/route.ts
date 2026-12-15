@@ -668,20 +668,33 @@ async function computeAudioFingerprint(filePath: string, hasAudio: boolean): Pro
   }
 }
 
-async function getValidYouTubeAccessToken(userId: string): Promise<string | null> {
+async function getValidYouTubeAccessToken(userId: string, forceRefresh = false): Promise<string | null> {
   const account = await prisma.socialAccount.findFirst({
     where: { userId, provider: "youtube", isConnected: true },
   });
-  if (!account) return null;
 
-  const isExpired =
-    account.accessTokenExpiry && account.accessTokenExpiry.getTime() < Date.now() + 60 * 1000;
+  const oauthFallback = !account?.refreshToken
+    ? await prisma.account.findFirst({
+        where: { userId, provider: "google" },
+        select: { access_token: true, refresh_token: true, expires_at: true },
+      })
+    : null;
 
-  if (!isExpired && account.accessToken) {
-    return account.accessToken;
+  const refreshToken = account?.refreshToken || oauthFallback?.refresh_token || null;
+  const currentAccessToken = account?.accessToken || oauthFallback?.access_token || null;
+  const expiryMs = account?.accessTokenExpiry
+    ? account.accessTokenExpiry.getTime()
+    : oauthFallback?.expires_at
+      ? oauthFallback.expires_at * 1000
+      : 0;
+
+  const isExpired = !expiryMs || expiryMs < Date.now() + 60 * 1000;
+
+  if (!forceRefresh && !isExpired && currentAccessToken) {
+    return currentAccessToken;
   }
 
-  if (account.refreshToken && process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET) {
+  if (refreshToken && process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET) {
     try {
       const resp = await fetch("https://oauth2.googleapis.com/token", {
         method: "POST",
@@ -689,26 +702,27 @@ async function getValidYouTubeAccessToken(userId: string): Promise<string | null
         body: new URLSearchParams({
           client_id: process.env.GOOGLE_CLIENT_ID,
           client_secret: process.env.GOOGLE_CLIENT_SECRET,
-          refresh_token: account.refreshToken,
+          refresh_token: refreshToken,
           grant_type: "refresh_token",
         }),
       });
       if (resp.ok) {
-        const tok = await resp.json();
-        if (tok.access_token) {
-          await prisma.socialAccount.update({
-            where: { id: account.id },
-            data: {
-              accessToken: tok.access_token,
-              accessTokenExpiry: new Date(Date.now() + (Number(tok.expires_in) || 3500) * 1000),
-            },
-          });
-          return String(tok.access_token);
+        const data = (await resp.json()) as { access_token?: string; expires_in?: number };
+        if (data.access_token) {
+          const nextExpiry = new Date(Date.now() + (Number(data.expires_in) || 3500) * 1000);
+          if (account) {
+            await prisma.socialAccount.update({
+              where: { id: account.id },
+              data: { accessToken: data.access_token, accessTokenExpiry: nextExpiry },
+            }).catch(() => {});
+          }
+          return data.access_token;
         }
       }
     } catch {}
   }
-  return account.accessToken || null;
+
+  return !forceRefresh ? currentAccessToken : null;
 }
 
 async function runRealYouTubeChannelCheck(userId: string, candidateTitle: string) {
@@ -1244,34 +1258,49 @@ export async function PATCH(request: NextRequest) {
           .filter(Boolean)
           .slice(0, 15);
 
-        const initRes = await fetch(
-          "https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status",
-          {
-            method: "POST",
-            headers: {
-              Authorization: `Bearer ${ytToken}`,
-              "Content-Type": "application/json; charset=UTF-8",
-              "X-Upload-Content-Type": "video/mp4",
-              "X-Upload-Content-Length": String(videoBytes.byteLength),
-            },
-            body: JSON.stringify({
-              snippet: {
-                title: snippetTitle,
-                description: snippetDesc,
-                tags,
-                categoryId: "22",
+        const startResumableUpload = async (tokenToUse: string) =>
+          fetch(
+            "https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status",
+            {
+              method: "POST",
+              headers: {
+                Authorization: `Bearer ${tokenToUse}`,
+                "Content-Type": "application/json; charset=UTF-8",
+                "X-Upload-Content-Type": "video/mp4",
+                "X-Upload-Content-Length": String(videoBytes.byteLength),
               },
-              status: {
-                privacyStatus: "public",
-                selfDeclaredMadeForKids: false,
-              },
-            }),
+              body: JSON.stringify({
+                snippet: {
+                  title: snippetTitle,
+                  description: snippetDesc,
+                  tags,
+                  categoryId: "22",
+                },
+                status: {
+                  privacyStatus: "public",
+                  selfDeclaredMadeForKids: false,
+                },
+              }),
+            }
+          );
+
+        let initRes = await startResumableUpload(ytToken);
+        if (initRes.status === 401) {
+          const refreshedToken = await getValidYouTubeAccessToken(existing.userId, true);
+          if (refreshedToken) {
+            initRes = await startResumableUpload(refreshedToken);
           }
-        );
+        }
 
         const uploadUrl = initRes.headers.get("location");
         if (!initRes.ok || !uploadUrl) {
           const errText = await initRes.text().catch(() => "");
+          if (initRes.status === 401) {
+            return NextResponse.json(
+              { error: "YouTube OAuth token expire ya invalid hai. Kripya YouTube account disconnect karke dobara connect karein." },
+              { status: 401 }
+            );
+          }
           return NextResponse.json(
             { error: `YouTube upload init failed (${initRes.status}): ${errText.slice(0, 200)}` },
             { status: 502 }
