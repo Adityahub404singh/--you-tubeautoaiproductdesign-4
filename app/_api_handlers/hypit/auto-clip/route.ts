@@ -1083,8 +1083,58 @@ export async function PATCH(request: NextRequest) {
     if (body.action === "post-now") {
       const currentVideoUrl = String(prevMeta.videoUrl || prevSettings.videoUrl || "");
       const currentTitle = existing.project?.title || "Short Clip";
-      const relDiskPath = currentVideoUrl.replace(/^\/+/, "");
-      const absVideoPath = relDiskPath ? path.join(ROOT, relDiskPath) : "";
+      let clipFileName = "";
+      try {
+        const parsedU = new URL(currentVideoUrl, "http://localhost");
+        clipFileName = path.basename(parsedU.searchParams.get("file") || parsedU.pathname || "");
+      } catch {
+        clipFileName = path.basename(currentVideoUrl.split("?")[0] || "");
+      }
+      const safeClipName = /^[a-zA-Z0-9._-]+\.mp4$/i.test(clipFileName) ? clipFileName : "";
+      const relDiskPath = currentVideoUrl.split("?")[0].replace(/^\/+/, "");
+      const ownerDirName = ownerFolder(existing.userId);
+      const candidatePaths = [
+        relDiskPath ? path.join(ROOT, relDiskPath) : "",
+        relDiskPath ? path.join(process.cwd(), relDiskPath) : "",
+        safeClipName ? path.join(ROOT, "hypit-autoclips", ownerDirName, safeClipName) : "",
+        safeClipName ? path.join(ROOT, "hypit-autoclips", safeClipName) : "",
+        safeClipName ? path.join(process.cwd(), "hypit-autoclips", ownerDirName, safeClipName) : "",
+        safeClipName ? path.join(process.cwd(), "hypit-autoclips", safeClipName) : "",
+        safeClipName ? path.join("/tmp", "hypit-autoclips", ownerDirName, safeClipName) : "",
+        safeClipName ? path.join("/tmp", "hypit-autoclips", safeClipName) : "",
+        safeClipName ? path.join("/tmp", safeClipName) : "",
+      ].filter(Boolean);
+
+      let absVideoPath = candidatePaths.find((p) => existsSync(p)) || "";
+
+      if (!absVideoPath && safeClipName) {
+        const workerBase = (process.env.RENDER_WORKER_URL || "").replace(/\/+$/, "");
+        const streamBases = [workerBase, request.nextUrl.origin].filter(Boolean);
+        for (const base of streamBases) {
+          try {
+            const dlRes = await fetch(
+              `${base}/api/hypit/stream?file=${encodeURIComponent(safeClipName)}`,
+              {
+                headers: {
+                  "x-render-worker-proxy": "1",
+                  "x-worker-user-id": existing.userId,
+                  cookie: request.headers.get("cookie") || "",
+                },
+                signal: AbortSignal.timeout(25000),
+              }
+            );
+            if (dlRes.ok) {
+              const arrBuf = await dlRes.arrayBuffer();
+              if (arrBuf.byteLength > 1024) {
+                const tmpTarget = path.join("/tmp", safeClipName);
+                await writeFile(tmpTarget, Buffer.from(arrBuf));
+                absVideoPath = tmpTarget;
+                break;
+              }
+            }
+          } catch {}
+        }
+      }
 
       let liveSha256 = String(prevMeta.fileSha256 || "");
       if (absVideoPath && existsSync(absVideoPath)) {
