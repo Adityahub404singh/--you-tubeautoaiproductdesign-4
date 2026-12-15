@@ -1,0 +1,59 @@
+﻿import { NextRequest, NextResponse } from "next/server";
+import { execFile } from "child_process";
+import { promisify } from "util";
+import path from "path";
+import os from "os";
+import fs from "fs";
+import { getYoutubeCookiesPath, getYtDlpBinary } from "@/lib/youtube-cookies";
+
+const execFileAsync = promisify(execFile);
+
+export const maxDuration = 60;
+
+export async function POST(req: NextRequest) {
+  try {
+    const { url } = await req.json();
+    if (!url || !/^https?:\/\/(www\.)?(youtube\.com|youtu\.be)\//.test(url)) {
+      return NextResponse.json({ error: "Invalid YouTube URL" }, { status: 400 });
+    }
+
+    const cookiesPath = getYoutubeCookiesPath();
+    const ytDlpBin = await getYtDlpBinary();
+    const outputDir = process.env.DOWNLOAD_DIR || os.tmpdir();
+    const outputTemplate = path.join(outputDir, "%(id)s.%(ext)s");
+
+    const args = [
+      "--js-runtimes", "node",
+      "-f", "best[height<=720][ext=mp4]/best[ext=mp4]/best",
+      "-o", outputTemplate,
+      "--print", "after_move:filepath",
+      url,
+    ];
+
+    if (cookiesPath) {
+      args.unshift("--cookies", cookiesPath);
+    }
+
+    const { stdout } = await execFileAsync(ytDlpBin, args, { maxBuffer: 1024 * 1024 * 10 });
+    const filePath = stdout.trim().split("\n").pop()?.trim();
+
+    if (!filePath || !fs.existsSync(filePath)) {
+      return NextResponse.json({ error: "Video download failed" }, { status: 500 });
+    }
+
+    const fileBuffer = fs.readFileSync(filePath);
+    if (!process.env.DOWNLOAD_DIR) {
+      fs.unlinkSync(filePath);
+    }
+
+    return new NextResponse(fileBuffer, {
+      headers: {
+        "Content-Type": "video/mp4",
+        "Content-Disposition": `attachment; filename="${path.basename(filePath)}"`,
+      },
+    });
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : "Download failed";
+    return NextResponse.json({ error: message }, { status: 500 });
+  }
+}
