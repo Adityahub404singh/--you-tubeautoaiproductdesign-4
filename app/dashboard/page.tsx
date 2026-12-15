@@ -3778,7 +3778,7 @@ export default function DashboardPage() {
     const queuedCount = queueItems.filter(
       (i) => i.status === "queued" || i.status === "ready"
     ).length
-    const publishedCount = Math.max(effectiveRecentVideos.length, queueItems.filter((i) => i.status === "published" && Boolean(i.youtubeVideoId || i.backendSource === "youtube-live" || /youtube\.com|youtu\.be|instagram\.com/i.test(i.videoUrl || ""))).length)
+    const publishedCount = effectiveRecentVideos.length
     const avgHook =
       queueItems.length > 0
         ? Math.round(queueItems.reduce((acc, i) => acc + i.hookScore, 0) / queueItems.length)
@@ -4380,8 +4380,6 @@ export default function DashboardPage() {
     </ProtectedRoute>
   )
 }
-
-
 
 
 
