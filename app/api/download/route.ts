@@ -11,6 +11,7 @@ const execFileAsync = promisify(execFile);
 export const maxDuration = 60;
 
 export async function POST(req: NextRequest) {
+  let filePath = "";
   try {
     const { url } = await req.json();
     if (!url || !/^https?:\/\/(www\.)?(youtube\.com|youtu\.be)\//.test(url)) {
@@ -24,6 +25,7 @@ export async function POST(req: NextRequest) {
 
     const args = [
       "--no-playlist",
+      "--no-cache-dir",
       "--js-runtimes", `node:${process.execPath}`,
       "-f", "best[height<=720][ext=mp4]/best[ext=mp4]/best",
       "-o", outputTemplate,
@@ -38,9 +40,14 @@ export async function POST(req: NextRequest) {
     const { stdout } = await execFileAsync(ytDlpBin, args, {
       maxBuffer: 1024 * 1024 * 20,
       timeout: 55000,
+      env: {
+        ...process.env,
+        HOME: os.tmpdir(),
+        XDG_CACHE_HOME: os.tmpdir(),
+      },
     });
 
-    const filePath = stdout.trim().split("\n").pop()?.trim();
+    filePath = stdout.trim().split("\n").pop()?.trim() || "";
 
     if (!filePath || !fs.existsSync(filePath)) {
       return NextResponse.json(
