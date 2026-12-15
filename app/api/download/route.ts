@@ -23,7 +23,8 @@ export async function POST(req: NextRequest) {
     const outputTemplate = path.join(outputDir, "%(id)s.%(ext)s");
 
     const args = [
-      "--js-runtimes", "node",
+      "--no-playlist",
+      "--js-runtimes", `node:${process.execPath}`,
       "-f", "best[height<=720][ext=mp4]/best[ext=mp4]/best",
       "-o", outputTemplate,
       "--print", "after_move:filepath",
@@ -34,11 +35,18 @@ export async function POST(req: NextRequest) {
       args.unshift("--cookies", cookiesPath);
     }
 
-    const { stdout } = await execFileAsync(ytDlpBin, args, { maxBuffer: 1024 * 1024 * 10 });
+    const { stdout } = await execFileAsync(ytDlpBin, args, {
+      maxBuffer: 1024 * 1024 * 20,
+      timeout: 55000,
+    });
+
     const filePath = stdout.trim().split("\n").pop()?.trim();
 
     if (!filePath || !fs.existsSync(filePath)) {
-      return NextResponse.json({ error: "Video download failed" }, { status: 500 });
+      return NextResponse.json(
+        { error: "Video download failed", stdout },
+        { status: 500 }
+      );
     }
 
     const fileBuffer = fs.readFileSync(filePath);
@@ -53,7 +61,14 @@ export async function POST(req: NextRequest) {
       },
     });
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : "Download failed";
-    return NextResponse.json({ error: message }, { status: 500 });
+    const anyErr = err as { message?: string; stderr?: string; stdout?: string };
+    return NextResponse.json(
+      {
+        error: anyErr?.message || "Download failed",
+        stderr: anyErr?.stderr || "",
+        stdout: anyErr?.stdout || "",
+      },
+      { status: 500 }
+    );
   }
 }
