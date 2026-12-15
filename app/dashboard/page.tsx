@@ -2085,6 +2085,7 @@ function AutoClipStudioSection({
           thumbnailSubtext: thumbSubtext.trim() || aspectRatio,
           trimStartSec: 0,
           trimEndSec: Math.max(10, totalDurationSec),
+          videoUrl: sourceMode === "url" ? sourceUrl.trim() : undefined,
         }
 
         onPushToQueue(newClip)
@@ -3516,17 +3517,37 @@ export default function DashboardPage() {
     }
 
     if (newClip.videoUrl && /^https?:\/\//i.test(newClip.videoUrl)) {
-      void fetch("/api/hypit/auto-clip", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          url: newClip.videoUrl,
-          sourceUrl: newClip.videoUrl,
-          title: newClip.title,
-          platform: newClip.platform,
-          durationSeconds: newClip.durationSec,
-        }),
-      }).catch(() => {})
+      void (async () => {
+        try {
+          const refRes = await fetch("/api/hypit/references", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              videoUrl: newClip.videoUrl,
+              title: newClip.title,
+              brief: {
+                platform: newClip.platform,
+                aspectRatio: newClip.aspectRatio,
+                targetDuration: `${newClip.durationSec} seconds`,
+              },
+            }),
+          })
+          const refJson = await refRes.json().catch(() => null)
+          const referenceId = refJson?.reference?.id
+          if (referenceId) {
+            await fetch("/api/hypit/auto-clip", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                referenceId,
+                platform: newClip.platform,
+              }),
+            })
+          }
+        } catch {
+          // ignore background sync error
+        }
+      })()
     }
   }
 
@@ -3669,10 +3690,13 @@ export default function DashboardPage() {
   }
 
   const handleDeleteItem = (id: string) => {
+    const target = queueItems.find((item) => item.id === id)
     setQueueItems((prev) => prev.filter((item) => item.id !== id))
-    void fetch(`/api/hypit/auto-clip?publishId=${encodeURIComponent(id)}`, {
-      method: "DELETE",
-    }).catch(() => {})
+    if (target?.backendSource === "hypit-auto-clip" && target.publishId) {
+      void fetch(`/api/hypit/auto-clip?publishId=${encodeURIComponent(target.publishId)}`, {
+        method: "DELETE",
+      }).catch(() => {})
+    }
     appendActivity("Removed From Queue", `Deleted clip #${id}`, "warning")
   }
 
@@ -4357,3 +4381,4 @@ export default function DashboardPage() {
     </ProtectedRoute>
   )
 }
+
