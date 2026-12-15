@@ -6,20 +6,20 @@ import { pipeline } from "node:stream/promises";
 import { Readable } from "node:stream";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { writeRuntimeCookiesFile } from "@/lib/youtube-cookies";
 
 const execFileAsync = promisify(execFile);
 const MAX_BYTES = 450 * 1024 * 1024;
 
 type Opts = { bin: string; ffmpegDir: string; rawUrl: string; videoPath: string };
 
-function normalizeNetscapeCookies(raw: Buffer | string): string {
-  const str = typeof raw === "string" ? raw : raw.toString("utf8");
-  return str.replace(/^\uFEFF/, "").replace(/\r\n/g, "\n").replace(/\r/g, "\n");
-}
-
 async function getCookieArgs(): Promise<string[]> {
-  const dst = path.join(tmpdir(), "yt-hypit-cookies.txt");
+  const fromLib = writeRuntimeCookiesFile();
+  if (fromLib && existsSync(fromLib)) {
+    return ["--cookies", fromLib];
+  }
 
+  const dst = path.join(tmpdir(), "yt-hypit-cookies.txt");
   const base64 = (
     process.env.YOUTUBE_COOKIES_BASE64 ||
     process.env.YOUTUBE_COOKIES_B64 ||
@@ -29,8 +29,12 @@ async function getCookieArgs(): Promise<string[]> {
 
   if (base64) {
     try {
-      const decoded = Buffer.from(base64, "base64");
-      await writeFile(dst, normalizeNetscapeCookies(decoded), "utf8");
+      const text = Buffer.from(base64, "base64")
+        .toString("utf8")
+        .replace(/^\uFEFF/, "")
+        .replace(/\r\n/g, "\n")
+        .replace(/\r/g, "\n");
+      await writeFile(dst, text, "utf8");
       return ["--cookies", dst];
     } catch {}
   }
@@ -57,22 +61,30 @@ async function resolveBinary(bin: string): Promise<string> {
     return bin || "yt-dlp";
   }
 
+  const tmpBin = path.join(tmpdir(), "yt-dlp-latest");
+  if (!existsSync(tmpBin)) {
+    try {
+      const res = await fetch(
+        "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_linux",
+        { signal: AbortSignal.timeout(25000) }
+      );
+      if (res.ok) {
+        const buf = Buffer.from(await res.arrayBuffer());
+        if (buf.length > 1024 * 1024) {
+          await writeFile(tmpBin, buf, { mode: 0o755 });
+          return tmpBin;
+        }
+      }
+    } catch {}
+  } else {
+    return tmpBin;
+  }
+
   if (bin && existsSync(bin)) {
     return bin;
   }
 
-  const tmpBin = path.join(tmpdir(), "yt-dlp");
-  if (!existsSync(tmpBin)) {
-    const res = await fetch(
-      "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_linux"
-    );
-    if (!res.ok) {
-      throw new Error(`Failed to download yt-dlp binary: ${res.status}`);
-    }
-    const buf = Buffer.from(await res.arrayBuffer());
-    await writeFile(tmpBin, buf, { mode: 0o755 });
-  }
-  return tmpBin;
+  return "yt-dlp";
 }
 
 async function viaWorker(rawUrl: string, videoPath: string): Promise<boolean> {
@@ -85,7 +97,7 @@ async function viaWorker(rawUrl: string, videoPath: string): Promise<boolean> {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ data: [rawUrl, key] }),
-      signal: AbortSignal.timeout(12000),
+      signal: AbortSignal.timeout(10000),
     });
     if (callRes.ok) {
       const callJson = await callRes.json().catch(() => ({}));
@@ -93,7 +105,7 @@ async function viaWorker(rawUrl: string, videoPath: string): Promise<boolean> {
       if (eventId) {
         const streamRes = await fetch(
           `${base}/gradio_api/call/download_video/${encodeURIComponent(eventId)}`,
-          { signal: AbortSignal.timeout(20000) }
+          { signal: AbortSignal.timeout(15000) }
         );
         const streamText = await streamRes.text();
         let fileUrl = "";
@@ -113,7 +125,7 @@ async function viaWorker(rawUrl: string, videoPath: string): Promise<boolean> {
           } catch {}
         }
         if (fileUrl) {
-          const mp4Res = await fetch(fileUrl, { signal: AbortSignal.timeout(25000) });
+          const mp4Res = await fetch(fileUrl, { signal: AbortSignal.timeout(20000) });
           if (mp4Res.ok && mp4Res.body) {
             await pipeline(Readable.fromWeb(mp4Res.body as never), createWriteStream(videoPath));
             const st = await stat(videoPath).catch(() => null);
@@ -130,7 +142,7 @@ async function viaWorker(rawUrl: string, videoPath: string): Promise<boolean> {
     try {
       const r = await fetch(`${base}/download?url=${encodeURIComponent(rawUrl)}`, {
         headers: { "x-worker-key": key },
-        signal: AbortSignal.timeout(20000),
+        signal: AbortSignal.timeout(15000),
       });
       if (r.ok && r.body && !(r.headers.get("content-type") || "").includes("text/html")) {
         await pipeline(Readable.fromWeb(r.body as never), createWriteStream(videoPath));
@@ -173,20 +185,28 @@ export async function downloadWithYtDlp(o: Opts): Promise<{ ok: boolean; error: 
     "-o", o.videoPath,
   ];
 
+  const clientVariants = [
+    [],
+    ["--extractor-args", "youtube:player_client=android,web"],
+    ["--extractor-args", "youtube:player_client=mweb,tv_embedded"],
+  ];
+
   const attempts: string[][] = [];
-  if (proxy && cookieArgs.length) {
-    attempts.push([...common, "--proxy", proxy, ...cookieArgs, o.rawUrl]);
+  for (const extraArgs of clientVariants) {
+    if (proxy && cookieArgs.length) {
+      attempts.push([...common, "--proxy", proxy, ...cookieArgs, ...extraArgs, o.rawUrl]);
+    }
+    if (cookieArgs.length) {
+      attempts.push([...common, ...cookieArgs, ...extraArgs, o.rawUrl]);
+    }
+    attempts.push([...common, ...extraArgs, o.rawUrl]);
   }
-  if (cookieArgs.length) {
-    attempts.push([...common, ...cookieArgs, o.rawUrl]);
-  }
-  attempts.push([...common, o.rawUrl]);
 
   let lastErr = "";
   for (const args of attempts) {
     try {
       await execFileAsync(activeBin, args, {
-        timeout: isServerless ? 35000 : 120000,
+        timeout: isServerless ? 35000 : 90000,
         windowsHide: true,
         maxBuffer: 1024 * 1024 * 20,
         env: {
@@ -204,9 +224,9 @@ export async function downloadWithYtDlp(o: Opts): Promise<{ ok: boolean; error: 
     }
   }
 
-  if (!isServerless && await viaWorker(o.rawUrl, o.videoPath)) {
+  if (await viaWorker(o.rawUrl, o.videoPath)) {
     return { ok: true, error: "" };
   }
 
-  return { ok: false, error: lastErr };
+  return { ok: false, error: lastErr || "YouTube download blocked (403/429)" };
 }
