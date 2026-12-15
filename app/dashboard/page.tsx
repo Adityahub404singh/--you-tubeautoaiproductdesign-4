@@ -1,4 +1,4 @@
-﻿"use client"
+"use client"
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
@@ -3368,7 +3368,7 @@ export default function DashboardPage() {
         nextWatchHrs = Math.round((nextWatchMins / 60) * 10) / 10
       }
 
-      const deduped = Array.from(mergedRealItems.reduce((m, it) => { const k = String(it.title || it.videoUrl || it.id).toLowerCase().split("?").join("").trim(); const p = m.get(k); if (!p || (it.status === "published" && p.status !== "published")) m.set(k, it); return m; }, new Map()).values()); setQueueItems(deduped)
+      const deduped = Array.from(mergedRealItems.reduce((m, it) => { const k = String(it.title || it.videoUrl || it.id).toLowerCase().split("?").join("").trim(); const prev = m.get(k); if (!prev || (it.status === "published" && prev.status !== "published")) m.set(k, it); return m; }, new Map()).values()); setQueueItems(deduped)
 
       const postedFromReal = mergedRealItems
         .filter((item) => item.status === "published")
