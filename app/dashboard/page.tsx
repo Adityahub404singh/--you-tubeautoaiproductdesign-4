@@ -3776,34 +3776,32 @@ export default function DashboardPage() {
   }, [recentVideos])
 
   const queueSummary = useMemo(() => {
-    const uniqueByMedia = new Map<string, (typeof queueItems)[number]>()
+    const map = new Map<string, (typeof queueItems)[number]>()
     for (const item of queueItems) {
-      const normalizedTitle = String(item.title || "")
+      const cleanTitle = String(item.title || "")
         .toLowerCase()
+        .replace(/\?+/g, "")
         .replace(/\s+/g, " ")
         .trim()
-      const normalizedUrl = String(item.videoUrl || "")
+      const cleanUrl = String(item.videoUrl || "")
         .replace(/[?#].*$/, "")
         .trim()
         .toLowerCase()
-      const key = normalizedUrl && !normalizedUrl.includes("undefined")
-        ? `${normalizedUrl}::${normalizedTitle}`
-        : normalizedTitle || String(item.id).trim().toLowerCase()
-      const prev = uniqueByMedia.get(key)
-      if (!prev || (item.status === "published" && prev.status !== "published")) {
-        uniqueByMedia.set(key, item)
+      const key = cleanTitle || cleanUrl || String(item.id).trim().toLowerCase()
+      const existing = map.get(key)
+      if (!existing || (item.status === "published" && existing.status !== "published")) {
+        map.set(key, item)
       }
     }
-    const uniqueList = Array.from(uniqueByMedia.values())
-    const queuedCount = uniqueList.filter(
-      (i) => i.status === "queued" || i.status === "ready"
-    ).length
-    const publishedCount = uniqueList.filter((i) => i.status === "published").length
+    const uniqueClips = Array.from(map.values())
+    const publishedCount = uniqueClips.filter((i) => i.status === "published").length
+    const queuedCount = uniqueClips.filter((i) => i.status !== "published").length
+    const uniqueCount = uniqueClips.length
     const avgHook =
-      uniqueList.length > 0
-        ? Math.round(uniqueList.reduce((acc, i) => acc + i.hookScore, 0) / uniqueList.length)
+      uniqueClips.length > 0
+        ? Math.round(uniqueClips.reduce((acc, i) => acc + (i.hookScore || 95), 0) / uniqueClips.length)
         : 95
-    return { queuedCount, publishedCount, avgHook, uniqueCount: uniqueList.length }
+    return { queuedCount, publishedCount, avgHook, uniqueCount }
   }, [queueItems])
 
   const realTelemetry: RealUserTelemetry = useMemo(() => {
