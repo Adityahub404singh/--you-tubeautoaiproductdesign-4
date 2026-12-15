@@ -3830,7 +3830,7 @@ export default function DashboardPage() {
       avgViewsPerVideo: totalCount > 0 ? Math.round(effectiveTotalViews / totalCount) : 0,
       avgWatchMinutesPerVideo:
         totalCount > 0 ? Math.round((effectiveWatchMins / totalCount) * 10) / 10 : 0,
-      avgEngagementPct: ytLiveEngagement,
+      avgEngagementPct: Number.isFinite(ytLiveEngagement) ? ytLiveEngagement : 0,
       monetizationTargetHours: 4000,
       monetizationTargetSubs: 1000,
       lastSyncedAt: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
@@ -4304,7 +4304,7 @@ export default function DashboardPage() {
                         Duplicate Guard + Copyright &amp; Credit Shield Active
                       </span>
                       <span className="rounded-full border bg-muted/60 px-2.5 py-0.5 font-mono text-xs">
-                        Live DB Synced: {queueItems.length} clips
+                        Live DB Synced: {queueSummary.uniqueCount} clips
                       </span>
                     </div>
                     <h3 className="text-lg font-bold tracking-tight sm:text-xl">
