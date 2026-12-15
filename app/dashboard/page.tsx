@@ -65,7 +65,7 @@ import { StatsOverview } from "@/components/dashboard/stats-overview"
 import { QuickActions } from "@/components/dashboard/quick-actions"
 import { ProtectedRoute } from "@/components/auth/protected-route"
 import { useAuth } from "@/lib/auth-context"
-import { store } from "@/lib/store"
+import { store, getNotifications } from "@/lib/store"
 import { Button } from "@/components/ui/button"
 import YouTubeConnect from "@/components/YouTubeConnect"
 import VideoGenerateUpload from "@/components/VideoGenerateUpload"
@@ -145,6 +145,8 @@ export interface StorySceneItem {
 
 export interface ScheduledClipItem {
   id: string
+  publishId?: string
+  backendSource?: "hypit-auto-clip" | "store-video" | "local-plan"
   title: string
   description?: string
   sourceType?: "AI Clipped" | "AI Generated" | "Uploaded"
@@ -411,6 +413,140 @@ function computePseudoSha256(seedText: string): string {
   return (a + b + c + d).repeat(2).slice(0, 64)
 }
 
+function normalizeHypitClipItem(raw: Record<string, unknown>, idx: number): ScheduledClipItem {
+  const publishId = String(raw.publishId || raw.id || `hypit-${idx + 1}`)
+  const displayTitle = sanitizeUtf8Title(String(raw.title || `AI Clipped Short #${idx + 1}`))
+  const rawState = String(raw.state || raw.status || "approved").toLowerCase()
+
+  const status: QueueItemStatus =
+    rawState === "published" || rawState === "posted" || rawState === "live"
+      ? "published"
+      : rawState === "paused"
+        ? "paused"
+        : rawState === "rendering" || rawState === "processing"
+          ? "rendering"
+          : rawState === "due" || rawState === "ready"
+            ? "ready"
+            : "queued"
+
+  const durationSec = Math.max(5, Number(raw.durationSeconds || raw.durationSec || raw.duration || 25) || 25)
+  const hookScore = Math.min(100, Math.max(50, Number(raw.storyScore || raw.hookScore || 95) || 95))
+  const scheduledRaw = String(
+    raw.scheduledAtFormatted ||
+      raw.scheduledFor ||
+      raw.scheduledAt ||
+      raw.publishedAt ||
+      raw.createdAt ||
+      "Scheduled"
+  )
+  const dayNum = Number(raw.calendarDayIndex) || extractDayFromTimestamp(scheduledRaw, idx)
+  const sha256 = String(raw.sha256 || raw.videoHash || computePseudoSha256(displayTitle + publishId))
+  const platformStr = String(raw.platform || "YouTube Shorts")
+  const platform: ScheduledClipItem["platform"] = platformStr.toLowerCase().includes("instagram")
+    ? "Instagram Reels"
+    : platformStr.toLowerCase().includes("both")
+      ? "Both"
+      : "YouTube Shorts"
+
+  const viewsCount = Math.max(0, Number(raw.viewsCount ?? raw.views ?? 0) || 0)
+
+  return {
+    id: publishId,
+    publishId,
+    backendSource: "hypit-auto-clip",
+    title: displayTitle,
+    description: String(
+      raw.storySummary || raw.description || raw.hashtags || "AI Clipped from /api/hypit/auto-clip"
+    ),
+    sourceType: "AI Clipped",
+    sourceLabel: String(raw.chapterLabel || raw.sourceTitle || "Hypit Auto-Clip Queue"),
+    category: "Movie & Story Recap",
+    language: "Hinglish",
+    aspectRatio: "9:16",
+    durationSec,
+    scheduledFor: scheduledRaw,
+    calendarDayIndex: Math.max(1, Math.min(30, dayNum)),
+    platform,
+    status,
+    hookScore,
+    sha256,
+    viewsCount,
+    watchMinutes: Math.round((viewsCount * durationSec) / 60),
+    viewsEstimate:
+      viewsCount > 0
+        ? `${formatCompactCount(viewsCount)} views`
+        : status === "published"
+          ? "Posted on channel"
+          : `Story Score ${hookScore}/100`,
+    thumbnailHeadline: displayTitle.slice(0, 22).toUpperCase(),
+    thumbnailSubtext: `9:16 · ${durationSec}S`,
+    trimStartSec: 0,
+    trimEndSec: durationSec,
+    youtubeVideoId: raw.youtubeVideoId ? String(raw.youtubeVideoId) : undefined,
+    videoUrl: raw.videoUrl ? String(raw.videoUrl) : undefined,
+  }
+}
+
+function normalizeStoreVideoItem(raw: Record<string, unknown>, idx: number): ScheduledClipItem {
+  const id = String(raw.id || `store-vid-${idx + 1}`)
+  const displayTitle = sanitizeUtf8Title(String(raw.title || raw.topic || `Generated Video #${idx + 1}`))
+  const rawStatus = String(raw.status || "pending-approval").toLowerCase()
+
+  const status: QueueItemStatus =
+    rawStatus === "live" || rawStatus === "published"
+      ? "published"
+      : rawStatus === "uploading"
+        ? "rendering"
+        : rawStatus === "approved" || rawStatus === "user-approved"
+          ? "ready"
+          : rawStatus === "rejected" || rawStatus === "failed"
+            ? "paused"
+            : "queued"
+
+  const durationSec = Math.max(5, Number(raw.videoDurationSeconds || raw.durationSec || 30) || 30)
+  const hookScore = Math.min(100, Math.max(50, Number(raw.aiScore || 92) || 92))
+  const scheduledRaw = String(
+    raw.uploadedAt || raw.scheduledTime || raw.scheduledDate || raw.createdAt || "Scheduled"
+  )
+  const dayNum = extractDayFromTimestamp(scheduledRaw, idx)
+  const viewsCount = Math.max(0, Number(raw.views || 0) || 0)
+  const videoType = String(raw.videoType || "shorts")
+  const aspectRatio: AspectRatioMode = videoType === "long" ? "16:9" : "9:16"
+
+  return {
+    id,
+    backendSource: "store-video",
+    title: displayTitle,
+    description: String(raw.description || raw.script || raw.topic || "AI Generated video"),
+    sourceType: "AI Generated",
+    sourceLabel: String(raw.subCategory || raw.topic || "AI Studio Video"),
+    category: "AI Video",
+    language: "Hinglish",
+    aspectRatio,
+    durationSec,
+    scheduledFor: scheduledRaw,
+    calendarDayIndex: Math.max(1, Math.min(30, dayNum)),
+    platform: raw.instagramStatus ? "Both" : "YouTube Shorts",
+    status,
+    hookScore,
+    sha256: computePseudoSha256(displayTitle + id),
+    viewsCount,
+    watchMinutes: Math.round((viewsCount * durationSec) / 60),
+    viewsEstimate:
+      viewsCount > 0
+        ? `${formatCompactCount(viewsCount)} views`
+        : status === "published"
+          ? "Live on YouTube"
+          : `AI Score ${hookScore}/100`,
+    thumbnailHeadline: displayTitle.slice(0, 22).toUpperCase(),
+    thumbnailSubtext: `${aspectRatio} · ${durationSec}S`,
+    trimStartSec: 0,
+    trimEndSec: durationSec,
+    youtubeVideoId: raw.youtubeVideoId ? String(raw.youtubeVideoId) : undefined,
+    videoUrl: String(raw.cloudUrl || raw.videoUrl || raw.youtubeUrl || ""),
+  }
+}
+
 function normalizeRealAccountItems(rawList: unknown[]): ScheduledClipItem[] {
   const seenIds = new Set<string>()
   const output: ScheduledClipItem[] = []
@@ -419,113 +555,16 @@ function normalizeRealAccountItems(rawList: unknown[]): ScheduledClipItem[] {
     if (!raw || typeof raw !== "object") return
     const entry = raw as Record<string, unknown>
 
-    const id = String(entry.id || entry._id || entry.videoId || `user-video-${idx + 1}`)
-    if (seenIds.has(id)) return
-    seenIds.add(id)
+    const mapped =
+      entry.publishId || entry.state || entry.backendSource === "hypit-auto-clip"
+        ? normalizeHypitClipItem(entry, idx)
+        : entry.channelId || entry.aiScore || entry.backendSource === "store-video"
+          ? normalizeStoreVideoItem(entry, idx)
+          : normalizeHypitClipItem(entry, idx)
 
-    const displayTitle = sanitizeUtf8Title(
-      String(entry.title || entry.topic || entry.name || `User Video #${idx + 1}`)
-    )
-    const description = String(
-      entry.description ||
-        entry.transcript ||
-        entry.transcriptSnippet ||
-        entry.script ||
-        "Synced from your real YouTubeAuto account."
-    )
-
-    const rawStatus = String(entry.status || entry.publishStatus || "queued").toLowerCase()
-    const status: QueueItemStatus =
-      rawStatus === "published" || rawStatus === "posted" || rawStatus === "live"
-        ? "published"
-        : rawStatus === "ready" || rawStatus === "due"
-          ? "ready"
-          : rawStatus === "paused" || rawStatus === "blocked"
-            ? "paused"
-            : rawStatus === "rendering" || rawStatus === "processing"
-              ? "rendering"
-              : "queued"
-
-    const ratioRaw = String(entry.aspectRatio || entry.ratio || "9:16")
-    const aspectRatio: AspectRatioMode =
-      ratioRaw === "16:9" || ratioRaw === "1:1" ? ratioRaw : "9:16"
-
-    const langRaw = String(entry.language || "Hinglish")
-    const language: LanguageMode =
-      langRaw === "Hindi" || langRaw === "English" ? langRaw : "Hinglish"
-
-    const durationSec = Math.max(5, Number(entry.durationSec || entry.duration || 25) || 25)
-    const hookScore = Math.min(100, Math.max(50, Number(entry.hookScore || entry.copyrightScore || 94) || 94))
-    const sha256 = String(
-      entry.sha256 || entry.videoHash || computePseudoSha256(displayTitle + id)
-    )
-    const scheduledRaw = String(
-      entry.scheduledFor ||
-        entry.scheduledAt ||
-        entry.publishedAt ||
-        entry.createdAt ||
-        new Date().toLocaleDateString()
-    )
-    const dayNum =
-      Number(entry.calendarDayIndex) || extractDayFromTimestamp(scheduledRaw, idx)
-
-    const viewsCount = Math.max(
-      0,
-      Number(entry.viewsCount ?? entry.views ?? entry.viewCount ?? 0) || 0
-    )
-    const watchMinutes = Math.max(
-      0,
-      Number(
-        entry.watchMinutes ??
-          (typeof entry.watchHours === "number" ? entry.watchHours * 60 : undefined) ??
-          0
-      ) || 0
-    )
-
-    const sourceTypeRaw = String(entry.sourceType || entry.type || "")
-    const sourceType: ScheduledClipItem["sourceType"] =
-      sourceTypeRaw.toLowerCase().includes("gen") || entry.isAiGenerated === true
-        ? "AI Generated"
-        : sourceTypeRaw.toLowerCase().includes("upload")
-          ? "Uploaded"
-          : "AI Clipped"
-
-    output.push({
-      id,
-      title: displayTitle,
-      description,
-      sourceType,
-      sourceLabel: String(entry.sourceLabel || entry.chapterLabel || "Account Library"),
-      category: (entry.category as VideoCategoryMode) || "AI Video",
-      language,
-      aspectRatio,
-      durationSec,
-      scheduledFor: scheduledRaw,
-      calendarDayIndex: Math.max(1, Math.min(30, dayNum)),
-      platform:
-        entry.platform === "Instagram Reels" || entry.platform === "Both"
-          ? entry.platform
-          : "YouTube Shorts",
-      status,
-      hookScore,
-      sha256,
-      viewsCount,
-      watchMinutes,
-      viewsEstimate:
-        viewsCount > 0
-          ? `${formatCompactCount(viewsCount)} real views`
-          : status === "published"
-            ? "Live on channel"
-            : `Hook ${hookScore}/100 · Ready`,
-      thumbnailHeadline: String(
-        entry.thumbnailHeadline || displayTitle.slice(0, 22).toUpperCase()
-      ),
-      thumbnailSubtext: String(entry.thumbnailSubtext || `${aspectRatio} · ${durationSec}S`),
-      trimStartSec: Number(entry.trimStartSec || 0) || 0,
-      trimEndSec: Number(entry.trimEndSec || durationSec) || durationSec,
-      youtubeVideoId: entry.youtubeVideoId ? String(entry.youtubeVideoId) : undefined,
-      videoUrl: entry.videoUrl || entry.url ? String(entry.videoUrl || entry.url) : undefined,
-    })
+    if (seenIds.has(mapped.id)) return
+    seenIds.add(mapped.id)
+    output.push(mapped)
   })
 
   return output
@@ -737,7 +776,7 @@ function RealAccountMonetizationBar({
 }
 
 /* ============================================================================
-   4. REAL USER CONTENT LIBRARY ("MY VIDEOS" - ZERO FAKE SEEDED ITEMS)
+   4. REAL USER CONTENT LIBRARY ("MY VIDEOS" - FETCHED FROM /api/hypit/auto-clip + STORE)
    ============================================================================ */
 
 type LibraryFilterMode = "all" | "clipped" | "generated" | "posted" | "scheduled"
@@ -820,7 +859,7 @@ function RealUserContentLibrary({
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
               <Video className="h-3.5 w-3.5" />
-              Complete Content Library · Your Real Account Videos
+              Complete Content Library · Synced with My Videos &amp; Hypit DB
             </span>
             <span className="text-xs text-muted-foreground">
               {counts.total} total · {counts.clipped} AI Clipped · {counts.generated} AI Generated ·{" "}
@@ -907,7 +946,7 @@ function RealUserContentLibrary({
       {isLoading ? (
         <div className="flex min-h-40 items-center justify-center gap-2 rounded-xl border bg-background/50 p-6 text-sm text-muted-foreground">
           <Loader2 className="h-4 w-4 animate-spin text-primary" />
-          Syncing your real videos &amp; scheduled posts...
+          Fetching your real videos from /api/hypit/auto-clip &amp; local account store...
         </div>
       ) : visibleItems.length === 0 ? (
         <div className="flex min-h-40 flex-col items-center justify-center rounded-xl border border-dashed bg-background/50 p-6 text-center">
@@ -1202,7 +1241,6 @@ function ThirtyDayContentCalendar({
 
   return (
     <div className="grid min-w-0 grid-cols-1 gap-6 lg:grid-cols-3">
-      {/* Left 2 Cols: Interactive 30-Day Content Calendar */}
       <div className="min-w-0 space-y-4 rounded-2xl border bg-card p-5 lg:col-span-2">
         <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
           <div>
@@ -1374,7 +1412,6 @@ function ThirtyDayContentCalendar({
         </div>
       </div>
 
-      {/* Right Col: Recent Posted Videos (Real Account Videos Only) */}
       <div className="min-w-0 space-y-3 rounded-2xl border bg-card p-5">
         <div className="flex items-center justify-between">
           <div>
@@ -1638,6 +1675,7 @@ function AutoClipStudioSection({
 
         const newClip: ScheduledClipItem = {
           id: `clip-${Date.now()}`,
+          backendSource: "store-video",
           title: topicInput.trim() || `${category} Clip (${aspectRatio})`,
           description: scriptText.trim(),
           sourceType: isClipped ? "AI Clipped" : "AI Generated",
@@ -1691,7 +1729,6 @@ function AutoClipStudioSection({
       id="hypit-studio"
       className="yta-studio-section space-y-6 rounded-2xl border bg-card p-5 sm:p-7"
     >
-      {/* Top Studio Header Bar */}
       <div className="flex flex-col justify-between gap-4 border-b pb-5 lg:flex-row lg:items-center">
         <div className="space-y-1.5">
           <div className="flex flex-wrap items-center gap-2">
@@ -1734,7 +1771,6 @@ function AutoClipStudioSection({
         </div>
       </div>
 
-      {/* Category Preset Strip */}
       <div className="space-y-2.5">
         <div className="flex items-center justify-between text-xs font-medium text-muted-foreground">
           <span className="inline-flex items-center gap-1.5">
@@ -1784,7 +1820,6 @@ function AutoClipStudioSection({
         </div>
       </div>
 
-      {/* Status Notice Banner */}
       {statusNotice && (
         <div
           role="status"
@@ -1811,9 +1846,7 @@ function AutoClipStudioSection({
         </div>
       )}
 
-      {/* Main 12-Column Studio Grid */}
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
-        {/* Left 7 Cols: Source, Aspect Ratio, Language, Hook & Script Builder */}
         <div className="space-y-5 xl:col-span-7">
           <div className="space-y-3 rounded-xl border bg-background/60 p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -2161,7 +2194,6 @@ function AutoClipStudioSection({
           </div>
         </div>
 
-        {/* Right 5 Cols: Live Canvas Frame Preview + Storyboard Scene Lock */}
         <div className="space-y-5 xl:col-span-5">
           <div className="flex flex-col items-center justify-between gap-4 rounded-xl border bg-zinc-950 p-4 text-white">
             <div className="flex w-full items-center justify-between text-xs text-zinc-400">
@@ -2402,7 +2434,6 @@ function PublishingQueueSection({
       id="publishing-queue"
       className="grid grid-cols-1 gap-6 xl:grid-cols-12"
     >
-      {/* Left 8 Cols: Clip Queue Manager */}
       <div className="space-y-4 rounded-2xl border bg-card p-5 sm:p-6 xl:col-span-8">
         <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
           <div>
@@ -2410,7 +2441,7 @@ function PublishingQueueSection({
               Publishing Queue &amp; Clip Trimmer ({queueItems.length})
             </h3>
             <p className="text-sm text-muted-foreground">
-              Review hook scores, fine-tune clip duration, pause/resume slots, or publish immediately.
+              Synced with /api/hypit/auto-clip &amp; Schedule — review hook scores, trim duration, or publish immediately.
             </p>
           </div>
 
@@ -2620,7 +2651,6 @@ function PublishingQueueSection({
         )}
       </div>
 
-      {/* Right 4 Cols: Pipeline Safeguards + Live Activity Log */}
       <div className="space-y-4 rounded-2xl border bg-card p-5 sm:p-6 xl:col-span-4">
         <div className="flex items-center justify-between">
           <h3 className="text-lg font-bold tracking-tight">Workflow Telemetry &amp; Guards</h3>
@@ -2688,7 +2718,7 @@ function PublishingQueueSection({
 }
 
 /* ============================================================================
-   8. MAIN DASHBOARD PAGE (100% REAL USER DATA + ZERO DELETED FEATURES)
+   8. MAIN DASHBOARD PAGE (END-TO-END REAL DATA FETCH FROM HYPIT + STORE + YT API)
    ============================================================================ */
 
 export default function DashboardPage() {
@@ -2752,31 +2782,84 @@ export default function DashboardPage() {
     }
 
     let list: ChannelOption[] = []
-    const storeCollectedRecords: unknown[] = []
+    const storeCollectedRecords: ScheduledClipItem[] = []
 
-    if (user?.id && store) {
+    // 1. Exact same local user + orphaned channel repair + store.getVideos() pipeline as my-videos & schedule
+    if (store) {
       try {
-        if (typeof store.getChannels === "function") {
-          const raw = store.getChannels(user.id)
-          if (Array.isArray(raw) && raw.length > 0) {
-            list = raw
+        const localUser =
+          (user?.email ? store.getUserByEmail(user.email) : null) ||
+          (user?.id ? store.getUserById(user.id) : null)
+
+        if (localUser) {
+          store.repairOrphanedChannelsForSingleUser(localUser.id)
+          const userChannels = store.getChannels(localUser.id)
+          if (Array.isArray(userChannels) && userChannels.length > 0) {
+            list = userChannels
           }
-        }
-        if (typeof (store as unknown as Record<string, unknown>).getVideos === "function") {
-          const vids = (store as unknown as { getVideos: (uid: string) => unknown[] }).getVideos(
-            user.id
-          )
-          if (Array.isArray(vids)) storeCollectedRecords.push(...vids)
-        }
-        if (typeof (store as unknown as Record<string, unknown>).getScheduledPosts === "function") {
-          const sched = (
-            store as unknown as { getScheduledPosts: (uid: string) => unknown[] }
-          ).getScheduledPosts(user.id)
-          if (Array.isArray(sched)) storeCollectedRecords.push(...sched)
+          const channelIds = new Set(userChannels.map((c) => c.id))
+          const allStoreVideos = store.getVideos()
+          const filteredVideos =
+            channelIds.size > 0
+              ? allStoreVideos.filter((v) => channelIds.has(v.channelId))
+              : allStoreVideos
+
+          filteredVideos.forEach((v, idx) => {
+            storeCollectedRecords.push(
+              normalizeStoreVideoItem(v as unknown as Record<string, unknown>, idx)
+            )
+          })
+
+          const userNotifs = getNotifications(localUser.id)
+          if (Array.isArray(userNotifs) && userNotifs.length > 0) {
+            setActivityLogs((prev) => {
+              if (prev.length > 0) return prev
+              return userNotifs.slice(0, 8).map((n) => ({
+                id: n.id,
+                timestamp: new Date(n.createdAt).toLocaleTimeString([], {
+                  hour: "2-digit",
+                  minute: "2-digit",
+                }),
+                action: n.title,
+                detail: n.message,
+                level:
+                  n.type === "video-live" || n.type === "video-approved"
+                    ? "success"
+                    : n.type === "video-failed" || n.type === "video-rejected"
+                      ? "warning"
+                      : "info",
+              }))
+            })
+          }
+        } else {
+          // Fallback: check all local channels & videos in store
+          const allChannels = store.getChannels()
+          if (allChannels.length > 0) list = allChannels
+          store.getVideos().forEach((v, idx) => {
+            storeCollectedRecords.push(
+              normalizeStoreVideoItem(v as unknown as Record<string, unknown>, idx)
+            )
+          })
         }
       } catch (error) {
-        console.error("Could not load user store data:", error)
+        console.error("Could not load local store data:", error)
       }
+    }
+
+    // Also read ytauto_next_video_plan from localStorage if present (used by schedule/page.tsx)
+    try {
+      const savedPlanRaw = window.localStorage.getItem("ytauto_next_video_plan")
+      if (savedPlanRaw) {
+        const parsedPlan = JSON.parse(savedPlanRaw)
+        const planArr = Array.isArray(parsedPlan) ? parsedPlan : [parsedPlan]
+        planArr.forEach((p, idx) => {
+          if (p && typeof p === "object") {
+            storeCollectedRecords.push(normalizeHypitClipItem(p as Record<string, unknown>, idx))
+          }
+        })
+      }
+    } catch {
+      // ignore invalid plan json
     }
 
     setChannels(list)
@@ -2803,14 +2886,15 @@ export default function DashboardPage() {
       ? "User Account Store"
       : "Not Connected"
 
+    // 2. Fetch real backend data from /api/hypit/auto-clip, /api/hypit/references, /api/youtube/status, /api/youtube/analytics
     try {
-      const [statusRes, analyticsRes, videosRes, scheduleRes] = await Promise.allSettled([
+      const [statusRes, analyticsRes, hypitAutoClipRes, hypitRefsRes] = await Promise.allSettled([
         fetch("/api/youtube/status", { cache: "no-store" }),
         fetch(`/api/youtube/analytics?channelId=${encodeURIComponent(activeChId)}`, {
           cache: "no-store",
         }),
-        fetch("/api/videos", { cache: "no-store" }),
-        fetch("/api/schedule", { cache: "no-store" }),
+        fetch("/api/hypit/auto-clip", { cache: "no-store" }),
+        fetch("/api/hypit/references", { cache: "no-store" }),
       ])
 
       if (statusRes.status === "fulfilled" && statusRes.value.ok) {
@@ -2851,35 +2935,53 @@ export default function DashboardPage() {
         }
       }
 
-      const apiRecords: unknown[] = []
-      if (videosRes.status === "fulfilled" && videosRes.value.ok) {
-        const vData = await videosRes.value.json().catch(() => null)
-        const vList = Array.isArray(vData)
-          ? vData
-          : Array.isArray(vData?.videos)
-            ? vData.videos
-            : Array.isArray(vData?.items)
-              ? vData.items
+      const hypitClips: ScheduledClipItem[] = []
+      if (hypitAutoClipRes.status === "fulfilled" && hypitAutoClipRes.value.ok) {
+        const hData = await hypitAutoClipRes.value.json().catch(() => null)
+        const rawQueue = Array.isArray(hData?.queue)
+          ? hData.queue
+          : Array.isArray(hData?.clips)
+            ? hData.clips
+            : Array.isArray(hData)
+              ? hData
               : []
-        apiRecords.push(...vList)
+
+        rawQueue.forEach((item: unknown, idx: number) => {
+          if (item && typeof item === "object") {
+            hypitClips.push(normalizeHypitClipItem(item as Record<string, unknown>, idx))
+          }
+        })
       }
 
-      if (scheduleRes.status === "fulfilled" && scheduleRes.value.ok) {
-        const sData = await scheduleRes.value.json().catch(() => null)
-        const sList = Array.isArray(sData)
-          ? sData
-          : Array.isArray(sData?.items)
-            ? sData.items
-            : Array.isArray(sData?.queue)
-              ? sData.queue
-              : []
-        apiRecords.push(...sList)
+      if (hypitRefsRes.status === "fulfilled" && hypitRefsRes.value.ok) {
+        const rData = await hypitRefsRes.value.json().catch(() => null)
+        const refs = Array.isArray(rData?.references)
+          ? rData.references
+          : Array.isArray(rData)
+            ? rData
+            : []
+        if (refs.length > 0 && hypitClips.length === 0) {
+          refs.forEach((ref: unknown, idx: number) => {
+            if (ref && typeof ref === "object") {
+              const rObj = ref as Record<string, unknown>
+              if (rObj.title || rObj.videoUrl) {
+                hypitClips.push(normalizeHypitClipItem(rObj, idx))
+              }
+            }
+          })
+        }
       }
 
-      const mergedRealItems = normalizeRealAccountItems([
-        ...apiRecords,
-        ...storeCollectedRecords,
-      ])
+      // Merge all real items (Hypit DB queue + Local Store videos) without duplicates
+      const combined = [...hypitClips, ...storeCollectedRecords]
+      const uniqueMap = new Map<string, ScheduledClipItem>()
+      for (const item of combined) {
+        const dedupeKey = item.publishId || item.id
+        if (!uniqueMap.has(dedupeKey)) {
+          uniqueMap.set(dedupeKey, item)
+        }
+      }
+      const mergedRealItems = Array.from(uniqueMap.values())
 
       if (mergedRealItems.length > 0) {
         setQueueItems((prev) => {
@@ -2904,7 +3006,7 @@ export default function DashboardPage() {
             viewsLabel:
               (item.viewsCount || 0) > 0
                 ? `${formatCompactCount(item.viewsCount || 0)} views`
-                : "Live on YouTube",
+                : "Posted on channel",
             viewsCount: item.viewsCount,
           }))
 
@@ -2939,7 +3041,7 @@ export default function DashboardPage() {
     } finally {
       setChannelsLoaded(true)
     }
-  }, [user?.id, user?.name])
+  }, [user?.id, user?.email, user?.name])
 
   useEffect(() => {
     if (typeof window === "undefined") return
@@ -3001,6 +3103,9 @@ export default function DashboardPage() {
 
   useEffect(() => {
     void loadChannelsAndStatus()
+    const onFocus = () => void loadChannelsAndStatus()
+    window.addEventListener("focus", onFocus)
+    return () => window.removeEventListener("focus", onFocus)
   }, [loadChannelsAndStatus])
 
   const handleSelectTab = (tab: StudioWorkspaceTab) => {
@@ -3035,21 +3140,45 @@ export default function DashboardPage() {
   const handlePushToQueue = (newClip: ScheduledClipItem) => {
     setQueueItems((prev) => [newClip, ...prev])
 
-    if (user?.id && store && typeof (store as unknown as Record<string, unknown>).addVideo === "function") {
+    if (store) {
       try {
-        ;(store as unknown as { addVideo: (uid: string, v: unknown) => void }).addVideo(
-          user.id,
-          newClip
-        )
+        const localUser =
+          (user?.email ? store.getUserByEmail(user.email) : null) ||
+          (user?.id ? store.getUserById(user.id) : null)
+        const userChannels = localUser ? store.getChannels(localUser.id) : store.getChannels()
+        const targetChId = userChannels[0]?.id || selectedChannel
+        if (userChannels.length > 0) {
+          store.createVideo({
+            channelId: targetChId,
+            title: newClip.title,
+            status: "pending-approval",
+            scheduledDate: new Date().toISOString(),
+            views: 0,
+            likes: 0,
+            comments: 0,
+            thumbnail: "/characters/brain.png",
+            topic: newClip.title,
+            description: newClip.description,
+            script: newClip.description,
+            videoType: newClip.aspectRatio === "16:9" ? "long" : "shorts",
+            videoDurationSeconds: newClip.durationSec,
+          })
+        }
       } catch {
-        // ignore store write error
+        // ignore quota or missing channel errors
       }
     }
 
-    void fetch("/api/videos", {
+    void fetch("/api/hypit/auto-clip", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...newClip, userId: user?.id, channelId: selectedChannel }),
+      body: JSON.stringify({
+        action: "create",
+        title: newClip.title,
+        storySummary: newClip.description,
+        platform: newClip.platform,
+        durationSeconds: newClip.durationSec,
+      }),
     }).catch(() => {})
   }
 
@@ -3065,6 +3194,7 @@ export default function DashboardPage() {
         const title = `Video #${serial} · ${preset.sampleTopic} (Day ${day} Slot)`
         generated.push({
           id: `cal-day-${day}-${Date.now()}`,
+          backendSource: "local-plan",
           title,
           description: preset.sampleScript,
           sourceType: "AI Generated",
@@ -3105,10 +3235,20 @@ export default function DashboardPage() {
     patch: Partial<Pick<ScheduledClipItem, "title" | "scheduledFor" | "platform">>
   ) => {
     setQueueItems((prev) => prev.map((item) => (item.id === id ? { ...item, ...patch } : item)))
-    void fetch(`/api/videos/${encodeURIComponent(id)}`, {
-      method: "PATCH",
+    if (store) {
+      try {
+        store.updateVideo(id, {
+          title: patch.title,
+          scheduledTime: patch.scheduledFor,
+        })
+      } catch {
+        // ignore if not in local store
+      }
+    }
+    void fetch("/api/hypit/auto-clip", {
+      method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(patch),
+      body: JSON.stringify({ action: "update", publishId: id, ...patch }),
     }).catch(() => {})
     appendActivity("Updated Video Metadata", `Saved changes for #${id}`, "info")
   }
@@ -3141,15 +3281,32 @@ export default function DashboardPage() {
           return updatedRecent
         })
 
-        void fetch("/api/videos/publish", {
+        if (targetClip.backendSource === "store-video" && store) {
+          try {
+            store.updateVideo(targetClip.id, {
+              status: "live",
+              uploadedAt: new Date().toISOString(),
+            })
+          } catch {
+            // ignore
+          }
+        }
+
+        void fetch("/api/hypit/auto-clip", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            id: targetClip.id,
-            title: targetClip.title,
-            platform: targetClip.platform,
-            userId: user?.id,
-            channelId: selectedChannel,
+            action: "publish-now",
+            publishId: targetClip.publishId || targetClip.id,
+          }),
+        }).catch(() => {})
+      } else if (nextStatus === "paused" || nextStatus === "queued") {
+        void fetch("/api/hypit/auto-clip", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: nextStatus === "paused" ? "pause" : "resume",
+            publishId: targetClip?.publishId || id,
           }),
         }).catch(() => {})
       }
@@ -3193,7 +3350,9 @@ export default function DashboardPage() {
 
   const handleDeleteItem = (id: string) => {
     setQueueItems((prev) => prev.filter((item) => item.id !== id))
-    void fetch(`/api/videos/${encodeURIComponent(id)}`, { method: "DELETE" }).catch(() => {})
+    void fetch(`/api/hypit/auto-clip?publishId=${encodeURIComponent(id)}`, {
+      method: "DELETE",
+    }).catch(() => {})
     appendActivity("Removed From Queue", `Deleted clip #${id}`, "warning")
   }
 
@@ -3694,7 +3853,7 @@ export default function DashboardPage() {
                 <QuickActions />
               </section>
 
-              {/* Live Schedule Tracker Banner synced with Real Account Schedule */}
+              {/* Live Schedule Tracker Banner synced with /api/hypit/auto-clip */}
               <section className="rounded-2xl border border-primary/25 bg-card p-5 sm:p-6">
                 <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
                   <div className="space-y-1.5">
@@ -3704,7 +3863,7 @@ export default function DashboardPage() {
                         Duplicate Guard + Copyright &amp; Credit Shield Active
                       </span>
                       <span className="rounded-full border bg-muted/60 px-2.5 py-0.5 font-mono text-xs">
-                        Real Account Synced: {queueItems.length} clips
+                        Hypit + Store Synced: {queueItems.length} clips
                       </span>
                     </div>
                     <h3 className="text-lg font-bold tracking-tight sm:text-xl">
@@ -3713,7 +3872,7 @@ export default function DashboardPage() {
                         : "All scheduled clips are up to date — create or schedule your next video in Studio"}
                     </h3>
                     <p className="text-xs text-muted-foreground sm:text-sm">
-                      All scheduled items, SHA-256 hashes, and Pause / Publish Now controls stay aligned between your Dashboard, Account Store, and Schedule page.
+                      All scheduled items, SHA-256 hashes, and Pause / Publish Now controls stay aligned between your Dashboard, My Videos, and Schedule page.
                     </p>
                   </div>
 
@@ -3726,7 +3885,7 @@ export default function DashboardPage() {
                         void loadChannelsAndStatus()
                         appendActivity(
                           "Account Schedule Refreshed",
-                          "Synced real account data into Dashboard.",
+                          "Synced /api/hypit/auto-clip & local store into Dashboard.",
                           "info"
                         )
                       }}
@@ -3789,7 +3948,7 @@ export default function DashboardPage() {
           {!channelsLoaded && (
             <p className="flex items-center gap-2 text-xs text-muted-foreground">
               <RefreshCw className="h-3 w-3 animate-spin" />
-              Loading real account &amp; channel data...
+              Loading real account, Hypit DB &amp; channel data...
             </p>
           )}
         </main>
