@@ -198,6 +198,15 @@ export async function POST(request: NextRequest) {
   const proxied = await proxyToRenderWorker(request, "POST", uid, rawBody);
   if (proxied) return proxied;
 
+  // On Vercel the heavy work (yt-dlp, ffmpeg, big files) can never finish inside its 60s limit.
+  // If the Render worker did not answer, say so in clean JSON instead of timing out with an HTML error page.
+  if (process.env.VERCEL && (process.env.RENDER_WORKER_URL || "").trim()) {
+    return NextResponse.json(
+      { error: "Video server (Render) abhi jawab nahi de raha. 1 minute baad dobara try karein." },
+      { status: 503 }
+    );
+  }
+
   const userId = uid;
   if (!userId) return NextResponse.json({ error: "Authentication required." }, { status: 401 });
 
