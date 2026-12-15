@@ -2886,6 +2886,29 @@ function PublishingQueueSection({
             ))}
           </div>
 
+          <div className="flex flex-wrap items-center gap-1.5">
+            {(
+              [
+                { id: "", label: "All Platforms" },
+                { id: "YouTube Shorts", label: "YouTube Shorts" },
+                { id: "Instagram Reels", label: "Instagram Reels" },
+              ] as const
+            ).map((plat) => (
+              <button
+                key={plat.label}
+                type="button"
+                onClick={() => setSearchTerm(plat.id)}
+                className={`rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition ${
+                  searchTerm.toLowerCase() === plat.id.toLowerCase()
+                    ? "border-purple-500/50 bg-purple-500/15 text-purple-300"
+                    : "bg-background text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                {plat.label}
+              </button>
+            ))}
+          </div>
+
           <div className="flex items-center gap-2 rounded-lg border bg-background px-3 py-1.5 text-xs sm:w-56">
             <Search className="h-3.5 w-3.5 text-muted-foreground" />
             <input
@@ -4304,7 +4327,7 @@ export default function DashboardPage() {
                         Duplicate Guard + Copyright &amp; Credit Shield Active
                       </span>
                       <span className="rounded-full border bg-muted/60 px-2.5 py-0.5 font-mono text-xs">
-                        Live DB Synced: {queueSummary.uniqueCount} clips
+                        Unique Clips: {queueSummary.uniqueCount} ({queueSummary.publishedCount} Published · {queueSummary.queuedCount} Scheduled)
                       </span>
                     </div>
                     <h3 className="text-lg font-bold tracking-tight sm:text-xl">
