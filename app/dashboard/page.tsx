@@ -1,160 +1,44 @@
-"use client"
+﻿"use client"
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 import {
   Activity,
   AlertCircle,
-  AlertTriangle,
-  ArrowDown,
-  ArrowLeft,
   ArrowRight,
-  ArrowUp,
   ArrowUpRight,
-  AudioLines,
-  Award,
   BarChart3,
-  Bell,
-  Bookmark,
-  BookOpen,
-  Box,
-  Briefcase,
   Calendar,
   CalendarClock,
-  CalendarDays,
-  Camera,
-  Check,
   CheckCircle2,
-  ChevronDown,
-  ChevronLeft,
-  ChevronRight,
-  ChevronUp,
   Clapperboard,
   Clock,
-  Cloud,
-  Code2,
-  Compass,
   Copy,
-  Cpu,
-  CreditCard,
-  Database,
-  Download,
-  Edit3,
-  ExternalLink,
-  Eye,
-  EyeOff,
-  FileCode2,
-  FileJson,
-  FileSpreadsheet,
-  FileText,
   FileVideo,
   Film,
-  Filter,
-  Flame,
-  FolderKanban,
-  FolderOpen,
-  Gauge,
-  Globe,
-  Hash,
-  Headphones,
-  Heart,
-  HelpCircle,
-  History,
-  Home,
-  Image as ImageIcon,
-  Inbox,
-  Info,
-  Instagram,
-  KeyRound,
   Languages,
-  Layers,
-  Layers3,
   LayoutDashboard,
   LayoutGrid,
   Lightbulb,
   Link2,
-  ListChecks,
   Loader2,
-  Lock,
-  Mail,
-  MapPin,
   Maximize2,
-  Megaphone,
-  MessageSquare,
-  Mic,
   Mic2,
-  Minimize2,
-  MonitorPlay,
-  Moon,
-  MoreHorizontal,
-  MoreVertical,
-  Music,
-  Package,
   Pause,
-  Percent,
-  PieChart,
   Play,
-  Plus,
-  PlusCircle,
-  PocketKnife,
-  Presentation,
-  Printer,
-  Radio,
-  Receipt,
   RefreshCw,
-  Repeat,
   Rocket,
-  RotateCcw,
-  RotateCw,
-  Save,
-  ScanLine,
-  Scissors,
   Search,
-  Send,
-  Server,
-  Settings,
-  Share2,
-  Shield,
-  ShieldAlert,
   ShieldCheck,
-  ShoppingBag,
-  Shuffle,
-  Sliders,
-  SlidersHorizontal,
-  Smartphone,
   Sparkles,
-  Square,
-  Star,
-  StopCircle,
-  Subtitles,
-  Sun,
-  Tag,
-  Target,
-  Terminal,
-  ThumbsUp,
-  Timer,
   Trash2,
   TrendingUp,
   Tv,
-  Type,
-  Unlock,
-  Unplug,
   Upload,
   UploadCloud,
-  User,
-  UserCheck,
-  Users,
-  Video,
-  Volume2,
-  VolumeX,
-  Wallet,
   Wand2,
   WandSparkles,
-  Wifi,
-  Workflow,
-  Wrench,
   X,
-  XCircle,
   Youtube,
   Zap,
 } from "lucide-react"
@@ -252,14 +136,12 @@ export interface CategoryPresetConfig {
   sampleScript: string
   thumbHeadline: string
   thumbSubtext: string
-  accentHex: string
 }
 
 export interface VoiceOptionConfig {
   id: VoiceProfileId
   label: string
   langHint: string
-  pitchLabel: string
   paceWpm: number
   sampleLine: string
 }
@@ -272,10 +154,28 @@ export interface ActivityLogEntry {
   level: "info" | "success" | "warning"
 }
 
+export interface RecentVideoRecord {
+  id: string
+  title: string
+  platform: string
+  publishedAt: string
+  sha256: string
+  durationSec: number
+}
+
 const CHANNEL_STORAGE_KEY = "yta_selected_channel_v2"
 const WORKSPACE_TAB_KEY = "yta_workspace_tab_v2"
 const QUEUE_STORAGE_KEY = "yta_scheduled_queue_v3"
 const ACTIVITY_STORAGE_KEY = "yta_activity_logs_v2"
+const RECENT_VIDEOS_STORAGE_KEY = "yta_recent_videos_v1"
+
+const SCHEDULE_STORAGE_KEYS = [
+  QUEUE_STORAGE_KEY,
+  "yta_schedule_queue_v1",
+  "youtubeauto_schedule_items",
+  "yta_scheduled_posts",
+  "scheduled_videos_queue",
+]
 
 const CATEGORY_PRESETS: CategoryPresetConfig[] = [
   {
@@ -292,7 +192,6 @@ const CATEGORY_PRESETS: CategoryPresetConfig[] = [
       "90% log pehle 3 second mein scroll kar dete hain kyunki unka hook weak hota hai. Pehla rule: seedha result dikhao, background story baad mein. Dusra rule: har 4 second mein visual ya text shift karo. Teesra rule: end mein ek clear takeaway chhodo jo log save karein.",
     thumbHeadline: "TOP 1% RULE",
     thumbSubtext: "STOP SCROLLING NOW",
-    accentHex: "#38bdf8",
   },
   {
     id: "preset-cinematic",
@@ -308,7 +207,6 @@ const CATEGORY_PRESETS: CategoryPresetConfig[] = [
       "Before the notifications start ringing, the world feels unhurried. Great creative work rarely happens in panic; it happens in deliberate blocks of uninterrupted attention. Protect the first ninety minutes of your day and watch your output compound.",
     thumbHeadline: "QUIET FOCUS",
     thumbSubtext: "90-MIN DEEP EDGE",
-    accentHex: "#a855f7",
   },
   {
     id: "preset-ai-video",
@@ -321,10 +219,9 @@ const CATEGORY_PRESETS: CategoryPresetConfig[] = [
     sampleTopic: "How one AI video workflow replaces 4 hours of manual cutting",
     sampleSourceUrl: "https://youtube.com/watch?v=jNQXAC9IVRw",
     sampleScript:
-      "Ek lamba video edit karne mein pehle 4 ghante lagte the—trimming, captions, resizing, aur scheduling. Ab aap source link ya prompt dete ho, scenes lock hote hain, karaoke captions sync hote hain, aur clips queue mein schedule ho jaate hain.",
+      "Ek lamba video edit karne mein pehle 4 ghante lagte hain—trimming, captions, resizing, aur scheduling. Ab aap source link ya prompt dete ho, scenes lock hote hain, karaoke captions sync hote hain, aur clips queue mein schedule ho jaate hain.",
     thumbHeadline: "4 HRS -> 5 MINS",
     thumbSubtext: "AI CLIP ENGINE",
-    accentHex: "#10b981",
   },
   {
     id: "preset-jee-study",
@@ -340,7 +237,6 @@ const CATEGORY_PRESETS: CategoryPresetConfig[] = [
       "Exam hall mein sabse zyada silly mistakes sign convention aur torque axis choose karne mein hoti hain. Pehle reference frame fix karo, phir free-body diagram banao. Ye 15-second check aapke 4 marks bacha sakta hai.",
     thumbHeadline: "4 MARKS TRAP",
     thumbSubtext: "TORQUE AXIS FIX",
-    accentHex: "#f59e0b",
   },
   {
     id: "preset-finance-tech",
@@ -356,7 +252,6 @@ const CATEGORY_PRESETS: CategoryPresetConfig[] = [
       "Trying to time every dip usually means missing the strongest recovery days. Whether you are compounding capital or shipping code every week, staying in the game longer beats chasing perfection once.",
     thumbHeadline: "STAY IN THE GAME",
     thumbSubtext: "COMPOUNDING EDGE",
-    accentHex: "#6366f1",
   },
   {
     id: "preset-recap",
@@ -372,7 +267,6 @@ const CATEGORY_PRESETS: CategoryPresetConfig[] = [
       "Sabko laga khel yahin khatam ho gaya, lekin asli twist abhi baaki tha. Jab har raasta band dikhta hai, tabhi hero ek aisa kadam uthata hai jo kisi ne expect nahi kiya tha.",
     thumbHeadline: "ASLI TWIST",
     thumbSubtext: "CLIMAX BREAKDOWN",
-    accentHex: "#ec4899",
   },
 ]
 
@@ -381,7 +275,6 @@ const VOICE_PROFILES: VoiceOptionConfig[] = [
     id: "aarav-energetic",
     label: "Aarav (High-Energy Creator)",
     langHint: "Hinglish / English",
-    pitchLabel: " Crisp · +4% Pace",
     paceWpm: 168,
     sampleLine: "Ruko! Ye 30 second ka rule aapke agle 10 videos ka retention badal dega.",
   },
@@ -389,7 +282,6 @@ const VOICE_PROFILES: VoiceOptionConfig[] = [
     id: "kavya-storyteller",
     label: "Kavya (Warm Storyteller)",
     langHint: "Hindi / Hinglish",
-    pitchLabel: " Expressive · Natural",
     paceWpm: 146,
     sampleLine: "Har badi kahani ek chhoti si shuruaat se banti hai—bas rukna mat.",
   },
@@ -397,7 +289,6 @@ const VOICE_PROFILES: VoiceOptionConfig[] = [
     id: "kabir-deep",
     label: "Kabir (Deep Documentary)",
     langHint: "English / Hindi",
-    pitchLabel: " Low Baritone · Calm",
     paceWpm: 138,
     sampleLine: "When noise fades away, structure and clarity take over.",
   },
@@ -405,7 +296,6 @@ const VOICE_PROFILES: VoiceOptionConfig[] = [
     id: "riya-explain",
     label: "Riya (Clear Mentor)",
     langHint: "Hinglish / English",
-    pitchLabel: " Balanced · Studio",
     paceWpm: 156,
     sampleLine: "Step one simple hai, step two practical hai, aur step three immediately apply hota hai.",
   },
@@ -414,8 +304,9 @@ const VOICE_PROFILES: VoiceOptionConfig[] = [
 const INITIAL_QUEUE_ITEMS: ScheduledClipItem[] = [
   {
     id: "v2",
-    title: "Video #2 · 5 Times Lawyers SHOCKED The Judges Ft. Akshay Kumar, Ravi Kishan & More | Netflix India - Chapter 1 (0:00 - 0:24) (Part 1/3)",
-    sourceLabel: "Instagram Reels · SHA-256: 5b822664e48d... | Audio Hash: cdb31a770f...",
+    title:
+      "Video #2 · 5 Times Lawyers SHOCKED The Judges Ft. Akshay Kumar, Ravi Kishan & More | Netflix India - Chapter 1 (0:00 - 0:24) (Part 1/3)",
+    sourceLabel: "SHA-256: 5b822664e48d... | Audio Hash: cdb31a770f...",
     category: "Movie & Story Recap",
     language: "Hinglish",
     aspectRatio: "9:16",
@@ -434,7 +325,7 @@ const INITIAL_QUEUE_ITEMS: ScheduledClipItem[] = [
   {
     id: "v4",
     title: "Video #4 · OMG 2 | Pankaj Tripathi, Yami Gautam - Chapter 1 (0:00 - 0:24) (Part 1/3)",
-    sourceLabel: "Instagram Reels · SHA-256: 499a2a50d7c3... | Audio Hash: dca48bc5eb...",
+    sourceLabel: "SHA-256: 499a2a50d7c3... | Audio Hash: dca48bc5eb...",
     category: "Movie & Story Recap",
     language: "Hindi",
     aspectRatio: "9:16",
@@ -452,8 +343,9 @@ const INITIAL_QUEUE_ITEMS: ScheduledClipItem[] = [
   },
   {
     id: "v6",
-    title: "Video #6 · 5 Times Lawyers SHOCKED The Judges Ft. Akshay Kumar, Ravi Kishan & More | Netflix India - Chapter 2 (4:47 - 5:13) (Part 2/3)",
-    sourceLabel: "Instagram Reels · SHA-256: ef6f703dadf5... | Audio Hash: 3a1bd7bbdd...",
+    title:
+      "Video #6 · 5 Times Lawyers SHOCKED The Judges Ft. Akshay Kumar, Ravi Kishan & More | Netflix India - Chapter 2 (4:47 - 5:13) (Part 2/3)",
+    sourceLabel: "SHA-256: ef6f703dadf5... | Audio Hash: 3a1bd7bbdd...",
     category: "Movie & Story Recap",
     language: "Hinglish",
     aspectRatio: "9:16",
@@ -472,7 +364,7 @@ const INITIAL_QUEUE_ITEMS: ScheduledClipItem[] = [
   {
     id: "v7",
     title: "Video #7 · OMG 2 | Pankaj Tripathi, Yami Gautam - Chapter 2 (4:52 - 5:17) (Part 2/3)",
-    sourceLabel: "YouTube Shorts · SHA-256: 3189fda3cc5f... | Audio Hash: f54e090a84...",
+    sourceLabel: "SHA-256: 3189fda3cc5f... | Audio Hash: f54e090a84...",
     category: "Movie & Story Recap",
     language: "Hindi",
     aspectRatio: "9:16",
@@ -491,7 +383,7 @@ const INITIAL_QUEUE_ITEMS: ScheduledClipItem[] = [
   {
     id: "v8",
     title: "Video #8 · OMG 2 | Pankaj Tripathi, Yami Gautam - Chapter 2 (4:52 - 5:17) (Part 2/3)",
-    sourceLabel: "Instagram Reels · SHA-256: 3189fda3cc5f... | Audio Hash: f54e090a84...",
+    sourceLabel: "SHA-256: 3189fda3cc5f... | Audio Hash: f54e090a84...",
     category: "Movie & Story Recap",
     language: "Hindi",
     aspectRatio: "9:16",
@@ -509,8 +401,9 @@ const INITIAL_QUEUE_ITEMS: ScheduledClipItem[] = [
   },
   {
     id: "v9",
-    title: "Video #9 · 5 Times Lawyers SHOCKED The Judges Ft. Akshay Kumar, Ravi Kishan & More | Netflix India - Chapter 3 (9:33 - 9:58) (Part 3/3)",
-    sourceLabel: "YouTube Shorts · SHA-256: 3d95751aba35... | Audio Hash: 798aa4256d...",
+    title:
+      "Video #9 · 5 Times Lawyers SHOCKED The Judges Ft. Akshay Kumar, Ravi Kishan & More | Netflix India - Chapter 3 (9:33 - 9:58) (Part 3/3)",
+    sourceLabel: "SHA-256: 3d95751aba35... | Audio Hash: 798aa4256d...",
     category: "Movie & Story Recap",
     language: "Hinglish",
     aspectRatio: "9:16",
@@ -528,8 +421,9 @@ const INITIAL_QUEUE_ITEMS: ScheduledClipItem[] = [
   },
   {
     id: "v10",
-    title: "Video #10 · 5 Times Lawyers SHOCKED The Judges Ft. Akshay Kumar, Ravi Kishan & More | Netflix India - Chapter 3 (9:33 - 9:58) (Part 3/3)",
-    sourceLabel: "Instagram Reels · SHA-256: 3d95751aba35... | Audio Hash: 798aa4256d...",
+    title:
+      "Video #10 · 5 Times Lawyers SHOCKED The Judges Ft. Akshay Kumar, Ravi Kishan & More | Netflix India - Chapter 3 (9:33 - 9:58) (Part 3/3)",
+    sourceLabel: "SHA-256: 3d95751aba35... | Audio Hash: 798aa4256d...",
     category: "Movie & Story Recap",
     language: "Hinglish",
     aspectRatio: "9:16",
@@ -548,7 +442,7 @@ const INITIAL_QUEUE_ITEMS: ScheduledClipItem[] = [
   {
     id: "v12",
     title: "Video #12 · OMG 2 | Pankaj Tripathi, Yami Gautam - Chapter 3 (9:42 - 10:07) (Part 3/3)",
-    sourceLabel: "Instagram Reels · SHA-256: 7862baf462a6... | Audio Hash: 0dc5f35280...",
+    sourceLabel: "SHA-256: 7862baf462a6... | Audio Hash: 0dc5f35280...",
     category: "Movie & Story Recap",
     language: "Hindi",
     aspectRatio: "9:16",
@@ -566,8 +460,9 @@ const INITIAL_QUEUE_ITEMS: ScheduledClipItem[] = [
   },
   {
     id: "v13",
-    title: "Video #13 · 5 Times Lawyers SHOCKED The Judges Ft. Akshay Kumar, Ravi Kishan & More | Netflix India - Chapter 1 (0:00 - 0:25) (Part 1/3)",
-    sourceLabel: "YouTube Shorts · SHA-256: 9c6c5ae1dff1... | Audio Hash: f8ce42f096...",
+    title:
+      "Video #13 · 5 Times Lawyers SHOCKED The Judges Ft. Akshay Kumar, Ravi Kishan & More | Netflix India - Chapter 1 (0:00 - 0:25) (Part 1/3)",
+    sourceLabel: "SHA-256: 9c6c5ae1dff1... | Audio Hash: f8ce42f096...",
     category: "Movie & Story Recap",
     language: "Hinglish",
     aspectRatio: "9:16",
@@ -585,8 +480,9 @@ const INITIAL_QUEUE_ITEMS: ScheduledClipItem[] = [
   },
   {
     id: "v14",
-    title: "Video #14 · 5 Times Lawyers SHOCKED The Judges Ft. Akshay Kumar, Ravi Kishan & More | Netflix India - Chapter 1 (0:00 - 0:25) (Part 1/3)",
-    sourceLabel: "Instagram Reels · SHA-256: 9c6c5ae1dff1... | Audio Hash: f8ce42f096...",
+    title:
+      "Video #14 · 5 Times Lawyers SHOCKED The Judges Ft. Akshay Kumar, Ravi Kishan & More | Netflix India - Chapter 1 (0:00 - 0:25) (Part 1/3)",
+    sourceLabel: "SHA-256: 9c6c5ae1dff1... | Audio Hash: f8ce42f096...",
     category: "Movie & Story Recap",
     language: "Hinglish",
     aspectRatio: "9:16",
@@ -604,8 +500,9 @@ const INITIAL_QUEUE_ITEMS: ScheduledClipItem[] = [
   },
   {
     id: "v15",
-    title: "Video #15 · 5 Times Lawyers SHOCKED The Judges Ft. Akshay Kumar, Ravi Kishan & More | Netflix India - Chapter 2 (4:45 - 5:11) (Part 2/3)",
-    sourceLabel: "YouTube Shorts · SHA-256: 1a3554ac9d2a... | Audio Hash: bbc05de20f...",
+    title:
+      "Video #15 · 5 Times Lawyers SHOCKED The Judges Ft. Akshay Kumar, Ravi Kishan & More | Netflix India - Chapter 2 (4:45 - 5:11) (Part 2/3)",
+    sourceLabel: "SHA-256: 1a3554ac9d2a... | Audio Hash: bbc05de20f...",
     category: "Movie & Story Recap",
     language: "Hinglish",
     aspectRatio: "9:16",
@@ -623,8 +520,9 @@ const INITIAL_QUEUE_ITEMS: ScheduledClipItem[] = [
   },
   {
     id: "v16",
-    title: "Video #16 · 5 Times Lawyers SHOCKED The Judges Ft. Akshay Kumar, Ravi Kishan & More | Netflix India - Chapter 2 (4:45 - 5:11) (Part 2/3)",
-    sourceLabel: "Instagram Reels · SHA-256: 1a3554ac9d2a... | Audio Hash: bbc05de20f...",
+    title:
+      "Video #16 · 5 Times Lawyers SHOCKED The Judges Ft. Akshay Kumar, Ravi Kishan & More | Netflix India - Chapter 2 (4:45 - 5:11) (Part 2/3)",
+    sourceLabel: "SHA-256: 1a3554ac9d2a... | Audio Hash: bbc05de20f...",
     category: "Movie & Story Recap",
     language: "Hinglish",
     aspectRatio: "9:16",
@@ -642,8 +540,9 @@ const INITIAL_QUEUE_ITEMS: ScheduledClipItem[] = [
   },
   {
     id: "v17",
-    title: "Video #17 · 5 Times Lawyers SHOCKED The Judges Ft. Akshay Kumar, Ravi Kishan & More | Netflix India - Chapter 3 (9:33 - 9:58) (Part 3/3)",
-    sourceLabel: "YouTube Shorts · SHA-256: b1e3df792765... | Audio Hash: d142df93db...",
+    title:
+      "Video #17 · 5 Times Lawyers SHOCKED The Judges Ft. Akshay Kumar, Ravi Kishan & More | Netflix India - Chapter 3 (9:33 - 9:58) (Part 3/3)",
+    sourceLabel: "SHA-256: b1e3df792765... | Audio Hash: d142df93db...",
     category: "Movie & Story Recap",
     language: "Hinglish",
     aspectRatio: "9:16",
@@ -661,8 +560,9 @@ const INITIAL_QUEUE_ITEMS: ScheduledClipItem[] = [
   },
   {
     id: "v18",
-    title: "Video #18 · 5 Times Lawyers SHOCKED The Judges Ft. Akshay Kumar, Ravi Kishan & More | Netflix India - Chapter 3 (9:33 - 9:58) (Part 3/3)",
-    sourceLabel: "Instagram Reels · SHA-256: b1e3df792765... | Audio Hash: d142df93db...",
+    title:
+      "Video #18 · 5 Times Lawyers SHOCKED The Judges Ft. Akshay Kumar, Ravi Kishan & More | Netflix India - Chapter 3 (9:33 - 9:58) (Part 3/3)",
+    sourceLabel: "SHA-256: b1e3df792765... | Audio Hash: d142df93db...",
     category: "Movie & Story Recap",
     language: "Hinglish",
     aspectRatio: "9:16",
@@ -714,21 +614,12 @@ function computePseudoSha256(seedText: string): string {
   }
   h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909)
   h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909)
-  const a = (h1 >>> 0).toString(16).padStart(8, "0");
-  const b = (h2 >>> 0).toString(16).padStart(8, "0");
-  const c = ((h1 ^ h2) >>> 0).toString(16).padStart(8, "0");
-  const d = (Math.imul(h1, h2) >>> 0).toString(16).padStart(8, "0");
-  return (a + b + c + d).repeat(2).slice(0, 64);
+  const a = (h1 >>> 0).toString(16).padStart(8, "0")
+  const b = (h2 >>> 0).toString(16).padStart(8, "0")
+  const c = ((h1 ^ h2) >>> 0).toString(16).padStart(8, "0")
+  const d = (Math.imul(h1, h2) >>> 0).toString(16).padStart(8, "0")
+  return (a + b + c + d).repeat(2).slice(0, 64)
 }
-
-
-const SCHEDULE_STORAGE_KEYS = [
-  "yta_schedule_queue_v1",
-  "youtubeauto_schedule_items",
-  "yta_scheduled_posts",
-  "scheduled_videos_queue",
-  QUEUE_STORAGE_KEY,
-]
 
 function normalizeScheduleItems(rawList: unknown[]): ScheduledClipItem[] {
   return rawList
@@ -768,7 +659,7 @@ function normalizeScheduleItems(rawList: unknown[]): ScheduledClipItem[] {
       const language: LanguageMode =
         langRaw === "Hindi" || langRaw === "English" ? langRaw : "Hinglish"
 
-      const durationSec = Number(entry.durationSec || entry.duration || 45) || 45
+      const durationSec = Number(entry.durationSec || entry.duration || 25) || 25
       const hookScore = Number(entry.hookScore || entry.copyrightScore || 97) || 97
       const sha256 = String(
         entry.sha256 || entry.videoHash || computePseudoSha256(displayTitle + id)
@@ -792,7 +683,7 @@ function normalizeScheduleItems(rawList: unknown[]): ScheduledClipItem[] {
         status,
         hookScore,
         sha256,
-        viewsEstimate: String(entry.viewsEstimate || "Copyright Safe · Unique"),
+        viewsEstimate: String(entry.viewsEstimate || "Copyright Safe (97/100) · Unique"),
         thumbnailHeadline: String(entry.thumbnailHeadline || `VIDEO #${serialNum}`),
         thumbnailSubtext: String(entry.thumbnailSubtext || "SHA-256 VERIFIED"),
         trimStartSec: Number(entry.trimStartSec || 0) || 0,
@@ -819,31 +710,25 @@ function readPersistedScheduleItems(): ScheduledClipItem[] | null {
         return normalizeScheduleItems(list)
       }
     } catch {
-      // try next key
+      // try next storage key
     }
   }
   return null
 }
 
-
-interface RecentVideoRecord {
-  id: string
-  title: string
-  platform: string
-  publishedAt: string
-  sha256: string
-  durationSec: number
-}
-
 function readPersistedRecentVideos(): RecentVideoRecord[] {
   if (typeof window === "undefined") return []
-  const keys = ["yta_recent_videos_v1", "youtubeauto_recent_videos", "recent_videos"]
+  const keys = [RECENT_VIDEOS_STORAGE_KEY, "youtubeauto_recent_videos", "recent_videos"]
   for (const k of keys) {
     try {
       const raw = window.localStorage.getItem(k)
       if (!raw) continue
       const parsed = JSON.parse(raw)
-      const arr = Array.isArray(parsed) ? parsed : Array.isArray(parsed?.videos) ? parsed.videos : []
+      const arr = Array.isArray(parsed)
+        ? parsed
+        : Array.isArray(parsed?.videos)
+          ? parsed.videos
+          : []
       if (arr.length > 0) {
         return arr.map((v: Record<string, unknown>, i: number) => ({
           id: String(v.id || `rv-${i + 1}`),
@@ -869,7 +754,7 @@ function buildScenesFromScript(
 ): StorySceneItem[] {
   const cleanScript = script.trim() || topic.trim() || "Create a high-retention short video."
   const sentences = cleanScript
-    .split(/(?<=[.!?।])s+/)
+    .split(/(?<=[.!?।])\s+/)
     .map((s) => s.trim())
     .filter(Boolean)
 
@@ -880,8 +765,8 @@ function buildScenesFromScript(
     chunks.push(sentences.slice(third, third * 2).join(" "))
     chunks.push(sentences.slice(third * 2).join(" "))
   } else {
-    const words = cleanScript.split(/s+/)
-    const partSize = Math.max(8, Math.ceil(words.length / 3))
+    const words = cleanScript.split(/\s+/).filter(Boolean)
+    const partSize = Math.max(6, Math.ceil(words.length / 3))
     for (let i = 0; i < 3; i++) {
       const slice = words.slice(i * partSize, (i + 1) * partSize).join(" ")
       chunks.push(slice || cleanScript)
@@ -906,7 +791,7 @@ function buildScenesFromScript(
     {
       title: "02 · Core Insight & Visual Proof",
       hookText: "KEY BREAKDOWN · STEP BY STEP",
-      visualPrompt: ` explanatory visual sequence illustrating "${topic}", clean depth of field, modern studio lighting, ${aspectRatio}`,
+      visualPrompt: `Visual sequence illustrating "${topic}", clean depth of field, modern studio lighting, ${aspectRatio}`,
       motion: "Parallax Drift",
       badge: "KARAOKE SYNC",
     },
@@ -921,7 +806,7 @@ function buildScenesFromScript(
 
   return [0, 1, 2].map((idx) => {
     const narration = chunks[idx] || cleanScript
-    const wordCount = Math.max(8, narration.split(/s+/).filter(Boolean).length)
+    const wordCount = Math.max(8, narration.split(/\s+/).filter(Boolean).length)
     const estimatedSec = Math.max(8, Math.min(45, Math.round((wordCount / wpm) * 60)))
     const meta = sceneMeta[idx]
 
@@ -1010,11 +895,6 @@ function AutoClipStudioSection({
 
   const fileInputRef = useRef<HTMLInputElement | null>(null)
 
-  const activePreset = useMemo(
-    () => CATEGORY_PRESETS.find((p) => p.id === activePresetId) || CATEGORY_PRESETS[0],
-    [activePresetId]
-  )
-
   const activeVoice = useMemo(
     () => VOICE_PROFILES.find((v) => v.id === voiceId) || VOICE_PROFILES[0],
     [voiceId]
@@ -1085,8 +965,8 @@ function AutoClipStudioSection({
             : `Pehle 3 second ka hook: ${generatedHook} Step 1 mein seedha core value dikhao taaki viewer scroll na kare. Step 2 mein word-by-word captions aur dynamic framing se attention hold rakho. Step 3 mein ek crisp takeaway do jisse audience comment aur share kare.`
 
       const tagBase = baseTopic
-        .replace(/[^a-zA-Z0-9s]/g, " ")
-        .split(/s+/)
+        .replace(/[^a-zA-Z0-9\s]/g, " ")
+        .split(/\s+/)
         .filter((w) => w.length > 3)
         .slice(0, 3)
         .map((w) => `#${w.charAt(0).toUpperCase()}${w.slice(1).toLowerCase()}`)
@@ -1094,7 +974,7 @@ function AutoClipStudioSection({
 
       setHookLine(generatedHook)
       setScriptText(generatedScript)
-      setHashtags(`${tagBase} #YouTubeShorts #CreatorStudio #${category.replace(/s+/g, "")}`.trim())
+      setHashtags(`${tagBase} #YouTubeShorts #CreatorStudio #${category.replace(/\s+/g, "")}`.trim())
 
       const nextScenes = buildScenesFromScript(baseTopic, generatedScript, aspectRatio, language)
       setScenes(nextScenes)
@@ -1608,7 +1488,9 @@ function AutoClipStudioSection({
                 <label className="text-xs text-muted-foreground">Publish Target</label>
                 <select
                   value={targetPlatform}
-                  onChange={(e) => setTargetPlatform(e.target.value as ScheduledClipItem["platform"])}
+                  onChange={(e) =>
+                    setTargetPlatform(e.target.value as ScheduledClipItem["platform"])
+                  }
                   className="w-full rounded-lg border bg-background px-2.5 py-2 text-xs font-medium outline-none"
                 >
                   <option value="YouTube Shorts">YouTube Shorts</option>
@@ -1671,7 +1553,9 @@ function AutoClipStudioSection({
                 <Film className="h-3.5 w-3.5" />
                 LIVE CANVAS · {aspectRatio}
               </span>
-              <span>{totalDurationSec}s total · {scenes.length} scenes</span>
+              <span>
+                {totalDurationSec}s total · {scenes.length} scenes
+              </span>
             </div>
 
             <div
@@ -1695,7 +1579,7 @@ function AutoClipStudioSection({
                 </p>
                 {karaokeEnabled && (
                   <p className="mx-auto max-w-[92%] rounded-lg bg-black/65 px-2.5 py-1.5 text-[11px] font-medium text-cyan-200">
-                    "{activeScene?.narration.slice(0, 76) || hookLine.slice(0, 76)}..."
+                    &ldquo;{activeScene?.narration.slice(0, 76) || hookLine.slice(0, 76)}...&rdquo;
                   </p>
                 )}
               </div>
@@ -1713,9 +1597,7 @@ function AutoClipStudioSection({
                   {computedHash.slice(0, 18)}…
                 </span>
               </div>
-              <p className="truncate text-zinc-400">
-                Voice sample: "{activeVoice.sampleLine}"
-              </p>
+              <p className="truncate text-zinc-400">Voice sample: &ldquo;{activeVoice.sampleLine}&rdquo;</p>
             </div>
           </div>
 
@@ -1856,7 +1738,8 @@ function PublishingQueueSection({
         !q ||
         item.title.toLowerCase().includes(q) ||
         item.category.toLowerCase().includes(q) ||
-        item.aspectRatio.toLowerCase().includes(q)
+        item.aspectRatio.toLowerCase().includes(q) ||
+        item.platform.toLowerCase().includes(q)
       return statusOk && textOk
     })
   }, [queueItems, filterStatus, searchTerm])
@@ -1996,14 +1879,15 @@ function PublishingQueueSection({
                       <span className="rounded bg-muted px-2 py-0.5 text-[11px] text-muted-foreground">
                         {item.language}
                       </span>
+                      <span className="rounded bg-muted px-2 py-0.5 text-[11px] text-muted-foreground">
+                        {item.platform}
+                      </span>
                       <span className="text-[11px] font-medium text-emerald-400">
                         Hook {item.hookScore}/100
                       </span>
                     </div>
 
-                    <h4 className="truncate text-sm font-bold sm:text-base">
-                      {item.title}
-                    </h4>
+                    <h4 className="truncate text-sm font-bold sm:text-base">{item.title}</h4>
 
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
                       <span className="inline-flex items-center gap-1">
@@ -2025,7 +1909,9 @@ function PublishingQueueSection({
                         title="Copy SHA-256 fingerprint"
                       >
                         <Copy className="h-3 w-3" />
-                        {copiedId === item.id ? "Copied SHA-256" : `SHA:${item.sha256.slice(0, 8)}`}
+                        {copiedId === item.id
+                          ? "Copied SHA-256"
+                          : `SHA:${item.sha256.slice(0, 8)}`}
                       </button>
                     </div>
                   </div>
@@ -2041,9 +1927,7 @@ function PublishingQueueSection({
                       >
                         -2s
                       </button>
-                      <span className="px-2 font-mono text-[11px] text-muted-foreground">
-                        Trim
-                      </span>
+                      <span className="px-2 font-mono text-[11px] text-muted-foreground">Trim</span>
                       <button
                         type="button"
                         onClick={() => onAdjustTrim(item.id, 2)}
@@ -2125,10 +2009,7 @@ function PublishingQueueSection({
 
         <div className="space-y-2.5">
           {activityLogs.map((entry) => (
-            <div
-              key={entry.id}
-              className="rounded-xl border bg-background/70 p-3 text-xs"
-            >
+            <div key={entry.id} className="rounded-xl border bg-background/70 p-3 text-xs">
               <div className="flex items-center justify-between gap-2">
                 <span className="font-semibold text-foreground">{entry.action}</span>
                 <span className="text-[10px] text-muted-foreground">{entry.timestamp}</span>
@@ -2189,7 +2070,6 @@ export default function DashboardPage() {
     []
   )
 
-  // Hydrate persisted tab, queue & activity logs on client mount
   useEffect(() => {
     if (typeof window === "undefined") return
     try {
@@ -2224,6 +2104,39 @@ export default function DashboardPage() {
           // keep local/persisted schedule items
         })
 
+      const persistedRecent = readPersistedRecentVideos()
+      if (persistedRecent.length > 0) {
+        setRecentVideos(persistedRecent)
+      }
+
+      fetch("/api/videos", { cache: "no-store" })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((vData) => {
+          const list = Array.isArray(vData)
+            ? vData
+            : Array.isArray(vData?.videos)
+              ? vData.videos
+              : Array.isArray(vData?.items)
+                ? vData.items
+                : null
+          if (list && list.length > 0) {
+            const mapped: RecentVideoRecord[] = list.map(
+              (v: Record<string, unknown>, idx: number) => ({
+                id: String(v.id || `api-v-${idx + 1}`),
+                title: String(v.title || v.name || `Video #${idx + 1}`),
+                platform: String(v.platform || "YouTube Shorts"),
+                publishedAt: String(v.publishedAt || v.createdAt || "Published"),
+                sha256: String(v.sha256 || computePseudoSha256(String(v.title || idx))),
+                durationSec: Number(v.durationSec || v.duration || 25) || 25,
+              })
+            )
+            setRecentVideos(mapped)
+          }
+        })
+        .catch(() => {
+          // keep persisted or live published clips
+        })
+
       const rawLogs = window.localStorage.getItem(ACTIVITY_STORAGE_KEY)
       if (rawLogs) {
         const parsedLogs = JSON.parse(rawLogs)
@@ -2236,7 +2149,6 @@ export default function DashboardPage() {
     }
   }, [])
 
-  // Persist queue updates
   useEffect(() => {
     if (typeof window === "undefined") return
     try {
@@ -2334,20 +2246,29 @@ export default function DashboardPage() {
             sha256: targetClip.sha256,
             durationSec: targetClip.durationSec,
           }
-          const updatedRecent = [entry, ...rPrev.filter((x) => x.title !== entry.title)].slice(0, 12)
+          const updatedRecent = [entry, ...rPrev.filter((x) => x.title !== entry.title)].slice(
+            0,
+            12
+          )
           try {
-            window.localStorage.setItem("yta_recent_videos_v1", JSON.stringify(updatedRecent))
+            window.localStorage.setItem(RECENT_VIDEOS_STORAGE_KEY, JSON.stringify(updatedRecent))
           } catch {
             // ignore storage errors
           }
           return updatedRecent
         })
+
         void fetch("/api/videos/publish", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ id: targetClip.id, title: targetClip.title, platform: targetClip.platform }),
+          body: JSON.stringify({
+            id: targetClip.id,
+            title: targetClip.title,
+            platform: targetClip.platform,
+          }),
         }).catch(() => {})
       }
+
       return prev.map((item) =>
         item.id === id
           ? {
@@ -2359,6 +2280,7 @@ export default function DashboardPage() {
           : item
       )
     })
+
     appendActivity(
       `Clip Status -> ${nextStatus.toUpperCase()}`,
       `Updated queue item #${id}`,
@@ -2403,7 +2325,9 @@ export default function DashboardPage() {
   }, [channels, selectedChannel, ytChannelTitle])
 
   const queueSummary = useMemo(() => {
-    const queuedCount = queueItems.filter((i) => i.status === "queued" || i.status === "ready").length
+    const queuedCount = queueItems.filter(
+      (i) => i.status === "queued" || i.status === "ready"
+    ).length
     const publishedCount = queueItems.filter((i) => i.status === "published").length
     const avgHook =
       queueItems.length > 0
@@ -2478,11 +2402,7 @@ export default function DashboardPage() {
                   </div>
                 )}
 
-                <Button
-                  type="button"
-                  onClick={() => handleSelectTab("studio")}
-                  className="gap-2"
-                >
+                <Button type="button" onClick={() => handleSelectTab("studio")} className="gap-2">
                   <Sparkles className="h-4 w-4" />
                   Auto-Clip Studio
                 </Button>
@@ -2506,7 +2426,11 @@ export default function DashboardPage() {
                   [
                     { id: "overview", label: "Overview & Create", icon: LayoutGrid },
                     { id: "studio", label: "Auto-Clip Studio", icon: WandSparkles },
-                    { id: "queue", label: `Schedule Queue (${queueSummary.queuedCount})`, icon: CalendarClock },
+                    {
+                      id: "queue",
+                      label: `Schedule Queue (${queueSummary.queuedCount})`,
+                      icon: CalendarClock,
+                    },
                     { id: "analytics", label: "Performance & Logs", icon: BarChart3 },
                   ] as const
                 ).map((tab) => {
@@ -2742,10 +2666,10 @@ export default function DashboardPage() {
                       </span>
                     </div>
                     <h3 className="text-lg font-bold tracking-tight sm:text-xl">
-                      Next Auto-Create · Video #19 · Trending Tech & AI Productivity Tips (60s Viral Short) · 15 Dec 2026, 04:34 pm
+                      Next Auto-Create · Video #19 · Trending Tech &amp; AI Productivity Tips (60s Viral Short) · 15 Dec 2026, 04:34 pm
                     </h3>
                     <p className="text-xs text-muted-foreground sm:text-sm">
-                      All scheduled items, serial numbers, SHA-256 hashes, and Pause / Post Now controls stay aligned between Dashboard and Schedule.
+                      All scheduled items, serial numbers, SHA-256 hashes, and Pause / Publish Now controls stay aligned between Dashboard and Schedule.
                     </p>
                   </div>
 
@@ -2760,7 +2684,11 @@ export default function DashboardPage() {
                           setQueueItems(synced)
                         }
                         void loadChannelsAndStatus()
-                        appendActivity("Schedule Queue Refreshed", "Synced schedule state into Dashboard.", "info")
+                        appendActivity(
+                          "Schedule Queue Refreshed",
+                          "Synced schedule state into Dashboard.",
+                          "info"
+                        )
                       }}
                       className="gap-1.5"
                     >
@@ -2781,7 +2709,7 @@ export default function DashboardPage() {
                 </div>
               </section>
 
-              {/* Queue preview inside overview */}
+              {/* Queue & Trimmer */}
               <PublishingQueueSection
                 queueItems={queueItems}
                 activityLogs={activityLogs}
@@ -2835,13 +2763,13 @@ export default function DashboardPage() {
 
                   <div className="min-w-0 space-y-4">
                     <RecentVideos channelId={selectedChannel} />
-                    <div className="rounded-xl border bg-card/70 p-4 space-y-3">
+                    <div className="space-y-3 rounded-xl border bg-card/70 p-4">
                       <div className="flex items-center justify-between">
                         <p className="text-xs font-semibold uppercase tracking-wider text-emerald-400">
                           Recent Published &amp; Live Feed
                         </p>
                         <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 font-mono text-[11px] text-emerald-400">
-                          {recentVideos.length + queueSummary.publishedCount} Published
+                          {recentVideos.length} Logged · {queueSummary.publishedCount} Published
                         </span>
                       </div>
 
