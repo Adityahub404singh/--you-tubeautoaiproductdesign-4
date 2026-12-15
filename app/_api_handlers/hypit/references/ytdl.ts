@@ -73,15 +73,16 @@ async function viaWorker(rawUrl: string, videoPath: string): Promise<boolean> {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ data: [rawUrl, key] }),
-      signal: AbortSignal.timeout(45000),
+      signal: AbortSignal.timeout(12000),
     });
     if (callRes.ok) {
       const callJson = await callRes.json().catch(() => ({}));
       const eventId = typeof callJson?.event_id === "string" ? callJson.event_id : "";
       if (eventId) {
-        const streamRes = await fetch(`${base}/gradio_api/call/download_video/${encodeURIComponent(eventId)}`, {
-          signal: AbortSignal.timeout(180000),
-        });
+        const streamRes = await fetch(
+          `${base}/gradio_api/call/download_video/${encodeURIComponent(eventId)}`,
+          { signal: AbortSignal.timeout(20000) }
+        );
         const streamText = await streamRes.text();
         let fileUrl = "";
         for (const line of streamText.split("\n")) {
@@ -100,7 +101,7 @@ async function viaWorker(rawUrl: string, videoPath: string): Promise<boolean> {
           } catch {}
         }
         if (fileUrl) {
-          const mp4Res = await fetch(fileUrl, { signal: AbortSignal.timeout(180000) });
+          const mp4Res = await fetch(fileUrl, { signal: AbortSignal.timeout(25000) });
           if (mp4Res.ok && mp4Res.body) {
             await pipeline(Readable.fromWeb(mp4Res.body as never), createWriteStream(videoPath));
             const st = await stat(videoPath).catch(() => null);
@@ -117,7 +118,7 @@ async function viaWorker(rawUrl: string, videoPath: string): Promise<boolean> {
     try {
       const r = await fetch(`${base}/download?url=${encodeURIComponent(rawUrl)}`, {
         headers: { "x-worker-key": key },
-        signal: AbortSignal.timeout(120000),
+        signal: AbortSignal.timeout(20000),
       });
       if (r.ok && r.body && !(r.headers.get("content-type") || "").includes("text/html")) {
         await pipeline(Readable.fromWeb(r.body as never), createWriteStream(videoPath));
@@ -130,8 +131,6 @@ async function viaWorker(rawUrl: string, videoPath: string): Promise<boolean> {
 }
 
 export async function downloadWithYtDlp(o: Opts): Promise<{ ok: boolean; error: string }> {
-  if (await viaWorker(o.rawUrl, o.videoPath)) return { ok: true, error: "" };
-
   const proxy = (process.env.YT_PROXY_URL || process.env.HTTPS_PROXY || "").trim();
   const cookieArgs = await getCookieArgs();
   const activeBin = await resolveBinary(o.bin);
@@ -153,8 +152,8 @@ export async function downloadWithYtDlp(o: Opts): Promise<{ ok: boolean; error: 
     "--no-playlist",
     "--no-cache-dir",
     "--js-runtimes", `node:${process.execPath}`,
-    "--retries", "2",
-    "--fragment-retries", "2",
+    "--retries", "1",
+    "--fragment-retries", "1",
     ...(o.ffmpegDir ? ["--ffmpeg-location", o.ffmpegDir] : []),
     ...(isServerless ? [] : ["--merge-output-format", "mp4"]),
     "--max-filesize", "450M",
@@ -162,22 +161,20 @@ export async function downloadWithYtDlp(o: Opts): Promise<{ ok: boolean; error: 
     "-o", o.videoPath,
   ];
 
-  const attempts: string[][] = [
-    [...common, o.rawUrl],
-    [...common, "--extractor-args", "youtube:player_client=android_vr,ios", o.rawUrl],
-  ];
-  if (proxy) {
-    attempts.unshift([...common, "--proxy", proxy, ...cookieArgs, o.rawUrl]);
+  const attempts: string[][] = [];
+  if (proxy && cookieArgs.length) {
+    attempts.push([...common, "--proxy", proxy, ...cookieArgs, o.rawUrl]);
   }
   if (cookieArgs.length) {
-    attempts.unshift([...common, ...cookieArgs, o.rawUrl]);
+    attempts.push([...common, ...cookieArgs, o.rawUrl]);
   }
+  attempts.push([...common, o.rawUrl]);
 
   let lastErr = "";
   for (const args of attempts) {
     try {
       await execFileAsync(activeBin, args, {
-        timeout: 120000,
+        timeout: isServerless ? 35000 : 120000,
         windowsHide: true,
         maxBuffer: 1024 * 1024 * 20,
         env: {
@@ -194,5 +191,10 @@ export async function downloadWithYtDlp(o: Opts): Promise<{ ok: boolean; error: 
       console.error("yt-dlp stderr:", lastErr.slice(-400));
     }
   }
+
+  if (!isServerless && await viaWorker(o.rawUrl, o.videoPath)) {
+    return { ok: true, error: "" };
+  }
+
   return { ok: false, error: lastErr };
 }
