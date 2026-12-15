@@ -684,16 +684,9 @@ async function getValidYouTubeAccessToken(userId: string, forceRefresh = false):
     orderBy: { id: "desc" },
   });
 
-  const oauthFallback = null;
-
-  const refreshToken = unwrapToken(account?.refreshToken) || unwrapToken(oauthFallback?.refresh_token) || null;
-  const currentAccessToken = unwrapToken(account?.accessToken) || unwrapToken(oauthFallback?.access_token) || null;
-  const expiryMs = account?.accessTokenExpiry
-    ? account.accessTokenExpiry.getTime()
-    : oauthFallback?.expires_at
-      ? oauthFallback.expires_at * 1000
-      : 0;
-
+  const refreshToken = unwrapToken(account?.refreshToken) || null;
+  const currentAccessToken = unwrapToken(account?.accessToken) || null;
+  const expiryMs = account?.accessTokenExpiry ? account.accessTokenExpiry.getTime() : 0;
   const isExpired = !expiryMs || expiryMs < Date.now() + 60 * 1000;
 
   if (!forceRefresh && !isExpired && currentAccessToken) {
