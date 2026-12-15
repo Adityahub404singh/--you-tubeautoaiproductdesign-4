@@ -131,11 +131,14 @@ async function proxyToRenderWorker(
     };
     const ct = request.headers.get("content-type");
     if (ct) headers["content-type"] = ct;
+    if (method === "POST") {
+      await fetch(`${workerUrl}/api/health`, { method: "GET", signal: AbortSignal.timeout(8000) }).catch(() => {});
+    }
     const init: RequestInit = {
       method,
       headers,
       cache: "no-store",
-      signal: AbortSignal.timeout(method === "GET" ? 12000 : 25000),
+      signal: AbortSignal.timeout(method === "GET" ? 35000 : 50000),
     };
     if (method !== "GET" && method !== "HEAD" && rawBody) {
       init.body = rawBody.slice(0);
@@ -370,7 +373,7 @@ export async function POST(request: NextRequest) {
       }
 
       if (!downloaded) {
-        const isRateLimited = /429|Too Many Requests|Failed to extract any player response|timeout|aborted/i.test(ytErrMsg);
+        const isRateLimited = /429|Too Many Requests|Failed to extract any player response|timeout|aborted|ENOENT/i.test(ytErrMsg);
         if (isRateLimited && ytId) {
           let fallbackTranscript = "";
           try {
