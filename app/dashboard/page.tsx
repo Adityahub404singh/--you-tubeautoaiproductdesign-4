@@ -3193,7 +3193,7 @@ export default function DashboardPage() {
             list = userChannels
           }
           const channelIds = new Set(userChannels.map((c) => c.id))
-          const allStoreVideos = store.getVideos()
+          const allStoreVideos: ReturnType<typeof store.getVideos> = []
           const filteredVideos =
             channelIds.size > 0
               ? allStoreVideos.filter((v) => channelIds.has(v.channelId))
@@ -3228,12 +3228,7 @@ export default function DashboardPage() {
           }
         } else {
           const allChannels = store.getChannels()
-          if (allChannels.length > 0) list = allChannels
-          store.getVideos().filter((v) => !/top [12] ai in 2026|how are your idia|place beyond the postcard/i.test(String(v.title || ""))).forEach((v, idx) => {
-            storeCollectedRecords.push(
-              normalizeStoreVideoItem(v as unknown as Record<string, unknown>, idx)
-            )
-          })
+          if (allChannels.length > 0) list = allChannels;
         }
       } catch (error) {
         console.error("Could not load local store data:", error)
@@ -4389,6 +4384,8 @@ export default function DashboardPage() {
     </ProtectedRoute>
   )
 }
+
+
 
 
 
