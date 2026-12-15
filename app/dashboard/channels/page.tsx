@@ -1,387 +1,422 @@
-﻿"use client";
+"use client";
 
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import Link from "next/link";
+import { useCallback, useEffect, useState } from "react";
 import {
-  Instagram,
-  Youtube,
-  RefreshCw,
-  ExternalLink,
-  Loader2,
   AlertCircle,
+  ArrowLeft,
+  ArrowUpRight,
   CheckCircle2,
+  ExternalLink,
+  Instagram,
+  Loader2,
+  RefreshCw,
+  ShieldCheck,
+  Sparkles,
+  Unplug,
+  Youtube,
 } from "lucide-react";
-import { useAuth } from "@/lib/auth-context";
-import { store } from "@/lib/store";
 
-type ConnectionStatus = {
+type PlatformStatus = {
   connected: boolean;
-  channelName?: string;
-  subscribers?: number;
+  accountName?: string;
+  handle?: string;
+  avatarUrl?: string;
+  needsReconnect?: boolean;
+  error?: string;
 };
 
+function StatusBadge({ status }: { status: PlatformStatus }) {
+  if (status.needsReconnect) {
+    return (
+      <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1 text-xs font-medium text-amber-300">
+        <span className="h-1.5 w-1.5 rounded-full bg-amber-400" />
+        Reconnect needed
+      </span>
+    );
+  }
+
+  return (
+    <span
+      className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium ${
+        status.connected
+          ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-400"
+          : "border-zinc-700 bg-zinc-800 text-zinc-400"
+      }`}
+    >
+      <span
+        className={`h-1.5 w-1.5 rounded-full ${
+          status.connected ? "bg-emerald-400" : "bg-zinc-500"
+        }`}
+      />
+      {status.connected ? "Connected" : "Not connected"}
+    </span>
+  );
+}
+
 export default function ChannelsPage() {
-  const { user } = useAuth();
-  const [ytConnected, setYtConnected] = useState(false);
-  const [igConnected, setIgConnected] = useState(false);
-  const [localChannelExists, setLocalChannelExists] = useState(false);
-  const [channelName, setChannelName] = useState("");
-  const [channelNiche, setChannelNiche] = useState("general");
-  const [channelLanguage, setChannelLanguage] = useState("en");
-  const [channelMessage, setChannelMessage] = useState("");
-  const [savingChannel, setSavingChannel] = useState(false);
+  const [youtube, setYoutube] = useState<PlatformStatus>({ connected: false });
+  const [instagram, setInstagram] = useState<PlatformStatus>({ connected: false });
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [error, setError] = useState("");
-  const [connecting, setConnecting] = useState<"youtube" | "instagram" | null>(
-    null
-  );
+  const [pageError, setPageError] = useState("");
+  const [bannerMessage, setBannerMessage] = useState("");
+  const [connecting, setConnecting] = useState<"youtube" | "instagram" | null>(null);
+  const [disconnecting, setDisconnecting] = useState<"youtube" | "instagram" | null>(null);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const connectedParam = params.get("connected");
+    const errorParam = params.get("error") || params.get("message");
+
+    if (connectedParam) {
+      const label = connectedParam.toLowerCase() === "youtube" ? "YouTube" : "Instagram";
+      setBannerMessage(`${label} account successfully connected and verified.`);
+    }
+    if (errorParam) {
+      setPageError(decodeURIComponent(errorParam));
+    }
+    if (connectedParam || errorParam) {
+      window.history.replaceState({}, "", window.location.pathname);
+    }
+  }, []);
 
   const checkConnections = useCallback(async (isRefresh = false) => {
-    if (isRefresh) {
-      setRefreshing(true);
+    if (isRefresh) setRefreshing(true);
+    else setLoading(true);
+
+    setPageError("");
+
+    const [ytResult, igResult] = await Promise.allSettled([
+      fetch("/api/youtube/status", { cache: "no-store" }),
+      fetch("/api/instagram/status", { cache: "no-store" }),
+    ]);
+
+    const errors: string[] = [];
+
+    if (ytResult.status === "fulfilled") {
+      const ytData = await ytResult.value.json().catch(() => ({}));
+      if (ytResult.value.ok) {
+        setYoutube({
+          connected: ytData.connected === true,
+          accountName: ytData.channelTitle || ytData.title || ytData.name || undefined,
+          handle: ytData.customUrl || ytData.handle || undefined,
+          avatarUrl: ytData.thumbnail || ytData.avatarUrl || undefined,
+          needsReconnect: Boolean(ytData.needsReconnect || ytData.expired),
+        });
+      } else {
+        errors.push(ytData.error || `YouTube status check failed (${ytResult.value.status})`);
+      }
     } else {
-      setLoading(true);
+      errors.push("YouTube status endpoint unreachable.");
     }
 
-    setError("");
-
-    try {
-      const [ytRes, igRes] = await Promise.all([
-        fetch("/api/youtube/status", { cache: "no-store" }),
-        fetch("/api/instagram/status", { cache: "no-store" }),
-      ]);
-
-      const [ytData, igData] = await Promise.all([
-        ytRes.json().catch(() => ({})),
-        igRes.json().catch(() => ({})),
-      ]);
-
-      if (!ytRes.ok) {
-        throw new Error(
-          ytData.error || `YouTube status failed (${ytRes.status})`
-        );
+    if (igResult.status === "fulfilled") {
+      const igData = await igResult.value.json().catch(() => ({}));
+      if (igResult.value.ok) {
+        setInstagram({
+          connected: igData.connected === true,
+          accountName: igData.username || igData.name || undefined,
+          handle: igData.username ? `@${String(igData.username).replace(/^@/, "")}` : undefined,
+          avatarUrl: igData.profilePictureUrl || igData.avatarUrl || undefined,
+          needsReconnect: Boolean(igData.needsReconnect || igData.expired),
+        });
+      } else {
+        errors.push(igData.error || `Instagram status check failed (${igResult.value.status})`);
       }
-
-      if (!igRes.ok) {
-        throw new Error(
-          igData.error || `Instagram status failed (${igRes.status})`
-        );
-      }
-
-      const ytStatus = ytData as ConnectionStatus;
-      const igStatus = igData as ConnectionStatus;
-
-      setYtConnected(ytStatus.connected === true);
-      setIgConnected(igStatus.connected === true);
-      const localUser = user?.email ? store?.getUserByEmail(user.email) : null;
-      let localChannel = localUser ? store?.getChannels(localUser.id)[0] : null;
-      if (!localChannel && localUser && ytStatus.connected && ytStatus.channelName) {
-        localChannel = store?.createChannel({
-          userId: localUser.id,
-          name: ytStatus.channelName,
-          subscribers: Number(ytStatus.subscribers) || 0,
-          category: "general",
-          language: "en",
-          voice: "en",
-          defaultTags: "",
-          privacy: "unlisted",
-          uploadTime: "10:00",
-          contentStrategy: "",
-          isActive: true,
-        }) || null;
-      }
-      setLocalChannelExists(Boolean(localChannel));
-      if (localChannel) setChannelName(localChannel.name);
-    } catch (err) {
-      console.error("Connection status check failed:", err);
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Connection status check nahi ho paaya."
-      );
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
+    } else {
+      errors.push("Instagram status endpoint unreachable.");
     }
-  }, [user]);
+
+    if (errors.length > 0) {
+      setPageError(errors.join(" • "));
+    }
+
+    setLoading(false);
+    setRefreshing(false);
+  }, []);
 
   useEffect(() => {
     void checkConnections();
   }, [checkConnections]);
 
-  const connectYouTube = () => {
-    setConnecting("youtube");
-    window.location.assign("/api/auth/youtube?action=connect");
+  const connectPlatform = (platform: "youtube" | "instagram") => {
+    setConnecting(platform);
+    setPageError("");
+    setBannerMessage("");
+
+    const url =
+      platform === "youtube"
+        ? "/api/auth/youtube?action=connect"
+        : "/api/auth/instagram?action=connect";
+
+    window.location.assign(url);
   };
 
-  const connectInstagram = () => {
-    setConnecting("instagram");
-    window.location.assign("/api/auth/instagram?action=connect");
-  };
+  const disconnectPlatform = async (platform: "youtube" | "instagram") => {
+    const label = platform === "youtube" ? "YouTube" : "Instagram";
+    if (!window.confirm(`Disconnect ${label} from your publishing workflow?`)) return;
 
-  const createLocalChannel = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const localUser = user?.email ? store?.getUserByEmail(user.email) : null;
-    if (!localUser || !store) {
-      setChannelMessage("Your local profile is unavailable. Sign out and back in, then retry.");
-      return;
-    }
-    setSavingChannel(true);
-    setChannelMessage("");
+    setDisconnecting(platform);
+    setPageError("");
+    setBannerMessage("");
+
     try {
-      const existing = store.getChannels(localUser.id)[0];
-      const channel = existing || store.createChannel({
-        userId: localUser.id,
-        name: channelName.trim(),
-        subscribers: 0,
-        category: channelNiche.trim(),
-        language: channelLanguage,
-        voice: channelLanguage,
-        defaultTags: "",
-        privacy: "unlisted",
-        uploadTime: "10:00",
-        contentStrategy: "",
-        isActive: true,
-      });
-      setChannelName(channel.name);
-      setLocalChannelExists(true);
-      setChannelMessage("Local channel created.");
+      const res = await fetch(`/api/${platform}/disconnect`, { method: "POST" });
+      if (!res.ok) {
+        window.location.assign(`/api/auth/${platform}?action=disconnect`);
+        return;
+      }
+      if (platform === "youtube") setYoutube({ connected: false });
+      else setInstagram({ connected: false });
+      setBannerMessage(`${label} disconnected.`);
     } catch {
-      setChannelMessage("Could not save the local channel in this browser.");
+      window.location.assign(`/api/auth/${platform}?action=disconnect`);
     } finally {
-      setSavingChannel(false);
+      setDisconnecting(null);
     }
   };
 
-  const connectedCount = Number(ytConnected) + Number(igConnected);
+  const connectedCount = Number(youtube.connected) + Number(instagram.connected);
 
-  if (loading) {
-    return (
-      <main className="flex min-h-[50vh] items-center justify-center bg-zinc-950 text-white">
-        <div className="flex items-center gap-3 text-sm text-zinc-400">
-          <Loader2 className="h-5 w-5 animate-spin" />
-          Checking connected platforms...
-        </div>
-      </main>
-    );
-  }
+  const platforms = [
+    {
+      id: "youtube" as const,
+      name: "YouTube",
+      description: "Connect your channel to auto-upload Shorts, check duplicates, and schedule releases.",
+      permissions: "YouTube Data API v3 · Upload & Channel Read",
+      status: youtube,
+      icon: Youtube,
+      iconStyle: "bg-red-600/15 text-red-500 ring-1 ring-red-500/20",
+      buttonStyle: "bg-red-600 hover:bg-red-500",
+    },
+    {
+      id: "instagram" as const,
+      name: "Instagram",
+      description: "Connect your Instagram Business or Creator account for Reels publishing.",
+      permissions: "Instagram Graph API · Reels Publishing",
+      status: instagram,
+      icon: Instagram,
+      iconStyle: "bg-gradient-to-br from-purple-600/20 via-pink-500/20 to-orange-400/20 text-pink-400 ring-1 ring-pink-500/20",
+      buttonStyle: "bg-gradient-to-r from-purple-600 to-pink-500 hover:opacity-90",
+    },
+  ];
 
   return (
     <main className="min-h-screen bg-zinc-950 px-4 py-8 text-white sm:px-6 lg:px-8">
       <div className="mx-auto max-w-4xl space-y-8">
-        <header className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <p className="mb-2 text-sm font-medium tracking-wider text-purple-400">
-              ACCOUNT INTEGRATIONS
-            </p>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <Link
+            href="/dashboard"
+            className="inline-flex items-center gap-2 text-sm text-zinc-400 transition hover:text-white"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            Back to Dashboard
+          </Link>
 
+          {youtube.connected && (
+            <Link
+              href="/dashboard/hypit"
+              className="inline-flex items-center gap-2 rounded-lg bg-purple-600/20 px-3.5 py-2 text-xs font-semibold text-purple-300 ring-1 ring-purple-500/30 transition hover:bg-purple-600/30"
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              Open Auto-Clip Studio
+              <ArrowUpRight className="h-3.5 w-3.5" />
+            </Link>
+          )}
+        </div>
+
+        <header className="flex flex-wrap items-start justify-between gap-4 border-b border-zinc-800/80 pb-6">
+          <div>
+            <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-purple-400">
+              Account Integrations
+            </p>
             <h1 className="text-3xl font-bold tracking-tight">
               Connected Platforms
             </h1>
-
             <p className="mt-2 max-w-xl text-sm leading-6 text-zinc-400">
-              Connect your social accounts to manage your content publishing
-              workflow from one place.
+              Link your publishing channels once so your AI video pipeline can verify duplicates and push Shorts or Reels automatically.
             </p>
           </div>
 
           <button
             type="button"
             onClick={() => void checkConnections(true)}
-            disabled={refreshing}
-            className="inline-flex items-center gap-2 rounded-lg border border-zinc-700 px-4 py-2.5 text-sm transition hover:bg-zinc-800 disabled:opacity-50"
+            disabled={loading || refreshing}
+            className="inline-flex items-center gap-2 rounded-lg border border-zinc-700 bg-zinc-900/60 px-4 py-2.5 text-sm font-medium transition hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <RefreshCw
-              className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`}
+              className={`h-4 w-4 ${loading || refreshing ? "animate-spin" : ""}`}
             />
-            Refresh
+            {refreshing ? "Refreshing..." : "Refresh Status"}
           </button>
         </header>
 
-        <section className="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-5 sm:p-6">
-          <div className="flex items-center justify-between gap-4">
-            <div>
-              <p className="text-sm text-zinc-400">Connected accounts</p>
-              <p className="mt-1 text-2xl font-bold">
-                {connectedCount} <span className="text-zinc-500">/ 2</span>
-              </p>
-            </div>
-
-            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-emerald-500/10">
-              <CheckCircle2 className="h-6 w-6 text-emerald-400" />
-            </div>
+        {bannerMessage && (
+          <div
+            role="status"
+            className="flex items-center gap-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-sm text-emerald-200"
+          >
+            <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-400" />
+            <p className="font-medium">{bannerMessage}</p>
           </div>
-
-          <div className="mt-4 h-2 overflow-hidden rounded-full bg-zinc-800">
-            <div
-              className="h-full rounded-full bg-emerald-500 transition-all duration-500"
-              style={{ width: `${(connectedCount / 2) * 100}%` }}
-            />
-          </div>
-        </section>
-
-        {!localChannelExists && (
-          <section className="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-5 sm:p-6">
-            <h2 className="text-lg font-semibold">Create a local channel</h2>
-            <p className="mt-1 text-sm text-zinc-400">This profile is used to save videos in Studio. You can connect a social account later.</p>
-            <form onSubmit={createLocalChannel} className="mt-4 grid gap-3 sm:grid-cols-3">
-              <input aria-label="Channel name" required maxLength={80} value={channelName} onChange={(event) => setChannelName(event.target.value)} placeholder="Channel name" className="rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm" />
-              <input aria-label="Niche" required maxLength={60} value={channelNiche} onChange={(event) => setChannelNiche(event.target.value)} placeholder="Niche" className="rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm" />
-              <select aria-label="Language" value={channelLanguage} onChange={(event) => setChannelLanguage(event.target.value)} className="rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm">
-                <option value="en">English</option>
-                <option value="hi">Hindi</option>
-                <option value="hinglish">Hinglish</option>
-                <option value="es">Spanish</option>
-              </select>
-              <button type="submit" disabled={savingChannel} className="rounded-lg bg-purple-600 px-4 py-2 text-sm font-semibold hover:bg-purple-500 disabled:opacity-50 sm:col-span-3">
-                {savingChannel ? "Saving…" : "Create channel"}
-              </button>
-            </form>
-            {channelMessage && <p role="status" className="mt-3 text-sm text-zinc-300">{channelMessage}</p>}
-          </section>
         )}
 
-        {error && (
+        {pageError && (
           <div
             role="alert"
-            className="flex items-start gap-3 rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-300"
+            className="flex items-start gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-200"
           >
-            <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" />
-            <div className="min-w-0">
-              <p className="font-semibold">Unable to check connection</p>
-              <p className="mt-1 break-words">{error}</p>
-              <button
-                type="button"
-                onClick={() => void checkConnections(true)}
-                className="mt-3 font-medium underline"
-              >
-                Try again
-              </button>
+            <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-amber-400" />
+            <div className="min-w-0 flex-1">
+              <p className="font-semibold">Connection notice</p>
+              <p className="mt-1 break-words text-amber-100/85">{pageError}</p>
+              <p className="mt-1.5 text-xs text-amber-100/70">
+                Refresh status karein ya platform ko dubara reconnect karein.
+              </p>
             </div>
           </div>
         )}
 
         <section className="space-y-4">
-          <h2 className="text-lg font-semibold">Your platforms</h2>
+          <div className="flex items-center justify-between">
+            <h2 className="text-lg font-semibold">Your accounts</h2>
+            {!loading && (
+              <span className="rounded-full border border-zinc-800 bg-zinc-900 px-3 py-1 text-xs font-medium text-zinc-400">
+                {connectedCount} of {platforms.length} connected
+              </span>
+            )}
+          </div>
 
-          <article className="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-5 transition hover:border-zinc-700 sm:p-6">
-            <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
-              <div className="flex items-start gap-4">
-                <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-red-500/10">
-                  <Youtube className="h-7 w-7 text-red-500" />
-                </div>
-
-                <div>
-                  <h3 className="text-lg font-semibold">YouTube</h3>
-
-                  <p className="mt-1 text-sm leading-6 text-zinc-400">
-                    Connect your YouTube channel to upload and publish videos.
-                  </p>
-
-                  <div className="mt-3">
-                    <span
-                      className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs ${
-                        ytConnected
-                          ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-400"
-                          : "border-zinc-700 bg-zinc-800 text-zinc-400"
-                      }`}
-                    >
-                      <span
-                        className={`h-1.5 w-1.5 rounded-full ${
-                          ytConnected ? "bg-emerald-400" : "bg-zinc-500"
-                        }`}
-                      />
-                      {ytConnected ? "Connected" : "Not connected"}
-                    </span>
-                  </div>
-                </div>
+          {loading ? (
+            <div className="flex min-h-48 items-center justify-center rounded-2xl border border-zinc-800 bg-zinc-900/50">
+              <div className="flex items-center gap-3 text-sm text-zinc-400">
+                <Loader2 className="h-5 w-5 animate-spin text-purple-400" />
+                Checking platform connections...
               </div>
-
-              {ytConnected ? (
-                <span className="inline-flex items-center gap-2 text-sm text-emerald-400">
-                  <CheckCircle2 className="h-4 w-4" />
-                  Active
-                </span>
-              ) : (
-                <button
-                  type="button"
-                  onClick={connectYouTube}
-                  disabled={connecting !== null}
-                  className="inline-flex items-center justify-center gap-2 rounded-lg bg-red-600 px-5 py-3 text-sm font-semibold transition hover:bg-red-500 disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                  {connecting === "youtube" ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  ) : (
-                    <ExternalLink className="h-4 w-4" />
-                  )}
-                  Connect YouTube
-                </button>
-              )}
             </div>
-          </article>
+          ) : (
+            <div className="grid gap-4">
+              {platforms.map((platform) => {
+                const Icon = platform.icon;
+                const isConnecting = connecting === platform.id;
+                const isDisconnecting = disconnecting === platform.id;
 
-          <article className="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-5 transition hover:border-zinc-700 sm:p-6">
-            <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
-              <div className="flex items-start gap-4">
-                <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-purple-500/20 via-pink-500/20 to-orange-400/20">
-                  <Instagram className="h-7 w-7 text-pink-400" />
-                </div>
+                return (
+                  <article
+                    key={platform.id}
+                    className="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-5 transition hover:border-zinc-700 sm:p-6"
+                  >
+                    <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+                      <div className="flex min-w-0 items-start gap-4">
+                        <div
+                          className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl ${platform.iconStyle}`}
+                        >
+                          <Icon className="h-7 w-7" />
+                        </div>
 
-                <div>
-                  <h3 className="text-lg font-semibold">Instagram</h3>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-3">
+                            <h3 className="text-lg font-semibold">
+                              {platform.name}
+                            </h3>
+                            <StatusBadge status={platform.status} />
+                          </div>
 
-                  <p className="mt-1 text-sm leading-6 text-zinc-400">
-                    Connect your Instagram account for supported publishing
-                    features.
-                  </p>
+                          {platform.status.connected && (platform.status.accountName || platform.status.handle) && (
+                            <p className="mt-1.5 text-sm font-medium text-zinc-200">
+                              {platform.status.accountName}
+                              {platform.status.handle ? (
+                                <span className="ml-2 text-xs text-zinc-400">
+                                  ({platform.status.handle})
+                                </span>
+                              ) : null}
+                            </p>
+                          )}
 
-                  <div className="mt-3">
-                    <span
-                      className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs ${
-                        igConnected
-                          ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-400"
-                          : "border-zinc-700 bg-zinc-800 text-zinc-400"
-                      }`}
-                    >
-                      <span
-                        className={`h-1.5 w-1.5 rounded-full ${
-                          igConnected ? "bg-emerald-400" : "bg-zinc-500"
-                        }`}
-                      />
-                      {igConnected ? "Connected" : "Not connected"}
-                    </span>
-                  </div>
-                </div>
-              </div>
+                          <p className="mt-1.5 text-sm leading-6 text-zinc-400">
+                            {platform.description}
+                          </p>
 
-              {igConnected ? (
-                <span className="inline-flex items-center gap-2 text-sm text-emerald-400">
-                  <CheckCircle2 className="h-4 w-4" />
-                  Active
-                </span>
-              ) : (
-                <button
-                  type="button"
-                  onClick={connectInstagram}
-                  disabled={connecting !== null}
-                  className="inline-flex items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-purple-600 via-pink-500 to-orange-400 px-5 py-3 text-sm font-semibold transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                  {connecting === "instagram" ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  ) : (
-                    <ExternalLink className="h-4 w-4" />
-                  )}
-                  Connect Instagram
-                </button>
-              )}
+                          <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-zinc-500">
+                            <span className="inline-flex items-center gap-1.5">
+                              {platform.status.connected ? (
+                                <>
+                                  <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
+                                  OAuth token active
+                                </>
+                              ) : (
+                                "Ready to connect via official OAuth"
+                              )}
+                            </span>
+                            <span className="inline-flex items-center gap-1 text-zinc-600">
+                              <ShieldCheck className="h-3.5 w-3.5" />
+                              {platform.permissions}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="flex shrink-0 flex-wrap items-center gap-2.5 sm:pl-4">
+                        {platform.status.connected ? (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => connectPlatform(platform.id)}
+                              disabled={connecting !== null || disconnecting !== null}
+                              className="inline-flex items-center justify-center gap-2 rounded-lg border border-zinc-700 bg-zinc-800/80 px-3.5 py-2 text-xs font-semibold text-zinc-200 transition hover:bg-zinc-700 disabled:cursor-not-allowed disabled:opacity-50"
+                            >
+                              {isConnecting ? (
+                                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                              ) : (
+                                <RefreshCw className="h-3.5 w-3.5" />
+                              )}
+                              Reconnect
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => void disconnectPlatform(platform.id)}
+                              disabled={connecting !== null || disconnecting !== null}
+                              className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-red-500/20 bg-red-500/10 px-3.5 py-2 text-xs font-semibold text-red-300 transition hover:bg-red-500/20 disabled:cursor-not-allowed disabled:opacity-50"
+                            >
+                              {isDisconnecting ? (
+                                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                              ) : (
+                                <Unplug className="h-3.5 w-3.5" />
+                              )}
+                              Disconnect
+                            </button>
+                          </>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => connectPlatform(platform.id)}
+                            disabled={connecting !== null}
+                            className={`inline-flex w-full items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold text-white transition disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto ${platform.buttonStyle}`}
+                          >
+                            {isConnecting ? (
+                              <Loader2 className="h-4 w-4 animate-spin" />
+                            ) : (
+                              <ExternalLink className="h-4 w-4" />
+                            )}
+                            {isConnecting
+                              ? "Redirecting..."
+                              : `Connect ${platform.name}`}
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
             </div>
-          </article>
+          )}
         </section>
 
         <p className="text-xs leading-5 text-zinc-500">
-          Connection status depends on your platform API routes and OAuth
-          configuration. Connecting an account does not automatically guarantee
-          that publishing permissions are enabled.
+          Note: Connecting an account grants publishing permissions through official OAuth tokens. You can refresh permissions or disconnect any platform at any time.
         </p>
       </div>
     </main>

@@ -1,48 +1,55 @@
-# Hypit home worker launcher.
-#   Normal run:       .\worker\start.ps1
-#   Auto-start login: .\worker\start.ps1 -InstallAutoStart
-param([switch]$InstallAutoStart)
+﻿$ErrorActionPreference = "Stop"
+$dir = Split-Path -Parent $MyInvocation.MyCommand.Path
+$root = Split-Path -Parent $dir
+Set-Location $root
 
-# >>> Apni hosted site ka address (agar RENDER_WORKER_URL use karte ho to uska URL daalo) <<<
-$ServerUrl = "https://you-tubeautoaiproductdesign-4.onrender.com"
-
-$dir = $PSScriptRoot
 $keyFile = Join-Path $dir ".worker-key"
-if (-not (Test-Path -LiteralPath $keyFile)) {
-  ([guid]::NewGuid().ToString("N") + [guid]::NewGuid().ToString("N")) | Set-Content -LiteralPath $keyFile -NoNewline
+if (-not (Test-Path $keyFile)) {
+  [Guid]::NewGuid().ToString("N") | Set-Content $keyFile -Encoding ascii
+}
+$env:WORKER_KEY = (Get-Content $keyFile -Raw).Trim()
+$env:PORT = "4000"
+if (-not $env:HYPIT_SERVER_URL) {
+  $env:HYPIT_SERVER_URL = "https://you-tubeautoaiproductdesign-4.onrender.com"
 }
 
-if ($InstallAutoStart) {
-  $action = New-ScheduledTaskAction -Execute "powershell.exe" -Argument "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$PSCommandPath`""
-  $trigger = New-ScheduledTaskTrigger -AtLogOn
-  $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable -RestartCount 5 -RestartInterval (New-TimeSpan -Minutes 1)
-  Register-ScheduledTask -TaskName "HypitYtWorker" -Action $action -Trigger $trigger -Settings $settings -Force | Out-Null
-  Write-Host "Auto-start set: PC login hote hi worker chalega." -ForegroundColor Green
-  Write-Host "Tip: PC ko sleep me mat jane do (Settings > Power > Sleep = Never)." -ForegroundColor Yellow
-  return
+$cfCandidates = @(
+  (Join-Path $dir "cloudflared.exe"),
+  (Join-Path $root "cloudflared.exe"),
+  "$env:ProgramFiles\cloudflared\cloudflared.exe",
+  "${env:ProgramFiles(x86)}\cloudflared\cloudflared.exe"
+)
+$cfExe = $cfCandidates | Where-Object { Test-Path $_ } | Select-Object -First 1
+if (-not $cfExe) {
+  $cmd = Get-Command cloudflared -ErrorAction SilentlyContinue
+  if ($cmd) { $cfExe = $cmd.Source }
+}
+if (-not $cfExe) {
+  $found = Get-ChildItem -Path "$env:LOCALAPPDATA\Microsoft\WinGet" -Filter "cloudflared.exe" -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+  if ($found) { $cfExe = $found.FullName }
 }
 
-$env:WORKER_KEY = (Get-Content -LiteralPath $keyFile -Raw).Trim()
-$env:HYPIT_SERVER_URL = $ServerUrl
-$env:Path = [Environment]::GetEnvironmentVariable("Path", "Machine") + ";" + [Environment]::GetEnvironmentVariable("Path", "User")
+$logFile = Join-Path $dir "tunnel.log"
+$urlFile = Join-Path $dir "tunnel-url.txt"
+Remove-Item $logFile, $urlFile -ErrorAction SilentlyContinue
 
-foreach ($tool in @("node", "yt-dlp", "ffmpeg")) {
-  if (-not (Get-Command $tool -ErrorAction SilentlyContinue)) {
-    Write-Host "ERROR: '$tool' PATH me nahi mila. Pehle install karo." -ForegroundColor Red
-    return
+Start-Process -FilePath "node" -ArgumentList (Join-Path $dir "yt-worker.mjs") -NoNewWindow
+Write-Host "worker ready on 4000" -ForegroundColor Green
+
+$cf = Start-Process -FilePath $cfExe -ArgumentList @("tunnel", "--url", "http://localhost:4000", "--logfile", $logFile) -PassThru -NoNewWindow
+
+for ($i = 0; $i -lt 30; $i++) {
+  Start-Sleep -Seconds 1
+  if (Test-Path $logFile) {
+    $raw = Get-Content $logFile -Raw -ErrorAction SilentlyContinue
+    if ($raw -and ($raw -match "(https://[a-z0-9-]+\.trycloudflare\.com)")) {
+      $url = $matches[1]
+      $url | Set-Content $urlFile -Encoding ascii
+      $url | Set-Clipboard
+      Write-Host "`nTUNNEL URL: $url (clipboard me copy ho gaya)`n" -ForegroundColor Cyan
+      break
+    }
   }
 }
 
-$masked = $env:WORKER_KEY.Substring(0, 6) + "..." + $env:WORKER_KEY.Substring($env:WORKER_KEY.Length - 4)
-Write-Host ""
-Write-Host "Server : $ServerUrl" -ForegroundColor Cyan
-Write-Host "Key    : $masked   (poori key: Get-Content worker\.worker-key)" -ForegroundColor Cyan
-Write-Host "Render Environment me HYPIT_WORKER_KEY (ya purana YT_WORKER_KEY) is key ke barabar hona chahiye." -ForegroundColor Yellow
-Write-Host "Is window ko band mat karo. Ctrl+C = worker band." -ForegroundColor Yellow
-Write-Host ""
-
-while ($true) {
-  node (Join-Path $dir "yt-worker.mjs")
-  Write-Host "Worker ruk gaya (exit $LASTEXITCODE). 5 second me dobara start..." -ForegroundColor Yellow
-  Start-Sleep 5
-}
+Wait-Process -Id $cf.Id
