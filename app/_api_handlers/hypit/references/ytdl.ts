@@ -179,6 +179,8 @@ async function viaWorker(rawUrl: string, videoPath: string): Promise<boolean> {
 }
 
 export async function downloadWithYtDlp(o: Opts): Promise<{ ok: boolean; error: string }> {
+  // worker-first
+  if (await viaWorker(o.rawUrl, o.videoPath)) return { ok: true, error: "" };
   const proxy = (process.env.YT_PROXY_URL || process.env.HTTPS_PROXY || "").trim();
   const cookieArgs = await getCookieArgs();
   const activeBin = await resolveBinary(o.bin);
@@ -257,9 +259,6 @@ export async function downloadWithYtDlp(o: Opts): Promise<{ ok: boolean; error: 
   }
   console.log("[yt] attempts tried:", tried, "of", attempts.length);
 
-  if (await viaWorker(o.rawUrl, o.videoPath)) {
-    return { ok: true, error: "" };
-  }
-
   return { ok: false, error: lastErr || "YouTube download blocked (403/429)" };
 }
+
