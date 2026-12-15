@@ -13,21 +13,19 @@ export function normalizeNetscapeCookiesContent(raw: string): string | null {
   const validCookieLines: string[] = [];
 
   for (const rawLine of lines) {
-    let line = rawLine.trim();
+    const line = rawLine.trim();
     if (!line) continue;
 
     if (line.startsWith("#")) {
       continue;
     }
 
-    // Handle Netscape HTTP Cookie File header if pasted without leading '#'
     if (/^Netscape HTTP Cookie File$/i.test(line)) {
       continue;
     }
 
     let parts = line.split("\t").map((p) => p.trim());
     if (parts.length !== 7) {
-      // Fallback: split on 2+ spaces if tabs were replaced by spaces
       const spaceSplit = line.split(/\s{2,}/).map((p) => p.trim());
       if (spaceSplit.length === 7) {
         parts = spaceSplit;
@@ -104,7 +102,35 @@ export function writeRuntimeCookiesFile(): string | null {
   return null;
 }
 
+export function getYoutubeCookiesPath(): string | null {
+  return writeRuntimeCookiesFile();
+}
+
 export function getYtDlpCookieArgs(): string[] {
   const filePath = writeRuntimeCookiesFile();
   return filePath ? ["--cookies", filePath] : [];
+}
+
+export async function getYtDlpBinary(): Promise<string> {
+  if (process.platform === "win32") {
+    return process.env.YT_DLP_PATH || "yt-dlp";
+  }
+
+  const configured = (process.env.YT_DLP_PATH || "").trim();
+  if (configured && fs.existsSync(configured)) {
+    return configured;
+  }
+
+  const tmpBin = path.join(os.tmpdir(), "yt-dlp");
+  if (!fs.existsSync(tmpBin)) {
+    const res = await fetch(
+      "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_linux"
+    );
+    if (!res.ok) {
+      throw new Error(`Failed to download yt-dlp binary: ${res.status}`);
+    }
+    const buf = Buffer.from(await res.arrayBuffer());
+    fs.writeFileSync(tmpBin, buf, { mode: 0o755 });
+  }
+  return tmpBin;
 }
