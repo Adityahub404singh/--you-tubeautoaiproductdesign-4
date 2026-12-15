@@ -321,27 +321,29 @@ export default function AIStoryClipStudioPage() {
       let uploadRes: Response;
       if (sourceMode === "link") {
         const cleanUrl = videoLink.trim();
-        const isYt = /(youtube\.com|youtu\.be)/i.test(cleanUrl);
-        if (isYt) {
-          const localOk = await isLocalHelperRunning();
-          setHelperRunning(localOk);
-          if (localOk) {
-            const localMp4 = await fetchYoutubeAsMp4FromLocal(cleanUrl, (msg) =>
-              setSuccess(msg)
-            );
-            const form = new FormData();
-            form.append("video", localMp4);
-            form.append("title", title.trim() || "YouTube Video");
-            form.append("brief", JSON.stringify(briefPayload));
-            uploadRes = await fetch("/api/hypit/references", {
-              method: "POST",
-              body: form,
-            });
-          } else {
-            throw new Error(
-              "YouTube link import karne ke liye pehle niche se Local Helper (.zip) download karke Start-Hypit-Helper.bat chalayein, ya 'Upload Video File' tab me direct MP4 video upload karein."
-            );
-          }
+        const isLocalHost =
+          typeof window !== "undefined" &&
+          (window.location.hostname === "localhost" ||
+            window.location.hostname === "127.0.0.1");
+
+        // On hosted domains only: if user happens to run local helper on port 4000, use it for instant zero-block import; otherwise always hit server API directly
+        const useSidecar =
+          !isLocalHost &&
+          /(youtube\.com|youtu\.be)/i.test(cleanUrl) &&
+          (await isLocalHelperRunning());
+
+        if (useSidecar) {
+          const localMp4 = await fetchYoutubeAsMp4FromLocal(cleanUrl, (msg) =>
+            setSuccess(msg)
+          );
+          const form = new FormData();
+          form.append("video", localMp4);
+          form.append("title", title.trim() || "YouTube Video");
+          form.append("brief", JSON.stringify(briefPayload));
+          uploadRes = await fetch("/api/hypit/references", {
+            method: "POST",
+            body: form,
+          });
         } else {
           uploadRes = await fetch("/api/hypit/references", {
             method: "POST",
@@ -624,24 +626,17 @@ export default function AIStoryClipStudioPage() {
             <button type="button" onClick={() => { setSourceMode("link"); setFile(null); }} className={`rounded-lg py-2 text-xs font-bold transition ${sourceMode === "link" ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}>Paste Video Link (YouTube / URL)</button>
           </div>
           {sourceMode === "link" ? (
-            <div className="space-y-3 rounded-2xl border border-primary/30 bg-primary/5 p-4">
+            <div className="space-y-2.5 rounded-2xl border border-primary/30 bg-primary/5 p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <label className="block text-xs font-bold text-foreground">
                   YouTube Video Link Ya Direct MP4 URL Paste Karein
                 </label>
-                <span
-                  className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
-                    helperRunning
-                      ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-300"
-                      : "bg-amber-500/15 text-amber-700 dark:text-amber-300"
-                  }`}
-                >
-                  {helperRunning
-                    ? "Local YouTube Helper: Connected"
-                    : "Local Helper Offline (PC Setup Required for YouTube)"}
-                </span>
+                {helperRunning && (
+                  <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-bold text-emerald-600 dark:text-emerald-300">
+                    Local Accelerator Connected
+                  </span>
+                )}
               </div>
-
               <input
                 type="url"
                 value={videoLink}
@@ -649,33 +644,21 @@ export default function AIStoryClipStudioPage() {
                 placeholder="https://www.youtube.com/watch?v=... ya https://example.com/video.mp4"
                 className="w-full rounded-xl border bg-background px-3.5 py-2.5 text-sm"
               />
-
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border bg-background/80 p-3 text-xs">
-                <div className="space-y-0.5">
-                  <div className="font-bold text-foreground">
-                    YouTube Link Direct Import (Zero Server Block)
-                  </div>
-                  <p className="text-[11px] text-muted-foreground">
-                    1) Helper ZIP download &amp; extract karein -&gt; 2) <strong>Start-Hypit-Helper.bat</strong> chalayein -&gt; 3) Link paste karein. Phone par hain? <strong>Upload Video File</strong> tab se direct MP4 dalein.
-                  </p>
-                </div>
-                <div className="flex shrink-0 items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={async () => setHelperRunning(await isLocalHelperRunning())}
-                    className="rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold hover:bg-muted"
-                  >
-                    Re-check
-                  </button>
-                  <a
-                    href={LOCAL_HELPER_ZIP_PATH}
-                    download
-                    className="inline-flex items-center gap-1 rounded-lg bg-primary px-3 py-1.5 text-[11px] font-bold text-primary-foreground hover:opacity-90"
-                  >
-                    <Download className="h-3.5 w-3.5" />
-                    Download Helper (.zip)
-                  </a>
-                </div>
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted-foreground">
+                <span>
+                  YouTube link ya direct .mp4 URL paste karein — video download hokar AI Story Clips &amp; Schedule ban jayenge.
+                </span>
+                {typeof window !== "undefined" &&
+                  window.location.hostname !== "localhost" &&
+                  window.location.hostname !== "127.0.0.1" && (
+                    <a
+                      href={LOCAL_HELPER_ZIP_PATH}
+                      download
+                      className="font-semibold text-primary underline hover:opacity-80"
+                    >
+                      Optional: PC Local Worker (.zip)
+                    </a>
+                  )}
               </div>
             </div>
           ) : !localPreviewUrl ? (
