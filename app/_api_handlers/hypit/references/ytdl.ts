@@ -15,7 +15,13 @@ type Opts = { bin: string; ffmpegDir: string; rawUrl: string; videoPath: string 
 async function getCookieArgs(): Promise<string[]> {
   const dst = path.join(tmpdir(), "yt-hypit-cookies.txt");
 
-  const base64 = (process.env.YOUTUBE_COOKIES_BASE64 || "").trim();
+  const base64 = (
+    process.env.YOUTUBE_COOKIES_BASE64 ||
+    process.env.YOUTUBE_COOKIES_B64 ||
+    process.env.YT_COOKIES_B64 ||
+    ""
+  ).trim();
+
   if (base64) {
     try {
       await writeFile(dst, Buffer.from(base64, "base64"));
