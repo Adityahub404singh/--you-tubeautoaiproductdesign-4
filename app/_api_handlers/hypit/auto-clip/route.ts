@@ -684,12 +684,7 @@ async function getValidYouTubeAccessToken(userId: string, forceRefresh = false):
     orderBy: { id: "desc" },
   });
 
-  const oauthFallback = !account?.refreshToken
-    ? await prisma.account.findFirst({
-        where: { userId, provider: "google" },
-        select: { access_token: true, refresh_token: true, expires_at: true },
-      })
-    : null;
+  const oauthFallback = null;
 
   const refreshToken = unwrapToken(account?.refreshToken) || unwrapToken(oauthFallback?.refresh_token) || null;
   const currentAccessToken = unwrapToken(account?.accessToken) || unwrapToken(oauthFallback?.access_token) || null;
@@ -1693,9 +1688,49 @@ export async function POST(request: Request) {
     const refFolder = path.dirname(metaPath);
     const refRecord = JSON.parse(await readFile(metaPath, "utf8"));
     const relPath = String(refRecord.relativePath || "").trim();
-    if (refRecord.metadataOnly || !relPath) {
+    if ((refRecord.metadataOnly || !relPath) && refRecord.sourceUrl && process.env.YT_WORKER_URL) {
+      try {
+        const wb = process.env.YT_WORKER_URL.replace(/\/$/, "");
+        const wk = process.env.YT_WORKER_KEY || "";
+        const cRes = await fetch(`${wb}/gradio_api/call/download_video`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ data: [String(refRecord.sourceUrl), wk] }),
+          signal: AbortSignal.timeout(15000),
+        });
+        const cJson = await cRes.json().catch(() => ({}));
+        if (cJson?.event_id) {
+          const sRes = await fetch(`${wb}/gradio_api/call/download_video/${encodeURIComponent(cJson.event_id)}`, { signal: AbortSignal.timeout(30000) });
+          const sTxt = await sRes.text();
+          for (const line of sTxt.split("\n")) {
+            if (!line.startsWith("data:")) continue;
+            try {
+              const arr = JSON.parse(line.slice(5).trim());
+              const fObj = Array.isArray(arr) ? arr[0] : null;
+              const cand = fObj?.url || fObj?.path || "";
+              if (cand) {
+                const fUrl = cand.startsWith("http") ? cand : `${wb}/gradio_api/file=${encodeURIComponent(cand.replace(/^\/+/, ""))}`;
+                const mRes = await fetch(fUrl, { signal: AbortSignal.timeout(30000) });
+                if (mRes.ok) {
+                  const buf = Buffer.from(await mRes.arrayBuffer());
+                  if (buf.byteLength > 10240) {
+                    const outMp4 = path.join(refFolder, "reference.mp4");
+                    await writeFile(outMp4, buf);
+                    refRecord.relativePath = path.relative(ROOT, outMp4).split(path.sep).join("/");
+                    refRecord.metadataOnly = false;
+                    await writeFile(metaPath, JSON.stringify(refRecord, null, 2), "utf8");
+                  }
+                }
+              }
+            } catch {}
+          }
+        }
+      } catch {}
+    }
+    const finalRelPath = String(refRecord.relativePath || "").trim();
+    if (refRecord.metadataOnly || !finalRelPath) {
       return NextResponse.json(
-        { error: "YouTube ne Render server IP par direct download block kiya hai (429). Kripya direct MP4 video file upload karke Auto-Clip run karein." },
+        { error: "YouTube ne server IP par direct download block kiya hai (429). Render par YOUTUBE_COOKIES_B64 set karein ya direct MP4 video file upload karein." },
         { status: 422 }
       );
     }
