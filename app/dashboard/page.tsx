@@ -583,14 +583,15 @@ function normalizeHypitClipItem(raw: Record<string, unknown>, idx: number): Sche
   const displayTitle = sanitizeUtf8Title(String(raw.title || `AI Clipped Short #${idx + 1}`))
   const rawState = String(raw.state || raw.status || "approved").toLowerCase()
 
+  const hasRealPlatformId = Boolean(raw.youtubeVideoId || raw.instagramMediaId || raw.publishedVideoId)
   const status: QueueItemStatus =
-    rawState === "published" || rawState === "posted" || rawState === "live"
+    (rawState === "published" || rawState === "posted" || rawState === "live") && hasRealPlatformId
       ? "published"
       : rawState === "paused"
         ? "paused"
         : rawState === "rendering" || rawState === "processing"
           ? "rendering"
-          : rawState === "due" || rawState === "ready"
+          : rawState === "due" || rawState === "ready" || rawState === "published"
             ? "ready"
             : "queued"
 
@@ -3368,9 +3369,7 @@ export default function DashboardPage() {
         .filter(
           (item) =>
             item.status === "published" &&
-            (item.backendSource === "youtube-live" ||
-              Boolean(item.youtubeVideoId) ||
-              Boolean(item.videoUrl && /youtube\.com|youtu\.be|instagram\.com/i.test(item.videoUrl)))
+            (item.backendSource === "youtube-live" || Boolean(item.youtubeVideoId))
         )
         .map<RecentVideoRecord>((item) => ({
           id: item.id,
@@ -3779,10 +3778,7 @@ export default function DashboardPage() {
     const queuedCount = queueItems.filter(
       (i) => i.status === "queued" || i.status === "ready"
     ).length
-    const publishedCount = Math.max(
-      effectiveRecentVideos.length,
-      queueItems.filter((i) => i.status === "published").length
-    )
+    const publishedCount = effectiveRecentVideos.length
     const avgHook =
       queueItems.length > 0
         ? Math.round(queueItems.reduce((acc, i) => acc + i.hookScore, 0) / queueItems.length)
@@ -4384,6 +4380,7 @@ export default function DashboardPage() {
     </ProtectedRoute>
   )
 }
+
 
 
 
