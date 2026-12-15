@@ -3533,8 +3533,8 @@ export default function DashboardPage() {
             }),
           })
           const refJson = await refRes.json().catch(() => null)
-          const referenceId = refJson?.reference?.id
-          if (referenceId) {
+          const referenceId = String(refJson?.reference?.id || "").trim()
+          if (/^[a-f0-9-]{36}$/i.test(referenceId)) {
             await fetch("/api/hypit/auto-clip", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
@@ -3584,10 +3584,9 @@ export default function DashboardPage() {
     const targetForUpdate = queueItems.find((q) => q.id === id)
     if (targetForUpdate?.backendSource === "hypit-auto-clip" && targetForUpdate.publishId) {
       void fetch("/api/hypit/auto-clip", {
-        method: "POST",
+        method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          action: "update",
           publishId: targetForUpdate.publishId,
           ...patch,
         }),
@@ -3629,10 +3628,10 @@ export default function DashboardPage() {
 
         if (targetClip.backendSource === "hypit-auto-clip" && targetClip.publishId) {
           void fetch("/api/hypit/auto-clip", {
-            method: "POST",
+            method: "PATCH",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
-              action: "publish-now",
+              action: "post-now",
               publishId: targetClip.publishId,
             }),
           }).catch(() => {})
@@ -3643,10 +3642,10 @@ export default function DashboardPage() {
         targetClip.publishId
       ) {
         void fetch("/api/hypit/auto-clip", {
-          method: "POST",
+          method: "PATCH",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            action: nextStatus === "paused" ? "pause" : "resume",
+            action: "toggle-pause",
             publishId: targetClip.publishId,
           }),
         }).catch(() => {})
@@ -4381,4 +4380,7 @@ export default function DashboardPage() {
     </ProtectedRoute>
   )
 }
+
+
+
 
