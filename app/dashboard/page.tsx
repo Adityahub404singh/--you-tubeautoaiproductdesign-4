@@ -3778,7 +3778,17 @@ export default function DashboardPage() {
   const queueSummary = useMemo(() => {
     const uniqueByMedia = new Map<string, (typeof queueItems)[number]>()
     for (const item of queueItems) {
-      const key = (item.videoUrl || item.title || item.id).trim().toLowerCase()
+      const normalizedTitle = String(item.title || "")
+        .toLowerCase()
+        .replace(/\s+/g, " ")
+        .trim()
+      const normalizedUrl = String(item.videoUrl || "")
+        .replace(/[?#].*$/, "")
+        .trim()
+        .toLowerCase()
+      const key = normalizedUrl && !normalizedUrl.includes("undefined")
+        ? `${normalizedUrl}::${normalizedTitle}`
+        : normalizedTitle || String(item.id).trim().toLowerCase()
       const prev = uniqueByMedia.get(key)
       if (!prev || (item.status === "published" && prev.status !== "published")) {
         uniqueByMedia.set(key, item)
@@ -3793,7 +3803,7 @@ export default function DashboardPage() {
       uniqueList.length > 0
         ? Math.round(uniqueList.reduce((acc, i) => acc + i.hookScore, 0) / uniqueList.length)
         : 95
-    return { queuedCount, publishedCount, avgHook }
+    return { queuedCount, publishedCount, avgHook, uniqueCount: uniqueList.length }
   }, [queueItems])
 
   const realTelemetry: RealUserTelemetry = useMemo(() => {
@@ -3805,7 +3815,7 @@ export default function DashboardPage() {
       ytLiveWatchHours,
       Math.round((effectiveWatchMins / 60) * 10) / 10
     )
-    const totalCount = queueItems.length
+    const totalCount = queueSummary.uniqueCount
 
     return {
       channelId: selectedChannel,
