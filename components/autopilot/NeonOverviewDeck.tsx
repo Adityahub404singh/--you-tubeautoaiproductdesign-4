@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import React from "react";
 import {
@@ -11,15 +11,18 @@ import {
   Calendar,
   ArrowRight,
   Rocket,
-  Clock,
   Radio,
+  Crown,
 } from "lucide-react";
 import { ActivityLogEntry, DbVideoRecord, formatRelativeTime } from "./autopilotData";
+import { PlanTier, SUBSCRIPTION_PLANS } from "@/lib/monetization/plans";
 
 interface NeonOverviewDeckProps {
   healthScore: number;
   weeklyQuota: number;
   anyConnected: boolean;
+  currentTier: PlanTier;
+  videosGeneratedThisWeek: number;
   ytStatus: {
     connected: boolean;
     channelName?: string;
@@ -37,6 +40,7 @@ interface NeonOverviewDeckProps {
   onOpenScheduleTab: () => void;
   onOpenVaultTab: () => void;
   onOpenLogsTab: () => void;
+  onOpenUpgradeModal: () => void;
   onGenerateNewClip: () => void;
 }
 
@@ -44,6 +48,8 @@ export function NeonOverviewDeck({
   healthScore,
   weeklyQuota,
   anyConnected,
+  currentTier,
+  videosGeneratedThisWeek,
   ytStatus,
   igStatus,
   dbVideos,
@@ -53,6 +59,7 @@ export function NeonOverviewDeck({
   onOpenScheduleTab,
   onOpenVaultTab,
   onOpenLogsTab,
+  onOpenUpgradeModal,
   onGenerateNewClip,
 }: NeonOverviewDeckProps) {
   const clampedScore = Math.max(0, Math.min(100, healthScore));
@@ -60,21 +67,24 @@ export function NeonOverviewDeck({
   const circumference = 2 * Math.PI * radius;
   const strokeDashoffset = circumference - (clampedScore / 100) * circumference;
 
+  const plan = SUBSCRIPTION_PLANS[currentTier] || SUBSCRIPTION_PLANS.FREE;
+  const isUnlimited = plan.weeklyVideoLimit < 0;
+  const quotaReached = !isUnlimited && videosGeneratedThisWeek >= plan.weeklyVideoLimit;
+
   return (
     <div className="space-y-5">
-      {/* 3-COLUMN NEON OVERVIEW ROW (Matches Screenshot Middle Row) */}
+      {/* 3-COLUMN NEON OVERVIEW ROW */}
       <div className="grid gap-5 lg:grid-cols-12">
         {/* CARD 1: AUTOMATION OVERVIEW WITH CIRCULAR GAUGE RING */}
         <div className="flex flex-col justify-between rounded-3xl border border-indigo-400/20 bg-[#121029]/90 p-5 shadow-[0_10px_40px_rgba(79,70,229,0.14)] backdrop-blur-xl lg:col-span-4">
           <div className="mb-3 flex items-center justify-between">
             <h3 className="text-base font-bold text-white">Automation Overview</h3>
             <span className="rounded-full border border-emerald-400/30 bg-emerald-500/10 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-300">
-              LIVE TELEMETRY
+              {plan.name.toUpperCase()}
             </span>
           </div>
 
           <div className="my-2 flex items-center gap-5">
-            {/* Circular SVG Ring */}
             <div className="relative flex h-32 w-32 shrink-0 items-center justify-center">
               <svg className="h-32 w-32 -rotate-90 transform" viewBox="0 0 124 124">
                 <circle
@@ -115,7 +125,6 @@ export function NeonOverviewDeck({
               </div>
             </div>
 
-            {/* Checklist Items */}
             <ul className="space-y-2 text-xs font-medium text-slate-200">
               <li className="flex items-center gap-2">
                 <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
@@ -123,7 +132,14 @@ export function NeonOverviewDeck({
               </li>
               <li className="flex items-center gap-2">
                 <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
-                <span>Auto Clip Engine Ready</span>
+                <span>
+                  Weekly Quota:{" "}
+                  <strong className="text-cyan-300">
+                    {isUnlimited
+                      ? "Unlimited"
+                      : `${videosGeneratedThisWeek}/${plan.weeklyVideoLimit} used`}
+                  </strong>
+                </span>
               </li>
               <li className="flex items-center gap-2">
                 <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
@@ -153,14 +169,13 @@ export function NeonOverviewDeck({
           </button>
         </div>
 
-        {/* CARD 2: CONNECTED CHANNELS (NEON PILL BADGES) */}
+        {/* CARD 2: CONNECTED CHANNELS */}
         <div className="flex flex-col justify-between rounded-3xl border border-indigo-400/20 bg-[#121029]/90 p-5 shadow-[0_10px_40px_rgba(79,70,229,0.14)] backdrop-blur-xl lg:col-span-4">
           <div>
             <h3 className="text-base font-bold text-white">Connected Channels</h3>
             <p className="mt-0.5 text-xs text-slate-400">Manage your publishing platforms</p>
 
             <div className="mt-4 space-y-3">
-              {/* YouTube Row */}
               <div className="flex items-center justify-between rounded-2xl border border-white/10 bg-[#0b0a1d]/90 px-3.5 py-3">
                 <div className="flex items-center gap-3">
                   <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-rose-500/20">
@@ -190,7 +205,6 @@ export function NeonOverviewDeck({
                 </span>
               </div>
 
-              {/* Instagram Row */}
               <div className="flex items-center justify-between rounded-2xl border border-white/10 bg-[#0b0a1d]/90 px-3.5 py-3">
                 <div className="flex items-center gap-3">
                   <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-pink-500/20">
@@ -235,7 +249,7 @@ export function NeonOverviewDeck({
           </a>
         </div>
 
-        {/* CARD 3: QUICK ACTIONS (ELECTRIC VIOLET STACK) */}
+        {/* CARD 3: QUICK ACTIONS */}
         <div className="flex flex-col justify-between rounded-3xl border border-indigo-400/20 bg-[#121029]/90 p-5 shadow-[0_10px_40px_rgba(79,70,229,0.14)] backdrop-blur-xl lg:col-span-4">
           <div>
             <h3 className="text-base font-bold text-white">Quick Actions</h3>
@@ -262,11 +276,15 @@ export function NeonOverviewDeck({
               <button
                 type="button"
                 disabled={runningNow || !anyConnected}
-                onClick={onGenerateNewClip}
+                onClick={quotaReached ? onOpenUpgradeModal : onGenerateNewClip}
                 className="flex w-full items-center justify-center gap-2 rounded-xl border border-indigo-400/20 bg-[#1b183d] px-4 py-2.5 text-xs font-semibold text-slate-100 transition hover:border-violet-400/45 hover:bg-[#231f4d] disabled:opacity-50"
               >
                 <Sparkles className="h-3.5 w-3.5 text-cyan-300" />{" "}
-                {runningNow ? "Generating Clip..." : "Generate New Clip"}
+                {runningNow
+                  ? "Generating Clip..."
+                  : quotaReached
+                  ? "Unlock Unlimited Clips (Pro)"
+                  : "Generate New Clip"}
               </button>
 
               <button
@@ -281,13 +299,13 @@ export function NeonOverviewDeck({
         </div>
       </div>
 
-      {/* BOTTOM 2-COLUMN ROW: SCHEDULED QUEUE + RECENT ACTIVITY TIMELINE */}
+      {/* BOTTOM ROW: SCHEDULED QUEUE + RECENT ACTIVITY + GOLD CROWN PRO CARD */}
       <div className="grid gap-5 lg:grid-cols-12">
         {/* SCHEDULED QUEUE */}
-        <div className="rounded-3xl border border-indigo-400/20 bg-[#121029]/90 p-5 shadow-xl lg:col-span-6">
+        <div className="rounded-3xl border border-indigo-400/20 bg-[#121029]/90 p-5 shadow-xl lg:col-span-5">
           <div className="mb-3 flex items-center justify-between">
             <h3 className="text-base font-bold text-white">
-              Scheduled & Vault Queue ({dbVideos.length})
+              Scheduled Queue ({dbVideos.length})
             </h3>
             <button
               type="button"
@@ -300,7 +318,7 @@ export function NeonOverviewDeck({
 
           {dbVideos.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-indigo-400/20 bg-[#0b0a1d]/60 p-6 text-center text-xs text-slate-400">
-              No queued videos yet — click <strong>Generate New Clip</strong> to queue your first Short.
+              No queued videos yet - click <strong>Generate New Clip</strong> to queue your first Short.
             </div>
           ) : (
             <div className="space-y-2.5">
@@ -312,7 +330,7 @@ export function NeonOverviewDeck({
                   <div className="min-w-0 flex-1">
                     <div className="truncate font-semibold text-white">{vid.title}</div>
                     <div className="mt-0.5 text-[11px] text-slate-400">
-                      {formatRelativeTime(vid.createdAt)} • {vid.subCategory}
+                      {formatRelativeTime(vid.createdAt)} | {vid.subCategory}
                     </div>
                   </div>
                   <span className="shrink-0 rounded-full bg-gradient-to-r from-violet-600 to-indigo-600 px-3 py-1 text-[11px] font-bold text-white shadow">
@@ -325,7 +343,7 @@ export function NeonOverviewDeck({
         </div>
 
         {/* RECENT ACTIVITY TIMELINE */}
-        <div className="rounded-3xl border border-indigo-400/20 bg-[#121029]/90 p-5 shadow-xl lg:col-span-6">
+        <div className="rounded-3xl border border-indigo-400/20 bg-[#121029]/90 p-5 shadow-xl lg:col-span-4">
           <div className="mb-3 flex items-center justify-between">
             <h3 className="text-base font-bold text-white">Recent Activity</h3>
             <button
@@ -339,7 +357,7 @@ export function NeonOverviewDeck({
 
           {activityLogs.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-indigo-400/20 bg-[#0b0a1d]/60 p-6 text-center text-xs text-slate-400">
-              Autopilot telemetry events will appear here in real time.
+              Your video creation and publishing updates will show up here automatically.
             </div>
           ) : (
             <div className="space-y-3">
@@ -351,13 +369,50 @@ export function NeonOverviewDeck({
                   <div className="min-w-0 flex-1 border-b border-white/5 pb-2">
                     <div className="truncate font-semibold text-white">{log.title}</div>
                     <div className="truncate text-[11px] text-slate-400">
-                      {formatRelativeTime(log.timestamp)} • {log.detail}
+                      {formatRelativeTime(log.timestamp)} | {log.detail}
                     </div>
                   </div>
                 </div>
               ))}
             </div>
           )}
+        </div>
+
+        {/* GOLD CROWN PRO UPGRADE CARD (Matches Bottom-Right Screenshot Card) */}
+        <div className="flex flex-col items-center justify-between rounded-3xl border border-amber-400/40 bg-gradient-to-b from-[#28164b] via-[#1b1138] to-[#2e1647] p-5 text-center shadow-[0_12px_45px_rgba(245,158,11,0.16)] lg:col-span-3">
+          <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-amber-400/40 bg-amber-500/15 shadow-inner">
+            <Crown className="h-6 w-6 text-amber-400" />
+          </div>
+
+          <div className="my-2">
+            <h4 className="text-base font-extrabold leading-snug text-white">
+              {currentTier === "FREE"
+                ? "Go Pro & Unlock Full Autopilot Power!"
+                : `${plan.name} Plan Active`}
+            </h4>
+            <ul className="mt-3 space-y-1.5 text-left text-xs text-slate-200">
+              <li className="flex items-center gap-2">
+                <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-amber-400" />
+                <span>Unlimited Videos</span>
+              </li>
+              <li className="flex items-center gap-2">
+                <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-amber-400" />
+                <span>Advanced AI Tools & Face</span>
+              </li>
+              <li className="flex items-center gap-2">
+                <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-amber-400" />
+                <span>Direct Auto-Publish</span>
+              </li>
+            </ul>
+          </div>
+
+          <button
+            type="button"
+            onClick={onOpenUpgradeModal}
+            className="mt-2 inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-amber-400 via-yellow-500 to-amber-500 py-2.5 text-xs font-extrabold text-slate-950 shadow-lg shadow-amber-500/25 transition hover:brightness-110"
+          >
+            {currentTier === "FREE" ? "Upgrade Now" : "Manage Plan"} <ArrowRight className="h-3.5 w-3.5" />
+          </button>
         </div>
       </div>
     </div>

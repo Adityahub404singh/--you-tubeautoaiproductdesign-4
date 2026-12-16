@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import React, { useEffect, useState, useCallback, useMemo, useRef } from "react";
 import Link from "next/link";
@@ -64,6 +64,8 @@ import {
 import { AutopilotSubPanels } from "@/components/autopilot/AutopilotVaultAndIntelligence";
 import { LiveStudioNextDeck } from "@/components/autopilot/LiveStudioNextDeck";
 import { NeonOverviewDeck } from "@/components/autopilot/NeonOverviewDeck";
+import { NeonProUpgradeModal, ActiveSubscriptionState } from "@/components/autopilot/NeonProUpgradeModal";
+import { SUBSCRIPTION_PLANS } from "@/lib/monetization/plans";
 import {
   DEFAULT_STUDIO_CUSTOMIZATION,
   FaceAvatarStudioPanel,
@@ -76,13 +78,13 @@ const PEAK_IST_CRON = "30 12 * * *"; // 6:00 PM IST = 12:30 UTC
 const OLD_UTC_DEFAULT_CRON = "0 18 * * *"; // 11:30 PM IST
 
 const FALLBACK_PSYCHOLOGY_PLAN = [
-  "Mon (6:00 PM IST): Silent Confidence â€” 3 Body Language Signs People Notice First",
-  "Tue (6:00 PM IST): Dark Psychology â€” How Subtle Mirroring Builds Instant Trust",
-  "Wed (9:00 PM IST): Overthinking Cure â€” The 5-Second Brain Reset Rule",
-  "Thu (6:00 PM IST): First Impression â€” What People Judge in the First 4 Seconds",
-  "Fri (6:00 PM IST): High-Value Boundaries â€” Saying No Without Explaining Yourself",
-  "Sat (11:00 AM IST): Spotlight Effect â€” Why Your Embarrassing Moments Are Forgotten",
-  "Sun (6:00 PM IST): Weekly Recap â€” 3 Mindset Shifts That Upgrade Your Aura",
+  "Mon (6:00 PM IST): Silent Confidence - 3 Body Language Signs People Notice First",
+  "Tue (6:00 PM IST): Dark Psychology - How Subtle Mirroring Builds Instant Trust",
+  "Wed (9:00 PM IST): Overthinking Cure - The 5-Second Brain Reset Rule",
+  "Thu (6:00 PM IST): First Impression - What People Judge in the First 4 Seconds",
+  "Fri (6:00 PM IST): High-Value Boundaries - Saying No Without Explaining Yourself",
+  "Sat (11:00 AM IST): Spotlight Effect - Why Your Embarrassing Moments Are Forgotten",
+  "Sun (6:00 PM IST): Weekly Recap - 3 Mindset Shifts That Upgrade Your Aura",
 ];
 
 function settingsFingerprint(s: AutopilotSettingsState): string {
@@ -260,9 +262,27 @@ export default function AutopilotCommandCenterPage() {
   const [overrideDuration, setOverrideDuration] = useState<number>(45);
   const [allowConcurrent, setAllowConcurrent] = useState<boolean>(false);
 
-  const [customIstHour, setCustomIstHour] = useState<number>(18);
+    const [customIstHour, setCustomIstHour] = useState<number>(18);
   const [customIstMinute, setCustomIstMinute] = useState<number>(0);
   const [studioCustom, setStudioCustom] = useState<StudioCustomization>(DEFAULT_STUDIO_CUSTOMIZATION);
+  const [subscription, setSubscription] = useState<ActiveSubscriptionState>({
+    tier: "FREE",
+    cycle: "monthly",
+    status: "FREE",
+  });
+  const [upgradeModalOpen, setUpgradeModalOpen] = useState(false);
+
+  useEffect(() => {
+    try {
+      const savedSub = localStorage.getItem("ytauto_pro_subscription_v1");
+      if (savedSub) {
+        const parsed = JSON.parse(savedSub);
+        if (parsed && typeof parsed === "object" && parsed.tier) {
+          setSubscription(parsed);
+        }
+      }
+    } catch {}
+  }, []);
 
   useEffect(() => {
     try {
@@ -487,7 +507,7 @@ export default function AutopilotCommandCenterPage() {
           const p0 = profilesList[0];
           setAnalysisReport({
             detectedNiche: String(p0.detectedNiche || settingsObj?.category || "psychology"),
-            subCategory: String(settingsObj?.subCategory || p0.subCategory || "psychology_shorts"),
+            subCategory: String(settingsObj?.subCategory || p0.subCategory || "Psychology Facts"),
             audienceLanguage: String(p0.audienceLanguage || settingsObj?.language || "hi"),
             contentStyle: String(p0.contentStyle || "High-Retention Vertical Shorts"),
             recommendedCron: String(settingsObj?.cronSchedule || PEAK_IST_CRON),
@@ -544,7 +564,7 @@ export default function AutopilotCommandCenterPage() {
           );
         }
       } catch (e: unknown) {
-        const msg = e instanceof Error ? e.message : "Failed to sync Autopilot telemetry.";
+        const msg = e instanceof Error ? e.message : "Could not refresh your dashboard right now.";
         if (!opts?.silent) {
           setError(msg);
           pushActivityLog("error", "Sync Warning", msg);
@@ -725,13 +745,13 @@ export default function AutopilotCommandCenterPage() {
       setSavedSettings(saved);
       if (d.readiness) setReadiness(d.readiness);
       const msg = saved.isActive
-        ? "Autopilot is ACTIVE â€” automated runs will execute on your configured schedule."
+        ? "Autopilot is ACTIVE - automated runs will execute on your configured schedule."
         : "Autopilot configuration saved.";
       setBannerMsg(msg);
       pushActivityLog(
         "settings",
         saved.isActive ? "Autopilot Activated" : "Configuration Saved",
-        `${payload.category}/${payload.subCategory} â€¢ ${payload.language.toUpperCase()} â€¢ ${payload.cronSchedule}`
+        `${payload.category}/${payload.subCategory} | ${payload.language.toUpperCase()} | ${payload.cronSchedule}`
       );
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Failed to save settings.";
@@ -787,6 +807,15 @@ export default function AutopilotCommandCenterPage() {
     language?: string;
     duration?: number;
   }) {
+        const activePlan = SUBSCRIPTION_PLANS[subscription.tier] || SUBSCRIPTION_PLANS.FREE;
+    const weekAgoMs = Date.now() - 7 * 24 * 60 * 60 * 1000;
+    const weeklyCount = dbVideos.filter((v) => new Date(v.createdAt).getTime() >= weekAgoMs).length;
+    if (activePlan.weeklyVideoLimit > 0 && weeklyCount >= activePlan.weeklyVideoLimit) {
+      setError(`Starter Free weekly limit (${activePlan.weeklyVideoLimit} videos/week) reached. Upgrade to Pro for unlimited renders!`);
+      setUpgradeModalOpen(true);
+      return;
+    }
+
     setRunningNow(true);
     setError("");
     setBannerMsg("");
@@ -818,7 +847,7 @@ export default function AutopilotCommandCenterPage() {
       terminalLoggedRef.current = null;
       setRunReport(d);
       setActiveTab("command");
-      setBannerMsg(`Autopilot Queued: "${d.title}" â€” Live 9:16 vertical rendering started.`);
+      setBannerMsg(`Autopilot Queued: "${d.title}" - Live 9:16 vertical rendering started.`);
       pushActivityLog(
         "run",
         "Autopilot Run Triggered",
@@ -934,7 +963,7 @@ export default function AutopilotCommandCenterPage() {
     const newCron = `${utcM} ${utcH} * * *`;
     setSettings((prev) => ({ ...prev, cronSchedule: newCron }));
     setBannerMsg(
-      `Converted ${String(customIstHour).padStart(2, "0")}:${String(customIstMinute).padStart(2, "0")} IST to UTC Cron "${newCron}". Click Save Autopilot Configuration.`
+      `Converted ${String(customIstHour).padStart(2, "0")}:${String(customIstMinute).padStart(2, "0")} IST to Daily Schedule "${newCron}". Click Save Autopilot Configuration.`
     );
   }
 
@@ -990,7 +1019,7 @@ export default function AutopilotCommandCenterPage() {
           <LoaderCircle className="h-8 w-8 animate-spin text-cyan-400" />
         </div>
         <div className="text-base font-semibold text-white">Initializing AI Autopilot Studio v3...</div>
-        <div className="text-xs text-slate-400">Syncing channel telemetry, IST scheduler, render queue & video vault</div>
+        <div className="text-xs text-slate-400">Loading your channel, schedule, and saved videos...</div>
       </div>
     );
   }
@@ -1026,7 +1055,7 @@ export default function AutopilotCommandCenterPage() {
                     settings.isActive ? "animate-pulse text-emerald-400" : "text-amber-400"
                   }`}
                 />
-                {settings.isActive ? `LIVE â€¢ ${metricsSummary.scheduleLabel}` : "STANDBY MODE"}
+                {settings.isActive ? `LIVE | ${metricsSummary.scheduleLabel}` : "STANDBY MODE"}
               </span>
               <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1 font-mono text-[11px] text-slate-300">
                 <Clock className="h-3 w-3 text-cyan-400" /> {formatIstClock(istNowMs)} IST
@@ -1043,7 +1072,7 @@ export default function AutopilotCommandCenterPage() {
             </h1>
             <p className="max-w-2xl text-sm leading-relaxed text-slate-300">
               End-to-end automated short-form factory: mines real channel outliers, writes 5-beat high-retention scripts,
-              synthesizes neural voiceovers, renders 9:16 vertical MP4s, and routes to Approvals or Auto-Publish.
+              Adds natural AI voiceover, renders 9:16 vertical MP4s, and routes to Approvals or Auto-Publish.
             </p>
           </div>
 
@@ -1132,14 +1161,14 @@ export default function AutopilotCommandCenterPage() {
               </label>
               <div className="rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-slate-200">
                 <span className="font-semibold uppercase text-cyan-300">{settings.category}</span> /{" "}
-                <span>{settings.subCategory}</span> â€¢{" "}
+                <span>{settings.subCategory}</span> |{" "}
                 <span className="uppercase text-violet-300">{settings.language}</span>
               </div>
             </div>
 
             <div className="flex flex-col justify-center">
               <label className="flex cursor-pointer items-center justify-between rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-xs">
-                <span className="text-slate-200">Allow Parallel Render Job</span>
+                <span className="text-slate-200">Create Multiple Videos at Once</span>
                 <input
                   type="checkbox"
                   checked={allowConcurrent}
@@ -1205,7 +1234,7 @@ export default function AutopilotCommandCenterPage() {
               {metricsSummary.pendingApprovalCount}
             </div>
             <div className="mt-0.5 text-[11px] text-slate-400">
-              {metricsSummary.approvedCount} approved â€¢ {metricsSummary.publishedCount} live
+              {metricsSummary.approvedCount} approved | {metricsSummary.publishedCount} live
             </div>
           </div>
 
@@ -1258,7 +1287,7 @@ export default function AutopilotCommandCenterPage() {
         <div className="flex items-start gap-3 rounded-2xl border border-rose-500/40 bg-rose-500/10 p-4 text-sm text-rose-200">
           <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-rose-400" />
           <div>
-            <div className="font-semibold text-white">Safety Incident Active â€” Autopilot Paused</div>
+            <div className="font-semibold text-white">Safety Incident Active - Autopilot Paused</div>
             <div className="text-xs text-rose-200/90">{readiness.criticalIncidentDetails}</div>
           </div>
         </div>
@@ -1406,7 +1435,7 @@ export default function AutopilotCommandCenterPage() {
             <div className="space-y-3 rounded-2xl border border-white/10 bg-black/35 p-4 lg:col-span-5">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-semibold uppercase tracking-wider text-cyan-300">
-                  3-Second Pattern-Interrupt Hook
+                  Opening 3-Second Attention Hook
                 </span>
                 <button
                   type="button"
@@ -1421,13 +1450,13 @@ export default function AutopilotCommandCenterPage() {
                   {copiedText === "hook" ? "Copied" : "Copy"}
                 </button>
               </div>
-              <p className="text-sm font-semibold leading-relaxed text-white">â€œ{runReport.hook}â€</p>
+              <p className="text-sm font-semibold leading-relaxed text-white">"{runReport.hook}"</p>
             </div>
 
             <div className="space-y-2.5 rounded-2xl border border-white/10 bg-black/35 p-4 lg:col-span-7">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-semibold uppercase tracking-wider text-violet-300">
-                  5-Beat Retention Script & Visual Cues
+                  Step-by-Step Video Script & Scenes
                 </span>
                 {runReport.fullNarrationScript && (
                   <button
@@ -1494,10 +1523,12 @@ export default function AutopilotCommandCenterPage() {
             {/* TAB 1: COMMAND & RENDER */}
       {activeTab === "command" && (
         <div className="space-y-6">
-                    <NeonOverviewDeck
+                              <NeonOverviewDeck
             healthScore={metricsSummary.successRate}
             weeklyQuota={metricsSummary.weeklyQuota}
             anyConnected={anyConnected}
+            currentTier={subscription.tier}
+            videosGeneratedThisWeek={dbVideos.filter((v) => new Date(v.createdAt).getTime() >= Date.now() - 7 * 24 * 60 * 60 * 1000).length}
             ytStatus={ytStatus}
             igStatus={igStatus}
             dbVideos={dbVideos}
@@ -1507,6 +1538,7 @@ export default function AutopilotCommandCenterPage() {
             onOpenScheduleTab={() => setActiveTab("schedule")}
             onOpenVaultTab={() => setActiveTab("vault")}
             onOpenLogsTab={() => setActiveTab("logs")}
+            onOpenUpgradeModal={() => setUpgradeModalOpen(true)}
             onGenerateNewClip={() => void runAutopilotNow()}
           />
           <LiveStudioNextDeck
@@ -1555,7 +1587,7 @@ export default function AutopilotCommandCenterPage() {
                 <div>
                   <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-slate-300">
                     <span>
-                      {recipe.category} â€¢ {recipe.duration}s â€¢ {recipe.language.toUpperCase()}
+                      {recipe.category} | {recipe.duration}s | {recipe.language.toUpperCase()}
                     </span>
                     <span className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] text-cyan-200">
                       {recipe.badge}
@@ -1702,7 +1734,7 @@ export default function AutopilotCommandCenterPage() {
                           </div>
                           <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[11px] text-slate-400">
                             <span>{formatRelativeTime(vid.createdAt)}</span>
-                            <span>â€¢</span>
+                            <span>|</span>
                             <span>{vid.subCategory}</span>
                           </div>
                         </div>
@@ -1761,7 +1793,7 @@ export default function AutopilotCommandCenterPage() {
                             </div>
                             <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[11px] text-slate-400">
                               <span>{formatRelativeTime(job.createdAt)}</span>
-                              <span>â€¢</span>
+                              <span>|</span>
                               <span>Stage: {job.stage}</span>
                             </div>
                           </div>
@@ -1835,12 +1867,12 @@ export default function AutopilotCommandCenterPage() {
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-300">Sub-Topic Focus</label>
+                  <label className="mb-1 block text-xs font-medium text-slate-300">Specific Video Topic</label>
                   <input
                     type="text"
                     value={settings.subCategory}
                     onChange={(e) => setSettings({ ...settings, subCategory: e.target.value })}
-                    placeholder="e.g. psychology_shorts, dark_psychology"
+                    placeholder="e.g. Psychology Facts, Dark Psychology"
                     className="w-full rounded-xl border border-white/15 bg-slate-950 px-3 py-2 text-sm text-white focus:border-cyan-400 focus:outline-none"
                   />
                   {(SUBTOPIC_SUGGESTIONS[settings.category] || []).length > 0 && (
@@ -1866,14 +1898,14 @@ export default function AutopilotCommandCenterPage() {
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div>
                     <label className="mb-1 block text-xs font-medium text-slate-300">
-                      Voice & Script Language
+                      Video Language
                     </label>
                     <select
                       value={settings.language}
                       onChange={(e) => setSettings({ ...settings, language: e.target.value })}
                       className="w-full rounded-xl border border-white/15 bg-slate-950 px-3 py-2 text-sm text-white"
                     >
-                      <option value="hi">Hindi (à¤¹à¤¿à¤‚à¤¦à¥€)</option>
+                      <option value="hi">Hindi</option>
                       <option value="hinglish">Hinglish Mix</option>
                       <option value="en">English</option>
                     </select>
@@ -1881,7 +1913,7 @@ export default function AutopilotCommandCenterPage() {
 
                   <div>
                     <label className="mb-1 block text-xs font-medium text-slate-300">
-                      Schedule (IST / UTC)
+                      Daily Posting Time
                     </label>
                     <select
                       value={settings.cronSchedule}
@@ -1976,7 +2008,7 @@ export default function AutopilotCommandCenterPage() {
                             )}
                           </div>
                           <div className="mt-0.5 text-[11px] text-slate-400">
-                            {vid.adminApproved ? "Approved" : "Pending Review"} â€¢{" "}
+                            {vid.adminApproved ? "Approved" : "Pending Review"} |{" "}
                             {formatRelativeTime(vid.createdAt)}
                           </div>
                         </div>
@@ -2245,6 +2277,16 @@ export default function AutopilotCommandCenterPage() {
           </div>
         </div>
       )}
+      <NeonProUpgradeModal
+        open={upgradeModalOpen}
+        currentTier={subscription.tier}
+        onClose={() => setUpgradeModalOpen(false)}
+        onUpgraded={(nextSub) => {
+          setSubscription(nextSub);
+          setBannerMsg(`Upgraded to ${nextSub.tier} Plan! Unlimited Autopilot renders & Auto-Publish unlocked.`);
+          pushActivityLog("settings", "Pro Plan Activated", `Upgraded to ${nextSub.tier} (${nextSub.cycle})`);
+        }}
+      />
     </div>
   );
 }

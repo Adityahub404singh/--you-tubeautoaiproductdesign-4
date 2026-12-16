@@ -319,7 +319,7 @@ export function AutopilotSubPanels(props: PanelsProps) {
 
                     {audit.isDuplicateRisk && (
                       <div className="flex items-center justify-between gap-2 rounded-xl border border-amber-400/30 bg-amber-500/10 px-2.5 py-2 text-[11px] text-amber-100">
-                        <span>Similar hook detected — avoid double-posting to prevent Reused Content flag.</span>
+                        <span>Similar hook detected - avoid double-posting to prevent Reused Content flag.</span>
                         <button
                           type="button"
                           disabled={runningNow || !anyConnected}
@@ -560,7 +560,7 @@ export function AutopilotSubPanels(props: PanelsProps) {
 
           <div className="rounded-2xl border border-white/10 bg-black/35 p-4">
             <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-violet-300">
-              <Sparkles className="h-3.5 w-3.5" /> Custom IST Time to UTC Cron Generator
+              <Sparkles className="h-3.5 w-3.5" /> Custom IST Time to Daily Schedule Generator
             </div>
             <div className="flex flex-wrap items-center gap-3">
               <select value={customIstHour} onChange={(e) => setCustomIstHour(Number(e.target.value))} className="rounded-xl border border-white/15 bg-slate-950 px-3 py-2 text-xs text-white">
@@ -574,7 +574,7 @@ export function AutopilotSubPanels(props: PanelsProps) {
                 ))}
               </select>
               <button type="button" onClick={onApplyIstTime} className="rounded-xl border border-violet-400/35 bg-violet-500/20 px-3.5 py-2 text-xs font-semibold text-violet-200 hover:bg-violet-500/30">
-                Convert to UTC Cron
+                Convert to Daily Schedule
               </button>
             </div>
           </div>
@@ -608,7 +608,7 @@ export function AutopilotSubPanels(props: PanelsProps) {
           <div className="space-y-2.5 text-xs text-slate-300">
             <div className="rounded-2xl border border-emerald-400/20 bg-emerald-500/5 p-3.5">
               <div className="font-semibold text-emerald-200">1. Zero-Copyright & Monetization Guarantee</div>
-              <p className="mt-1 text-slate-300">Every video combines commercial-free licensed stock footage, original AI narration scripts, and synthetic neural voices—100% safe for YouTube Partner Program & Instagram Reels.</p>
+              <p className="mt-1 text-slate-300">Every video combines commercial-free licensed stock footage, original AI narration scripts, and synthetic neural voices-100% safe for YouTube Partner Program & Instagram Reels.</p>
             </div>
             <div className="rounded-2xl border border-cyan-400/20 bg-cyan-500/5 p-3.5">
               <div className="font-semibold text-cyan-200">2. Jaccard Anti-Duplicate & Reused-Content Shield</div>

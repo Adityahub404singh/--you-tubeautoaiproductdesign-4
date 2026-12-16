@@ -237,7 +237,7 @@ export function VideoBasisAndQualityCard({
         {/* Column 1: Kis Base Par Ban Raha Hai */}
         <div className="space-y-3 rounded-2xl border border-white/10 bg-black/45 p-4 lg:col-span-4">
           <div className="text-[11px] font-bold uppercase tracking-wider text-cyan-300">
-            1. Kis Base Par Ban Raha Hai?
+            1. Why This Topic Was Chosen
           </div>
           <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3">
             <div className="text-[11px] text-slate-400">Channel &amp; Niche Match</div>
@@ -307,14 +307,14 @@ export function VideoBasisAndQualityCard({
         <div className="flex flex-col justify-between space-y-3 rounded-2xl border border-white/10 bg-black/45 p-4 lg:col-span-3">
           <div className="space-y-2.5">
             <div className="text-[11px] font-bold uppercase tracking-wider text-emerald-300">
-              3. Kitna Achha Hai? (Quality Audit)
+              3. AI Quality & Viral Score
             </div>
 
             {[
               { label: "Hook Retention Power", val: scores.hookStrength },
               { label: "Pacing & Watch-Time", val: scores.retentionPacing },
               { label: "Title & SEO CTR", val: scores.seoCtr },
-              { label: "SHA-256 & Copyright Safe", val: scores.copyrightSafety },
+              { label: "100% Original & Copyright Safe", val: scores.copyrightSafety },
             ].map((m) => (
               <div key={m.label}>
                 <div className="flex justify-between text-[11px]">
@@ -689,7 +689,7 @@ export function FaceAvatarStudioPanel({
           <div>
             <h2 className="text-lg font-bold text-white">Apne Face Ke Saath Video Banwayein (Creator Face Studio)</h2>
             <p className="text-xs text-slate-400">
-              Apni clear photo upload karein—AI har video me aapka presenter face overlay lagayega.
+              Apni clear photo upload karein-AI har video me aapka presenter face overlay lagayega.
             </p>
           </div>
         </div>
@@ -780,7 +780,7 @@ export function FaceAvatarStudioPanel({
           )}
 
           <div className="absolute inset-x-3 top-1/2 -translate-y-1/2 rounded-lg bg-black/75 px-2 py-1.5 text-center text-[11px] font-extrabold text-yellow-300">
-            “3 SIGN JO LOG PEHLE 4 SEC ME NOTICE KARTE HAIN”
+            "3 SIGN JO LOG PEHLE 4 SEC ME NOTICE KARTE HAIN"
           </div>
 
           {studio.userFaceLayout === "bottom-right-circle" && (

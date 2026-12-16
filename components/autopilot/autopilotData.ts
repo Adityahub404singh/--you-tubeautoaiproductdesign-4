@@ -143,7 +143,7 @@ export type ActivityLogEntry = {
 
 export const INITIAL_SETTINGS: AutopilotSettingsState = {
   category: "psychology",
-  subCategory: "psychology_shorts",
+  subCategory: "Psychology Facts",
   cronSchedule: "30 12 * * *",
   isAutoApprove: false,
   language: "hi",
@@ -167,7 +167,7 @@ export const CATEGORIES = [
 ];
 
 export const SUBTOPIC_SUGGESTIONS: Record<string, string[]> = {
-  psychology: ["psychology_shorts", "dark_psychology", "mindset_triggers", "body_language", "cognitive_biases"],
+  psychology: ["Psychology Facts", "Dark Psychology", "Mindset & Confidence", "Body Language", "Human Behavior"],
   finance: ["personal_finance", "investing_habits", "money_psychology", "side_hustles"],
   ai: ["ai_tools", "ai_automation", "future_of_work", "ai_news"],
   motivation: ["morning_discipline", "dopamine_detox", "mental_toughness", "focus_habits"],
@@ -181,7 +181,7 @@ export const QUICK_LAUNCH_RECIPES = [
     name: "Hindi Dark Psychology Hook",
     desc: "High-retention 45s story with pattern interrupt",
     category: "psychology",
-    subCategory: "dark_psychology",
+    subCategory: "Dark Psychology",
     language: "hi",
     duration: 45,
     badge: "94% Retention",
@@ -281,7 +281,7 @@ export const NICHE_PLAYBOOKS: Record<
     hooks: [
       "99% log is ek mistake ki wajah se peeche reh jaate hain...",
       "Agar aapne ye 30-second rule samajh liya to sab kuch badal jayega...",
-      "Ye secret koi aapko free mein nahi batayega — dhyaan se suno...",
+      "Ye secret koi aapko free mein nahi batayega - dhyaan se suno...",
     ],
     gaps: [
       "Before-vs-after transformation breakdowns in under 45 seconds",

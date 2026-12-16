@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import React, { useMemo, useState } from "react";
 import {
@@ -76,8 +76,8 @@ const BLUEPRINT_IDEAS: Record<
     {
       titleHi: "3 Silent Body Language Signs Jo Log Pehle 4 Seconds Mein Notice Karte Hain",
       titleEn: "3 Silent Body Language Signs People Notice in the First 4 Seconds",
-      hookHi: "Bina ek shabd bole aapka posture sab kuch bata deta hai—ye 3 signs abhi check karo.",
-      hookEn: "Without saying a single word, your posture exposes everything—check these 3 signs.",
+      hookHi: "Bina ek shabd bole aapka posture sab kuch bata deta hai-ye 3 signs abhi check karo.",
+      hookEn: "Without saying a single word, your posture exposes everything-check these 3 signs.",
       beats: [
         "0-3s: Eye-level posture pattern interrupt",
         "3-15s: Open palm vs hidden hands trust trigger",
@@ -118,8 +118,8 @@ const BLUEPRINT_IDEAS: Record<
       hookEn: "If you still do this manually, you are wasting 3 hours every single day.",
       beats: [
         "0-3s: Speed-comparison split screen hook",
-        "3-18s: Tool #1 — Instant research & workflow automation",
-        "18-34s: Tool #2 & #3 — Zero-cost creator & coding boost",
+        "3-18s: Tool #1 - Instant research & workflow automation",
+        "18-34s: Tool #2 & #3 - Zero-cost creator & coding boost",
         "34-45s: Prompt checklist summary",
       ],
     },
@@ -129,7 +129,7 @@ const BLUEPRINT_IDEAS: Record<
       titleHi: "Middle-Class Salary Se Wealth Banane Ka 50-30-20 Upgrade Rule",
       titleEn: "The Upgraded 50-30-20 Rule to Build Real Wealth on Any Salary",
       hookHi: "Paisa kamana mushkil nahi hai, mahine ke end mein zero balance bachna asli trap hai.",
-      hookEn: "Earning money isn't the hard part—ending every month at zero is the real trap.",
+      hookEn: "Earning money isn't the hard part-ending every month at zero is the real trap.",
       beats: [
         "0-3s: Salary credit vs 5th-date empty account hook",
         "3-20s: Pay-yourself-first auto-debit system",
@@ -220,7 +220,7 @@ export function LiveStudioNextDeck({
         <div className="flex items-center gap-2">
           <span className="inline-flex h-2.5 w-2.5 animate-pulse rounded-full bg-cyan-400" />
           <h2 className="text-base font-bold text-white">
-            Live Studio Monitor & “Up Next” Video Preview
+            Live Studio Monitor & "Up Next" Video Preview
           </h2>
           <span className="rounded-full border border-cyan-400/30 bg-cyan-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-cyan-300">
             Real-Time Sync
@@ -301,7 +301,7 @@ export function LiveStudioNextDeck({
                   <Play className="h-8 w-8 text-cyan-400/70" />
                   <div className="text-xs font-semibold text-slate-200">9:16 Vertical Canvas</div>
                   <p className="text-[11px] text-slate-400">
-                    Click “Generate Next Video Now” to watch your first live render here.
+                    Click "Generate Next Video Now" to watch your first live render here.
                   </p>
                 </div>
               )}
@@ -320,11 +320,11 @@ export function LiveStudioNextDeck({
                 </div>
                 <div className="rounded-xl border border-white/10 bg-white/[0.03] p-2.5 text-xs text-slate-300">
                   <span className="font-semibold text-cyan-300">Hook: </span>
-                  “
+                  "
                   {isActivelyRendering
                     ? runReport?.hook
                     : latestPlayableVideo?.hook || nextBlueprint.hook}
-                  ”
+                  "
                 </div>
 
                 <div className="flex flex-wrap gap-1.5 pt-1 text-[11px]">
@@ -410,17 +410,17 @@ export function LiveStudioNextDeck({
                 <span className="rounded bg-cyan-500/20 px-1.5 py-0.5 text-cyan-200">
                   {settings.category}
                 </span>
-                <span>•</span>
+                <span>|</span>
                 <span className="rounded bg-violet-500/20 px-1.5 py-0.5 text-violet-200">
                   {settings.subCategory}
                 </span>
-                <span>•</span>
+                <span>|</span>
                 <span className="rounded bg-emerald-500/20 px-1.5 py-0.5 text-emerald-200">
-                  {settings.language.toUpperCase()} • {overrideDuration}s
+                  {settings.language.toUpperCase()} | {overrideDuration}s
                 </span>
               </div>
               <div className="mt-1.5 text-sm font-bold text-white">{nextBlueprint.title}</div>
-              <p className="mt-1 text-xs text-cyan-200/90">“{nextBlueprint.hook}”</p>
+              <p className="mt-1 text-xs text-cyan-200/90">"{nextBlueprint.hook}"</p>
 
               <div className="mt-2.5 grid grid-cols-2 gap-1.5 border-t border-white/10 pt-2.5">
                 {nextBlueprint.beats.map((b, idx) => (
@@ -461,7 +461,7 @@ export function LiveStudioNextDeck({
                   onChange={(e) => setSettings((prev) => ({ ...prev, language: e.target.value }))}
                   className="w-full rounded-xl border border-white/15 bg-slate-950 px-2.5 py-1.5 text-xs text-white"
                 >
-                  <option value="hi">Hindi (हिंदी)</option>
+                  <option value="hi">Hindi</option>
                   <option value="hinglish">Hinglish</option>
                   <option value="en">English</option>
                 </select>
