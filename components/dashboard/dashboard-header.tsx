@@ -1,4 +1,5 @@
-"use client"`r`nimport { BarChart3 } from "lucide-react";
+"use client"
+import { BarChart3 } from "lucide-react";
 
 import { useCallback, useEffect, useMemo, useState } from "react"
 import Link from "next/link"
