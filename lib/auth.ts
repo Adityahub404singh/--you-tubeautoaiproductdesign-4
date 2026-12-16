@@ -1,3 +1,5 @@
+﻿import dns from "node:dns";
+dns.setDefaultResultOrder("ipv4first");
 import { NextAuthOptions } from "next-auth";
 import { decode as defaultDecode } from "next-auth/jwt";
 import CredentialsProvider from "next-auth/providers/credentials";
@@ -67,6 +69,7 @@ export const authOptions: NextAuthOptions = {
 
   providers: [
     GoogleProvider({
+      httpOptions: { timeout: 20000 },
       clientId:
         process.env.GOOGLE_CLIENT_ID ||
         process.env.YOUTUBE_CLIENT_ID ||
@@ -209,3 +212,4 @@ export const authOptions: NextAuthOptions = {
     },
   },
 };
+
