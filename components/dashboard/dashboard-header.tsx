@@ -127,6 +127,11 @@ const navigationItems = [
     href: "/dashboard/autopilot",
     icon: Zap,
   },
+  {
+    label: "Analytics",
+    href: "/dashboard/analytics",
+    icon: BarChart3,
+  },
 ]
 
 function normalizePlatform(channel: ChannelWithOptionalPlatform): string {
