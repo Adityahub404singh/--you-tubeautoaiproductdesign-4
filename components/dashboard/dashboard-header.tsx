@@ -1,3 +1,4 @@
+import { BarChart3 } from "lucide-react";
 "use client"
 
 import { useCallback, useEffect, useMemo, useState } from "react"
