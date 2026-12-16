@@ -1,4 +1,4 @@
-﻿"use client"
+"use client"
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
@@ -385,7 +385,7 @@ const CATEGORY_PRESETS: CategoryPresetConfig[] = [
     bestPostingSlotsIst: ["12:30 IST", "18:00 IST", "20:30 IST"],
     retentionChecklist: [
       "Side-by-side manual vs automated contrast",
-      "Audio-first scene duration lock active",
+      "Sync Voice & Video Timing active",
       "SHA-256 duplicate fingerprint verified",
       "Auto-scheduled to peak IST window",
     ],
@@ -991,7 +991,7 @@ function normalizeHypitClipItem(raw: Record<string, unknown>, idx: number): Sche
     backendSource: isYtVideo ? "youtube-live" : "hypit-auto-clip",
     title: displayTitle,
     description: String(
-      raw.storySummary || raw.description || raw.hashtags || "Synced from /api/hypit/auto-clip"
+      raw.storySummary || raw.description || raw.hashtags || "Ready for publishing"
     ),
     sourceType: isYtVideo ? "YouTube Live" : "AI Clipped",
     sourceLabel: String(
@@ -1945,7 +1945,7 @@ function RealUserContentLibrary({
           </Button>
           <Button type="button" size="sm" onClick={onOpenSchedulePage} className="gap-1.5">
             <CalendarClock className="h-3.5 w-3.5" />
-            Full Schedule Table Dekhein
+            View Full Schedule
           </Button>
         </div>
       </div>
@@ -4268,7 +4268,7 @@ function PublishingQueueSection({
           </div>
 
           <label className="flex cursor-pointer items-center justify-between pt-1">
-            <span className="text-muted-foreground">Block duplicate SHA-256</span>
+            <span className="text-muted-foreground">Block Duplicate Videos</span>
             <input
               type="checkbox"
               checked={guards.blockDuplicateSha256}
@@ -4279,7 +4279,7 @@ function PublishingQueueSection({
           </label>
 
           <label className="flex cursor-pointer items-center justify-between">
-            <span className="text-muted-foreground">Audio-first scene duration lock</span>
+            <span className="text-muted-foreground">Sync Voice & Video Timing</span>
             <input
               type="checkbox"
               checked={guards.audioFirstSceneLock}
@@ -4301,7 +4301,7 @@ function PublishingQueueSection({
           </label>
 
           <label className="flex cursor-pointer items-center justify-between">
-            <span className="text-muted-foreground">Enforce YT/Reels safe-zone margins</span>
+            <span className="text-muted-foreground">Auto-Fit Shorts & Reels Screen</span>
             <input
               type="checkbox"
               checked={guards.enforceSafeZoneMargins}
