@@ -1,0 +1,29 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 320" fill="none">
+  <defs>
+    <linearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#8b5cf6" stop-opacity="0.5"/>
+      <stop offset="100%" stop-color="#8b5cf6" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="lineGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#ff4d6d"/>
+      <stop offset="50%" stop-color="#8b5cf6"/>
+      <stop offset="100%" stop-color="#38bdf8"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="320" rx="24" fill="#0b0b12"/>
+  <g stroke="rgba(255,255,255,0.06)" stroke-width="1">
+    <line x1="40" y1="80" x2="600" y2="80"/>
+    <line x1="40" y1="140" x2="600" y2="140"/>
+    <line x1="40" y1="200" x2="600" y2="200"/>
+    <line x1="40" y1="260" x2="600" y2="260"/>
+  </g>
+  <path d="M40 250 L130 225 L220 205 L310 160 L400 135 L490 95 L600 55 L600 260 L40 260 Z" fill="url(#areaGrad)"/>
+  <path d="M40 250 L130 225 L220 205 L310 160 L400 135 L490 95 L600 55" stroke="url(#lineGrad)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="900" stroke-dashoffset="900">
+    <animate attributeName="stroke-dashoffset" from="900" to="0" dur="2.2s" fill="freeze"/>
+  </path>
+  <circle cx="600" cy="55" r="7" fill="#38bdf8">
+    <animate attributeName="r" values="6;11;6" dur="1.8s" repeatCount="indefinite"/>
+  </circle>
+  <text x="40" y="42" fill="#e4e4e7" font-family="system-ui, sans-serif" font-size="16" font-weight="700">Live Reach Growth (30 Days Auto-Pilot)</text>
+  <text x="505" y="42" fill="#34d399" font-family="system-ui, sans-serif" font-size="15" font-weight="700">+312% Avg</text>
+</svg>

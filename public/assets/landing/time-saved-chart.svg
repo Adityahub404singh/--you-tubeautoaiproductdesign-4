@@ -1,0 +1,18 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 320" fill="none">
+  <rect width="640" height="320" rx="24" fill="#0b0b12"/>
+  <text x="40" y="48" fill="#e4e4e7" font-family="system-ui, sans-serif" font-size="18" font-weight="700">Time Spent Per 10 Videos (Hours)</text>
+  <text x="40" y="108" fill="#a1a1aa" font-family="system-ui, sans-serif" font-size="14" font-weight="600">Manual Editing &amp; Posting</text>
+  <rect x="40" y="122" width="520" height="32" rx="16" fill="rgba(255,255,255,0.06)"/>
+  <rect x="40" y="122" width="0" height="32" rx="16" fill="#ff4d6d">
+    <animate attributeName="width" from="0" to="480" dur="1.4s" fill="freeze"/>
+  </rect>
+  <text x="530" y="143" fill="#fff" font-family="system-ui, sans-serif" font-size="14" font-weight="700">40 hrs</text>
+
+  <text x="40" y="202" fill="#a1a1aa" font-family="system-ui, sans-serif" font-size="14" font-weight="600">With YouTubeAuto.ai</text>
+  <rect x="40" y="216" width="520" height="32" rx="16" fill="rgba(255,255,255,0.06)"/>
+  <rect x="40" y="216" width="0" height="32" rx="16" fill="#34d399">
+    <animate attributeName="width" from="0" to="58" dur="1.2s" fill="freeze"/>
+  </rect>
+  <text x="112" y="237" fill="#34d399" font-family="system-ui, sans-serif" font-size="14" font-weight="700">2.5 hrs (94% Saved)</text>
+  <text x="40" y="286" fill="#71717a" font-family="system-ui, sans-serif" font-size="13">Script + Voiceover + Captions + Resize + Auto-Schedule</text>
+</svg>

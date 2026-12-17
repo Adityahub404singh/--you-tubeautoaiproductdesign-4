@@ -1,0 +1,33 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 720" fill="none">
+  <defs>
+    <radialGradient id="glow1" cx="25%" cy="30%" r="45%">
+      <stop offset="0%" stop-color="#ff4d6d" stop-opacity="0.45">
+        <animate attributeName="stop-opacity" values="0.3;0.6;0.3" dur="6s" repeatCount="indefinite"/>
+      </stop>
+      <stop offset="100%" stop-color="#ff4d6d" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glow2" cx="75%" cy="25%" r="50%">
+      <stop offset="0%" stop-color="#8b5cf6" stop-opacity="0.48">
+        <animate attributeName="stop-opacity" values="0.55;0.28;0.55" dur="7s" repeatCount="indefinite"/>
+      </stop>
+      <stop offset="100%" stop-color="#8b5cf6" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glow3" cx="50%" cy="75%" r="45%">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid" width="56" height="56" patternUnits="userSpaceOnUse">
+      <path d="M 56 0 L 0 0 0 56" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="1440" height="720" fill="url(#grid)"/>
+  <rect width="1440" height="720" fill="url(#glow1)"/>
+  <rect width="1440" height="720" fill="url(#glow2)"/>
+  <rect width="1440" height="720" fill="url(#glow3)"/>
+  <g stroke="url(#glow2)" stroke-width="1.5" opacity="0.5">
+    <path d="M-100 500 Q 360 320 720 480 T 1540 380">
+      <animate attributeName="d" dur="10s" repeatCount="indefinite"
+        values="M-100 500 Q 360 320 720 480 T 1540 380;M-100 440 Q 360 560 720 390 T 1540 460;M-100 500 Q 360 320 720 480 T 1540 380"/>
+    </path>
+  </g>
+</svg>

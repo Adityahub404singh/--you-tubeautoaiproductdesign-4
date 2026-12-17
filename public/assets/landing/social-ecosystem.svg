@@ -1,0 +1,30 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 320" fill="none">
+  <rect width="640" height="320" rx="24" fill="#0b0b12"/>
+  <defs>
+    <linearGradient id="hubGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ff4d6d"/>
+      <stop offset="100%" stop-color="#8b5cf6"/>
+    </linearGradient>
+  </defs>
+  <g stroke="rgba(139,92,246,0.55)" stroke-width="2" stroke-dasharray="6 6">
+    <line x1="320" y1="160" x2="130" y2="85"><animate attributeName="stroke-dashoffset" from="24" to="0" dur="1.2s" repeatCount="indefinite"/></line>
+    <line x1="320" y1="160" x2="510" y2="85"><animate attributeName="stroke-dashoffset" from="24" to="0" dur="1.2s" repeatCount="indefinite"/></line>
+    <line x1="320" y1="160" x2="130" y2="235"><animate attributeName="stroke-dashoffset" from="24" to="0" dur="1.2s" repeatCount="indefinite"/></line>
+    <line x1="320" y1="160" x2="510" y2="235"><animate attributeName="stroke-dashoffset" from="24" to="0" dur="1.2s" repeatCount="indefinite"/></line>
+  </g>
+  <rect x="240" y="122" width="160" height="76" rx="20" fill="url(#hubGrad)"/>
+  <text x="320" y="156" text-anchor="middle" fill="#fff" font-family="system-ui, sans-serif" font-size="14" font-weight="800">1 IDEA</text>
+  <text x="320" y="178" text-anchor="middle" fill="#f4f4f5" font-family="system-ui, sans-serif" font-size="12">AI Auto-Pilot</text>
+
+  <rect x="52" y="58" width="144" height="52" rx="14" fill="#18181b" stroke="#ff4d6d"/>
+  <text x="124" y="89" text-anchor="middle" fill="#fff" font-family="system-ui, sans-serif" font-size="13" font-weight="700">YouTube (16:9)</text>
+
+  <rect x="444" y="58" width="144" height="52" rx="14" fill="#18181b" stroke="#ec4899"/>
+  <text x="516" y="89" text-anchor="middle" fill="#fff" font-family="system-ui, sans-serif" font-size="13" font-weight="700">IG Reels (9:16)</text>
+
+  <rect x="52" y="210" width="144" height="52" rx="14" fill="#18181b" stroke="#38bdf8"/>
+  <text x="124" y="241" text-anchor="middle" fill="#fff" font-family="system-ui, sans-serif" font-size="13" font-weight="700">YT Shorts (9:16)</text>
+
+  <rect x="444" y="210" width="144" height="52" rx="14" fill="#18181b" stroke="#a855f7"/>
+  <text x="516" y="241" text-anchor="middle" fill="#fff" font-family="system-ui, sans-serif" font-size="13" font-weight="700">X &amp; LinkedIn</text>
+</svg>
