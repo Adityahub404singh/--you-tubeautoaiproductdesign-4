@@ -2,7 +2,30 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Calendar, FolderOpen, Layers, PlusCircle, Search, Sparkles, Wand2 } from "lucide-react";
+import {
+  Activity,
+  AlertCircle,
+  Calendar,
+  CheckCircle2,
+  ChevronRight,
+  Clock,
+  Cpu,
+  Film,
+  FolderOpen,
+  Layers,
+  Loader2,
+  Palette,
+  PlusCircle,
+  RefreshCw,
+  Rocket,
+  Search,
+  Sparkles,
+  Tv,
+  Video,
+  Wand2,
+  X,
+  Zap,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -27,7 +50,10 @@ import {
 import { ProjectsDrawer } from "@/components/studio/ProjectsDrawer";
 import { StudioEditorWorkspace } from "@/components/studio/StudioEditorWorkspace";
 import { RenderStatusCard, type RenderJobView } from "@/components/studio/RenderStatusCard";
-import { ScheduleQueuePanel, type ScheduledQueueItem } from "@/components/studio/ScheduleQueuePanel";
+import {
+  ScheduleQueuePanel,
+  type ScheduledQueueItem,
+} from "@/components/studio/ScheduleQueuePanel";
 import { StudioGuide } from "@/components/studio/StudioGuide";
 import { describeRenderStatus } from "@/lib/studio-schedule-utils";
 
@@ -38,6 +64,37 @@ const MIN_SCHEDULE_LEAD_MS = 2 * 60 * 1000;
 
 function countWords(text: string): number {
   return text.trim().split(/\s+/).filter(Boolean).length;
+}
+
+function classifyStatusTone(msg: string): "success" | "error" | "busy" | "info" {
+  const lower = msg.toLowerCase();
+  if (
+    lower.includes("fail") ||
+    lower.includes("error") ||
+    lower.includes("could not") ||
+    lower.includes("stopped") ||
+    lower.includes("unavailable") ||
+    lower.includes("already passed")
+  ) {
+    return "error";
+  }
+  if (
+    lower.includes("ready") ||
+    lower.includes("saved") ||
+    lower.includes("scheduled!") ||
+    lower.includes("completed")
+  ) {
+    return "success";
+  }
+  if (
+    lower.includes("writing") ||
+    lower.includes("building") ||
+    lower.includes("auto-preparing") ||
+    lower.includes("generating")
+  ) {
+    return "busy";
+  }
+  return "info";
 }
 
 export default function StudioWizardPage() {
@@ -72,9 +129,14 @@ export default function StudioWizardPage() {
   const [projectsDrawerOpen, setProjectsDrawerOpen] = useState(false);
   const [metadataPreview, setMetadataPreview] = useState<SeoMetadataPreview | null>(null);
   const [activeRenderJob, setActiveRenderJob] = useState<RenderJobView | null>(null);
+  const [lastSavedAt, setLastSavedAt] = useState<string>("");
+
   const pollTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const activeRenderJobRef = useRef<RenderJobView | null>(null);
   const initialAutoGenRef = useRef(false);
+  const nicheSectionRef = useRef<HTMLDivElement | null>(null);
+  const editorSectionRef = useRef<HTMLDivElement | null>(null);
+  const scheduleSectionRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     activeRenderJobRef.current = activeRenderJob;
@@ -142,7 +204,6 @@ export default function StudioWizardPage() {
     [refreshLists, stopPolling]
   );
 
-  // Core generator: builds viral hook + script + category-enriched scene visuals in one step
   const generateForTopicAndCategory = useCallback(
     async (params: {
       targetTopic: string;
@@ -204,7 +265,7 @@ export default function StudioWizardPage() {
 
         setScenes(enrichedScenes);
         setStatus(
-          `Ready! Hook, script & ${enrichedScenes.length} category-styled visuals are pre-filled. Just edit anything you want and click "Create Video Now".`
+          `Ready! Hook, script & ${enrichedScenes.length} category-styled visuals are pre-filled. Edit anything you want and click "Create Video Now".`
         );
       } catch {
         setStatus("Could not generate right now. Click 'Generate Plan' to retry.");
@@ -215,7 +276,7 @@ export default function StudioWizardPage() {
     [duration, language]
   );
 
-  // Load saved draft + catalog + lists once; if empty, auto-generate first category video so user never starts blank
+  // Initial load + draft restore + auto-seed first video
   useEffect(() => {
     const saved = loadStudioDraftFromLocal();
     const hasSavedDraft = Boolean(saved && (saved.topic || saved.script));
@@ -233,6 +294,7 @@ export default function StudioWizardPage() {
       setPlatform(saved.platform || "youtube-shorts");
       setScript(saved.script || "");
       setScenes(saved.scenes || []);
+      if (saved.savedAt) setLastSavedAt(saved.savedAt);
     }
 
     Promise.all([
@@ -257,7 +319,6 @@ export default function StudioWizardPage() {
         setHistory(projectsData.projects || []);
         setScheduledItems(scheduleData.scheduled || []);
 
-        // Auto-populate a ready-to-edit video on first visit if user has no draft yet
         if (!hasSavedDraft && !initialAutoGenRef.current && effSubId) {
           initialAutoGenRef.current = true;
           const subObj = loaded.subcategories.find((s) => s.id === effSubId);
@@ -330,8 +391,10 @@ export default function StudioWizardPage() {
   // Auto-save draft locally
   useEffect(() => {
     if (!topic && !script) return;
+    const savedAt = new Date().toLocaleTimeString();
+    setLastSavedAt(savedAt);
     saveStudioDraftToLocal({
-      savedAt: new Date().toLocaleTimeString(),
+      savedAt,
       step: 0,
       categoryId,
       subcategoryId,
@@ -400,8 +463,62 @@ export default function StudioWizardPage() {
   const renderStatus = activeRenderJob ? describeRenderStatus(activeRenderJob.status) : null;
   const rendering = Boolean(renderStatus?.spinning);
   const rendered = activeRenderJob?.status === "completed";
+  const wordCount = countWords(script);
+  const statusTone = classifyStatusTone(status);
 
-  // Clicking a category card automatically picks a topic for that category and generates hook + script + visuals
+  const activeBlueprint = useMemo(
+    () => resolveCategoryBlueprint(categoryId, selectedSubcategory?.name),
+    [categoryId, selectedSubcategory?.name]
+  );
+
+  const workflowSteps = useMemo(
+    () => [
+      {
+        id: "niche",
+        label: "1. Pick Niche",
+        done: Boolean(subcategoryId),
+        detail: selectedSubcategory?.name || "Choose style",
+        onClick: () => nicheSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }),
+      },
+      {
+        id: "script",
+        label: "2. Script & Scenes",
+        done: wordCount >= 8 && scenes.length > 0,
+        detail: wordCount >= 8 ? `${wordCount} words · ${scenes.length} scenes` : "Auto-generate hook",
+        onClick: () => editorSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }),
+      },
+      {
+        id: "render",
+        label: "3. Build 1080p",
+        done: rendered,
+        detail: rendering
+          ? `Rendering ${activeRenderJob?.progress ?? 0}%`
+          : rendered
+            ? "HD Video Ready"
+            : "Ready to build",
+        onClick: () => editorSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }),
+      },
+      {
+        id: "publish",
+        label: "4. Schedule / Post",
+        done: scheduledItems.length > 0,
+        detail: scheduledItems.length > 0 ? `${scheduledItems.length} in queue` : "Queue or publish",
+        onClick: () =>
+          scheduleSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }),
+      },
+    ],
+    [
+      subcategoryId,
+      selectedSubcategory?.name,
+      wordCount,
+      scenes.length,
+      rendered,
+      rendering,
+      activeRenderJob?.progress,
+      scheduledItems.length,
+    ]
+  );
+
   function handleSelectCategory(sub: {
     id: string;
     name: string;
@@ -449,8 +566,7 @@ export default function StudioWizardPage() {
   }
 
   async function generateScript() {
-    const effTopic =
-      topic.trim() || pickNextCategoryTopic(categoryId, selectedSubcategory?.name);
+    const effTopic = topic.trim() || pickNextCategoryTopic(categoryId, selectedSubcategory?.name);
     if (!topic.trim()) setTopic(effTopic);
     await generateForTopicAndCategory({
       targetTopic: effTopic,
@@ -584,6 +700,21 @@ export default function StudioWizardPage() {
       script,
     ]
   );
+
+  // Power-user keyboard shortcuts (Ctrl+S save draft, Esc close drawer)
+  useEffect(() => {
+    function onKeyDown(e: KeyboardEvent) {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") {
+        e.preventDefault();
+        if (!busy && topic.trim()) void saveProject();
+      }
+      if (e.key === "Escape" && projectsDrawerOpen) {
+        setProjectsDrawerOpen(false);
+      }
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [busy, topic, saveProject, projectsDrawerOpen]);
 
   async function handleRenderNow() {
     if (!topic.trim() || countWords(script) < 8) {
@@ -732,7 +863,9 @@ export default function StudioWizardPage() {
     try {
       await Promise.all(
         publishRecordIds.map((id) =>
-          fetch(`/api/studio/schedule?publishRecordId=${encodeURIComponent(id)}`, { method: "DELETE" })
+          fetch(`/api/studio/schedule?publishRecordId=${encodeURIComponent(id)}`, {
+            method: "DELETE",
+          })
         )
       );
       await refreshLists();
@@ -819,7 +952,9 @@ export default function StudioWizardPage() {
   async function handleBulkDeleteFailed() {
     const failedIds = history.filter((p) => p.status === "failed").map((p) => p.id);
     if (failedIds.length === 0) return;
-    const ok = window.confirm(`Delete ${failedIds.length} failed project(s)? This cannot be undone.`);
+    const ok = window.confirm(
+      `Delete ${failedIds.length} failed project(s)? This cannot be undone.`
+    );
     if (!ok) return;
     await Promise.all(
       failedIds.map((id) =>
@@ -858,236 +993,456 @@ export default function StudioWizardPage() {
     handleGenerateNextForCategory();
   }
 
-  const activeBlueprint = useMemo(
-    () => resolveCategoryBlueprint(categoryId, selectedSubcategory?.name),
-    [categoryId, selectedSubcategory?.name]
-  );
-
   return (
-    <main className="mx-auto max-w-6xl space-y-6 p-4 md:p-8">
-      <header className="space-y-4 rounded-2xl border bg-card p-5 shadow-xs">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-xs font-semibold text-emerald-600 dark:text-emerald-300">
-                <span className="h-2 w-2 rounded-full bg-emerald-500" />
-                1080p HD Engine Ready
+    <main className="relative mx-auto max-w-7xl space-y-6 overflow-x-clip p-4 md:p-8">
+      {/* Subtle Ambient Background Orbs */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 -z-10 overflow-hidden opacity-40"
+      >
+        <div className="absolute -left-24 -top-24 h-80 w-80 rounded-full bg-primary/20 blur-3xl animate-pulse" />
+        <div
+          className="absolute -right-24 top-1/3 h-96 w-96 rounded-full bg-emerald-500/15 blur-3xl animate-pulse"
+          style={{ animationDelay: "1.2s" }}
+        />
+      </div>
+
+      {/* HERO COMMAND HEADER */}
+      <header className="group relative overflow-hidden rounded-3xl border border-border/80 bg-card/90 p-5 shadow-lg backdrop-blur-md transition-all duration-300 md:p-7">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-primary/70 to-transparent"
+        />
+
+        <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+          <div className="space-y-2.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/15 px-3 py-1 text-xs font-semibold text-emerald-600 dark:text-emerald-300">
+                <span className="relative flex h-2 w-2">
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+                  <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
+                </span>
+                1080p HD Engine Live
               </span>
-              <span className="text-xs text-muted-foreground">Auto-Hook &amp; Visuals Active</span>
+
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/25 bg-primary/10 px-3 py-1 text-xs font-medium text-primary">
+                <Zap className="h-3 w-3" />
+                Auto-Hook &amp; Visuals
+              </span>
+
+              {lastSavedAt && (
+                <span className="inline-flex items-center gap-1 rounded-full border bg-muted/50 px-2.5 py-1 text-[11px] text-muted-foreground">
+                  <Clock className="h-3 w-3" />
+                  Draft saved {lastSavedAt}
+                </span>
+              )}
             </div>
-            <h1 className="text-2xl font-bold tracking-tight">My Video Studio</h1>
+
+            <div className="flex items-center gap-3">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-primary to-primary/60 text-primary-foreground shadow-md transition-transform duration-300 group-hover:scale-105">
+                <Film className="h-5 w-5" />
+              </div>
+              <div>
+                <h1 className="text-2xl font-extrabold tracking-tight md:text-3xl">
+                  My Video Studio
+                </h1>
+                <p className="text-xs text-muted-foreground md:text-sm">
+                  Generate hooks, AI scripts, synced scenes, voiceovers &amp; 1080p videos in one workspace.
+                </p>
+              </div>
+            </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
-            <Button type="button" variant="outline" onClick={() => setProjectsDrawerOpen(true)}>
+            <Button
+              type="button"
+              variant="outline"
+              className="rounded-xl transition-all hover:-translate-y-0.5 hover:border-primary/50"
+              onClick={() => setProjectsDrawerOpen(true)}
+            >
               <FolderOpen className="mr-1.5 h-4 w-4 text-primary" />
               My Projects ({history.length})
             </Button>
-            <Button type="button" variant="outline" onClick={() => router.push("/dashboard/studio/planner")}>
+            <Button
+              type="button"
+              variant="outline"
+              className="rounded-xl transition-all hover:-translate-y-0.5 hover:border-primary/50"
+              onClick={() => router.push("/dashboard/studio/planner")}
+            >
               <Calendar className="mr-1.5 h-4 w-4 text-primary" />
-              Schedule Calendar
+              Calendar
             </Button>
-            <Button type="button" variant="secondary" disabled={busy} onClick={handleNewVideo}>
-              <PlusCircle className="mr-1.5 h-4 w-4" />
+            <Button
+              type="button"
+              disabled={busy}
+              className="rounded-xl shadow-md transition-all hover:-translate-y-0.5 hover:shadow-lg"
+              onClick={handleNewVideo}
+            >
+              {busy ? (
+                <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
+              ) : (
+                <PlusCircle className="mr-1.5 h-4 w-4" />
+              )}
               New Auto-Video
             </Button>
           </div>
         </div>
 
-        <StudioGuide
-          hasTopic={topic.trim().length >= 4}
-          hasScript={countWords(script) >= 8}
-          hasScenes={scenes.length > 0}
-          rendering={rendering}
-          rendered={rendered}
-          scheduledCount={scheduledItems.length}
-          selectedNicheName={selectedSubcategory?.name}
-          busy={busy}
-          onGenerateNextForCategory={handleGenerateNextForCategory}
-        />
+        {/* LIVE TELEMETRY STRIP */}
+        <div className="mt-5 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+          <div className="rounded-2xl border bg-background/60 p-3 transition-all hover:border-primary/30">
+            <div className="flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground">
+              <Video className="h-3.5 w-3.5 text-primary" />
+              Saved Projects
+            </div>
+            <div className="mt-1 text-lg font-bold tabular-nums">{history.length}</div>
+          </div>
+          <div className="rounded-2xl border bg-background/60 p-3 transition-all hover:border-primary/30">
+            <div className="flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground">
+              <Calendar className="h-3.5 w-3.5 text-emerald-500" />
+              Scheduled Queue
+            </div>
+            <div className="mt-1 text-lg font-bold tabular-nums">{scheduledItems.length}</div>
+          </div>
+          <div className="rounded-2xl border bg-background/60 p-3 transition-all hover:border-primary/30">
+            <div className="flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground">
+              <Cpu className="h-3.5 w-3.5 text-amber-500" />
+              Script &amp; Scenes
+            </div>
+            <div className="mt-1 text-lg font-bold tabular-nums">
+              {wordCount}w <span className="text-xs font-medium text-muted-foreground">/ {scenes.length}s</span>
+            </div>
+          </div>
+          <div className="rounded-2xl border bg-background/60 p-3 transition-all hover:border-primary/30">
+            <div className="flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground">
+              <Tv className="h-3.5 w-3.5 text-sky-500" />
+              Format Target
+            </div>
+            <div className="mt-1 text-lg font-bold tabular-nums">
+              {aspectRatio} <span className="text-xs font-medium text-muted-foreground">· {duration}s</span>
+            </div>
+          </div>
+        </div>
+
+        {/* INTERACTIVE WORKFLOW STEPPER */}
+        <div className="mt-4 grid gap-2 sm:grid-cols-4">
+          {workflowSteps.map((step, idx) => (
+            <button
+              key={step.id}
+              type="button"
+              onClick={step.onClick}
+              className={`group/step flex items-center justify-between rounded-2xl border px-3.5 py-2.5 text-left transition-all duration-200 hover:-translate-y-0.5 ${
+                step.done
+                  ? "border-emerald-500/35 bg-emerald-500/10"
+                  : "border-border/70 bg-background/50 hover:border-primary/40"
+              }`}
+            >
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5 text-xs font-bold">
+                  {step.done ? (
+                    <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-500" />
+                  ) : (
+                    <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-muted text-[10px] font-bold">
+                      {idx + 1}
+                    </span>
+                  )}
+                  <span className="truncate">{step.label}</span>
+                </div>
+                <p className="mt-0.5 truncate pl-5 text-[11px] text-muted-foreground">
+                  {step.detail}
+                </p>
+              </div>
+              <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover/step:translate-x-0.5" />
+            </button>
+          ))}
+        </div>
+
+        <div className="mt-4">
+          <StudioGuide
+            hasTopic={topic.trim().length >= 4}
+            hasScript={wordCount >= 8}
+            hasScenes={scenes.length > 0}
+            rendering={rendering}
+            rendered={rendered}
+            scheduledCount={scheduledItems.length}
+            selectedNicheName={selectedSubcategory?.name}
+            busy={busy}
+            onGenerateNextForCategory={handleGenerateNextForCategory}
+          />
+        </div>
       </header>
 
+      {/* ANIMATED STATUS BANNER */}
       {status && (
         <div
           role="status"
-          className="flex items-start justify-between gap-3 rounded-xl border border-primary/30 bg-primary/10 px-4 py-3 text-sm font-medium"
+          className={`flex items-start justify-between gap-3 rounded-2xl border px-4 py-3 text-sm font-medium shadow-sm transition-all duration-300 ${
+            statusTone === "error"
+              ? "border-destructive/40 bg-destructive/10 text-destructive"
+              : statusTone === "success"
+                ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                : statusTone === "busy"
+                  ? "border-primary/40 bg-primary/10 text-primary"
+                  : "border-primary/30 bg-primary/10 text-foreground"
+          }`}
         >
-          <span>{status}</span>
+          <div className="flex items-start gap-2.5">
+            {statusTone === "error" ? (
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+            ) : statusTone === "success" ? (
+              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
+            ) : statusTone === "busy" ? (
+              <Loader2 className="mt-0.5 h-4 w-4 shrink-0 animate-spin" />
+            ) : (
+              <Activity className="mt-0.5 h-4 w-4 shrink-0" />
+            )}
+            <span>{status}</span>
+          </div>
           <button
             type="button"
             onClick={() => setStatus("")}
-            className="shrink-0 text-xs text-muted-foreground hover:text-foreground"
+            className="shrink-0 rounded-lg p-1 text-muted-foreground transition hover:bg-background/50 hover:text-foreground"
             aria-label="Dismiss message"
           >
-            Dismiss
+            <X className="h-4 w-4" />
           </button>
         </div>
       )}
 
+      {/* LIVE RENDER PROGRESS */}
       {activeRenderJob && (
-        <RenderStatusCard
-          job={activeRenderJob}
-          onRetry={() => void handleRetryRender()}
-          onOpenApprovals={() => router.push("/admin/approvals")}
-          onDismiss={() => {
-            stopPolling();
-            setActiveRenderJob(null);
-          }}
-        />
+        <div className="transition-all duration-300">
+          <RenderStatusCard
+            job={activeRenderJob}
+            onRetry={() => void handleRetryRender()}
+            onOpenApprovals={() => router.push("/admin/approvals")}
+            onDismiss={() => {
+              stopPolling();
+              setActiveRenderJob(null);
+            }}
+          />
+        </div>
       )}
 
-      <ScheduleQueuePanel
-        items={scheduledItems}
-        busy={busy}
-        onBuildNow={(ids) => void handleBuildScheduledNow(ids)}
-        onCancel={(ids) => void handleCancelSchedules(ids)}
-        onEdit={(projectId) => void handleLoadProject(projectId)}
-      />
+      {/* SCHEDULE QUEUE */}
+      <div ref={scheduleSectionRef}>
+        <ScheduleQueuePanel
+          items={scheduledItems}
+          busy={busy}
+          onBuildNow={(ids) => void handleBuildScheduledNow(ids)}
+          onCancel={(ids) => void handleCancelSchedules(ids)}
+          onEdit={(projectId) => void handleLoadProject(projectId)}
+        />
+      </div>
 
-      <Card>
-        <CardHeader className="pb-3">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <span className="text-[11px] font-bold uppercase tracking-wider text-primary">
-                Step 1 · Click Any Category (AI Auto-Writes Hook, Script &amp; Visuals)
-              </span>
-              <CardTitle className="flex items-center gap-2 text-lg">
-                <Sparkles className="h-4 w-4 text-primary" />
-                <span>
-                  Pick a Niche{" "}
+      {/* STEP 1: NICHE PICKER */}
+      <div ref={nicheSectionRef}>
+        <Card className="overflow-hidden rounded-3xl border-border/80 shadow-md">
+          <CardHeader className="pb-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="space-y-1">
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-primary">
+                  <Rocket className="h-3.5 w-3.5" />
+                  Step 1 · Click Any Category (AI Auto-Writes Hook, Script &amp; Visuals)
+                </span>
+                <CardTitle className="flex flex-wrap items-center gap-2 text-xl font-extrabold">
+                  <Sparkles className="h-5 w-5 text-primary" />
+                  <span>Pick a Niche</span>
                   {selectedSubcategory && (
-                    <span className="ml-1 rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-semibold text-primary capitalize">
+                    <span className="rounded-full border border-primary/25 bg-primary/10 px-3 py-0.5 text-xs font-semibold capitalize text-primary">
                       {selectedSubcategory.name}
                     </span>
                   )}
-                </span>
-              </CardTitle>
+                </CardTitle>
+              </div>
+
+              <div className="flex w-full items-center gap-2 sm:w-auto">
+                <div className="relative flex-1 sm:w-64">
+                  <Search className="pointer-events-none absolute left-3 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
+                  <input
+                    type="text"
+                    value={nicheSearch}
+                    onChange={(e) => setNicheSearch(e.target.value)}
+                    placeholder={`Search ${totalNiches || ""} styles...`}
+                    className="w-full rounded-xl border bg-background py-2 pl-8 pr-8 text-xs outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
+                  />
+                  {nicheSearch && (
+                    <button
+                      type="button"
+                      onClick={() => setNicheSearch("")}
+                      className="absolute right-2.5 top-2 text-muted-foreground hover:text-foreground"
+                      aria-label="Clear search"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                </div>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={busy}
+                  onClick={handleGenerateNextForCategory}
+                  className="shrink-0 rounded-xl"
+                  title="Generate next topic for current category"
+                >
+                  <RefreshCw className={`h-3.5 w-3.5 ${busy ? "animate-spin" : ""}`} />
+                </Button>
+              </div>
             </div>
 
-            <div className="relative w-full sm:w-64">
-              <Search className="pointer-events-none absolute left-3 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
-              <input
-                type="text"
-                value={nicheSearch}
-                onChange={(e) => setNicheSearch(e.target.value)}
-                placeholder={`Search ${totalNiches || ""} styles...`}
-                className="w-full rounded-xl border bg-background py-1.5 pl-8 pr-3 text-xs"
-              />
-            </div>
-          </div>
-
-          <div className="flex flex-wrap gap-1.5 pt-2">
-            <button
-              type="button"
-              onClick={() => setSelectedCategoryTab("all")}
-              className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                selectedCategoryTab === "all"
-                  ? "bg-primary text-primary-foreground"
-                  : "border bg-background hover:border-primary/40"
-              }`}
-            >
-              All ({totalNiches})
-            </button>
-            {(catalog?.categories || []).map((cat) => (
+            {/* CATEGORY TABS */}
+            <div className="flex flex-wrap gap-1.5 pt-3">
               <button
-                key={cat.id}
                 type="button"
-                onClick={() => setSelectedCategoryTab(cat.id)}
-                className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                  selectedCategoryTab === cat.id
-                    ? "bg-primary text-primary-foreground"
-                    : "border bg-background hover:border-primary/40"
+                onClick={() => setSelectedCategoryTab("all")}
+                className={`rounded-xl px-3.5 py-1.5 text-xs font-semibold transition-all ${
+                  selectedCategoryTab === "all"
+                    ? "bg-primary text-primary-foreground shadow-sm"
+                    : "border bg-background hover:border-primary/40 hover:bg-muted/50"
                 }`}
               >
-                {cat.name}
+                All ({totalNiches})
               </button>
-            ))}
-          </div>
-        </CardHeader>
-
-        <CardContent className="space-y-3">
-          {!catalog && <p className="text-sm text-muted-foreground">Loading styles...</p>}
-          {catalog && visibleNiches.length === 0 && (
-            <p className="text-sm text-muted-foreground">No style matches your search.</p>
-          )}
-          <div className="grid gap-2.5 sm:grid-cols-4">
-            {visibleNiches.map((sub) => {
-              const active = sub.id === subcategoryId;
-              const parent = catalog?.categories.find((c) => c.subcategoryIds.includes(sub.id));
-              return (
+              {(catalog?.categories || []).map((cat) => (
                 <button
-                  key={sub.id}
+                  key={cat.id}
                   type="button"
-                  disabled={busy}
-                  onClick={() => handleSelectCategory(sub)}
-                  className={`rounded-xl border p-3 text-left transition ${
-                    active ? "border-primary bg-primary/10 ring-1 ring-primary" : "bg-background hover:border-primary/40"
+                  onClick={() => setSelectedCategoryTab(cat.id)}
+                  className={`rounded-xl px-3.5 py-1.5 text-xs font-semibold transition-all ${
+                    selectedCategoryTab === cat.id
+                      ? "bg-primary text-primary-foreground shadow-sm"
+                      : "border bg-background hover:border-primary/40 hover:bg-muted/50"
                   }`}
                 >
-                  <div className="text-[10px] uppercase text-muted-foreground">{parent?.name}</div>
-                  <div className="mt-1 text-sm font-bold capitalize">{sub.name}</div>
+                  {cat.name}
                 </button>
-              );
-            })}
-          </div>
-
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border bg-muted/25 px-3 py-2 text-xs">
-            <div className="flex items-center gap-2 text-muted-foreground">
-              <Wand2 className="h-3.5 w-3.5 text-primary shrink-0" />
-              <span>
-                <strong className="text-foreground">Active Category Look:</strong>{" "}
-                {activeBlueprint.colorGrade} · {activeBlueprint.cameraMovement}
-              </span>
+              ))}
             </div>
-            {!nicheSearch && totalNiches > 8 && (
-              <Button type="button" size="sm" variant="ghost" onClick={() => setShowAllNiches((v) => !v)}>
-                <Layers className="mr-1.5 h-3.5 w-3.5" />
-                {showAllNiches ? "Show fewer" : `Show all ${totalNiches} styles`}
-              </Button>
-            )}
-          </div>
-        </CardContent>
-      </Card>
+          </CardHeader>
 
-      <StudioEditorWorkspace
-        catalog={catalog}
-        topic={topic}
-        setTopic={setTopic}
-        script={script}
-        setScript={setScript}
-        scenes={scenes}
-        setScenes={setScenes}
-        language={language}
-        setLanguage={setLanguage}
-        voices={voices}
-        voiceOptions={voiceOptions}
-        voiceId={voiceId}
-        setVoiceId={setVoiceId}
-        voiceStyle={voiceStyle}
-        setVoiceStyle={setVoiceStyle}
-        onPreviewVoice={previewVoice}
-        voicePreview={voicePreview}
-        duration={duration}
-        setDuration={setDuration}
-        aspectRatio={aspectRatio}
-        setAspectRatio={setAspectRatio}
-        captionStyle={captionStyle}
-        setCaptionStyle={setCaptionStyle}
-        musicCategory={musicCategory}
-        setMusicCategory={setMusicCategory}
-        platform={platform}
-        setPlatform={setPlatform}
-        visualStyleGuide={selectedSubcategory?.visualStyleGuide}
-        calibration={calibration}
-        metadataPreview={metadataPreview}
-        busy={busy}
-        onGenerateScript={generateScript}
-        onPreviewMetadata={previewMetadata}
-        onSaveDraft={() => void saveProject()}
-        onRenderNow={() => void handleRenderNow()}
-        onScheduleVideo={(params) => void handleScheduleVideo(params)}
-        onStatus={setStatus}
-      />
+          <CardContent className="space-y-4">
+            {!catalog && (
+              <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+                {Array.from({ length: 8 }).map((_, i) => (
+                  <div
+                    key={i}
+                    className="h-20 animate-pulse rounded-2xl border bg-muted/40"
+                  />
+                ))}
+              </div>
+            )}
+
+            {catalog && visibleNiches.length === 0 && (
+              <div className="rounded-2xl border border-dashed p-6 text-center text-sm text-muted-foreground">
+                No style matches &ldquo;{nicheSearch}&rdquo;. Try clearing your search filter.
+              </div>
+            )}
+
+            <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+              {visibleNiches.map((sub) => {
+                const active = sub.id === subcategoryId;
+                const parent = catalog?.categories.find((c) => c.subcategoryIds.includes(sub.id));
+                return (
+                  <button
+                    key={sub.id}
+                    type="button"
+                    disabled={busy}
+                    onClick={() => handleSelectCategory(sub)}
+                    className={`group/card relative overflow-hidden rounded-2xl border p-3.5 text-left transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md disabled:opacity-60 ${
+                      active
+                        ? "border-primary bg-primary/10 ring-2 ring-primary/30"
+                        : "bg-background hover:border-primary/50"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="truncate text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+                        {parent?.name}
+                      </span>
+                      {active && (
+                        <CheckCircle2 className="h-4 w-4 shrink-0 text-primary" />
+                      )}
+                    </div>
+                    <div className="mt-1.5 text-sm font-bold capitalize tracking-tight group-hover/card:text-primary">
+                      {sub.name}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* ACTIVE BLUEPRINT STRIP */}
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border bg-muted/30 px-4 py-3 text-xs">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-muted-foreground">
+                <span className="inline-flex items-center gap-1.5">
+                  <Wand2 className="h-3.5 w-3.5 shrink-0 text-primary" />
+                  <strong className="text-foreground">Look:</strong> {activeBlueprint.colorGrade}
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <Palette className="h-3.5 w-3.5 shrink-0 text-primary" />
+                  <strong className="text-foreground">Camera:</strong>{" "}
+                  {activeBlueprint.cameraMovement}
+                </span>
+              </div>
+              {!nicheSearch && totalNiches > 8 && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  className="rounded-xl"
+                  onClick={() => setShowAllNiches((v) => !v)}
+                >
+                  <Layers className="mr-1.5 h-3.5 w-3.5" />
+                  {showAllNiches ? "Show fewer" : `Show all ${totalNiches} styles`}
+                </Button>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* STEP 2 & 3: MAIN EDITOR WORKSPACE */}
+      <div ref={editorSectionRef}>
+        <StudioEditorWorkspace
+          catalog={catalog}
+          topic={topic}
+          setTopic={setTopic}
+          script={script}
+          setScript={setScript}
+          scenes={scenes}
+          setScenes={setScenes}
+          language={language}
+          setLanguage={setLanguage}
+          voices={voices}
+          voiceOptions={voiceOptions}
+          voiceId={voiceId}
+          setVoiceId={setVoiceId}
+          voiceStyle={voiceStyle}
+          setVoiceStyle={setVoiceStyle}
+          onPreviewVoice={previewVoice}
+          voicePreview={voicePreview}
+          duration={duration}
+          setDuration={setDuration}
+          aspectRatio={aspectRatio}
+          setAspectRatio={setAspectRatio}
+          captionStyle={captionStyle}
+          setCaptionStyle={setCaptionStyle}
+          musicCategory={musicCategory}
+          setMusicCategory={setMusicCategory}
+          platform={platform}
+          setPlatform={setPlatform}
+          visualStyleGuide={selectedSubcategory?.visualStyleGuide}
+          calibration={calibration}
+          metadataPreview={metadataPreview}
+          busy={busy}
+          onGenerateScript={generateScript}
+          onPreviewMetadata={previewMetadata}
+          onSaveDraft={() => void saveProject()}
+          onRenderNow={() => void handleRenderNow()}
+          onScheduleVideo={(params) => void handleScheduleVideo(params)}
+          onStatus={setStatus}
+        />
+      </div>
 
       <ProjectsDrawer
         open={projectsDrawerOpen}

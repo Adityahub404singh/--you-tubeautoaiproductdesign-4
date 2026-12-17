@@ -1,4 +1,4 @@
-import { createHash } from "crypto";
+﻿import { createHash } from "crypto";
 import { prisma } from "@/lib/prisma";
 import { getQueue, rowToJob } from "@/lib/studio-queue";
 import {
@@ -107,7 +107,9 @@ export function computeDualScheduleTimestamps(publishAtIso: string, leadMinutes 
   };
 }
 
-export function extractJobOutputUrl(job: { checkpoint?: unknown } | null | undefined): string | null {
+export function extractJobOutputUrl(
+  job: { checkpoint?: unknown; outputUrl?: unknown; videoUrl?: unknown } | null | undefined
+): string | null {
   if (!job) return null;
   const cp = ((job.checkpoint as Record<string, unknown> | null | undefined) || {}) as Record<
     string,
@@ -117,12 +119,34 @@ export function extractJobOutputUrl(job: { checkpoint?: unknown } | null | undef
     string,
     unknown
   >;
-  return (
-    (typeof result.videoUrl === "string" && result.videoUrl) ||
-    (typeof cp.videoUrl === "string" && cp.videoUrl) ||
-    (typeof cp.outputUrl === "string" && cp.outputUrl) ||
-    null
-  );
+  const videoObj = ((result.video as Record<string, unknown> | null | undefined) || {}) as Record<
+    string,
+    unknown
+  >;
+
+  const raw = [
+    result.videoUrl,
+    result.outputUrl,
+    result.url,
+    result.fileUrl,
+    videoObj.videoUrl,
+    videoObj.outputUrl,
+    videoObj.url,
+    cp.videoUrl,
+    cp.outputUrl,
+    cp.url,
+    cp.fileUrl,
+    job.outputUrl,
+    job.videoUrl,
+  ].find((v): v is string => typeof v === "string" && v.trim().length > 0);
+
+  if (!raw) return null;
+  const trimmed = raw.trim();
+  if (trimmed.startsWith("http://") || trimmed.startsWith("https://") || trimmed.startsWith("/")) {
+    return trimmed;
+  }
+  const cleaned = trimmed.replace(/^storage[\\/]+videos[\\/]+/i, "").replace(/\\/g, "/");
+  return `/storage/videos/${cleaned}`;
 }
 
 async function loadJob(jobId: string, userId: string) {
@@ -287,7 +311,7 @@ export async function processDueStudioSchedules(
     if (!job) continue;
 
     const status = String(job.status);
-    if (status === "completed") {
+    if (status === "completed" || status === "complete") {
       const url = extractJobOutputUrl(job);
       if (url) {
         await syncCompletedRenderToPublishRecord({
@@ -352,7 +376,10 @@ export async function processDueStudioSchedules(
       }
       if (buildAt.getTime() > now.getTime()) continue;
       if (now.getTime() - publishAt.getTime() > OVERDUE_GRACE_MS) {
-        skip("overdue", "Publish time passed more than 6 hours ago. Build it manually if you still want it.");
+        skip(
+          "overdue",
+          "Publish time passed more than 6 hours ago. Build it manually if you still want it."
+        );
         continue;
       }
       const attempts = metaNumber(meta, "buildAttempts", 0);

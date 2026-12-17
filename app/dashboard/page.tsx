@@ -4854,6 +4854,7 @@ export default function DashboardPage() {
       { name: "/api/youtube/status", url: "/api/youtube/status" },
       { name: "/api/instagram/status", url: "/api/instagram/status" },
       { name: "/api/hypit/auto-clip", url: "/api/hypit/auto-clip" },
+      { name: "/api/db/videos", url: "/api/db/videos" },
       { name: "/api/hypit/references", url: "/api/hypit/references" },
     ]
 
@@ -4900,6 +4901,24 @@ export default function DashboardPage() {
         }
         if (extracted.engagementPct > nextEngagement) {
           nextEngagement = extracted.engagementPct
+        }
+
+        if (epName === "/api/db/videos" && Array.isArray(payload)) {
+          payload.forEach((entry, idx) => {
+            if (!entry || typeof entry !== "object") return
+            const rec = entry as Record<string, unknown>
+            hypitClips.push(
+              normalizeStoreVideoItem(
+                {
+                  ...rec,
+                  videoUrl: rec.videoFileUrl || rec.videoUrl || "",
+                  thumbnailUrl: rec.thumbnailUrl || rec.thumbnail || "",
+                },
+                idx
+              )
+            )
+          })
+          continue
         }
 
         const pObj = payload as Record<string, unknown>

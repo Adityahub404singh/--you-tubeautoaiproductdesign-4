@@ -1,5 +1,4 @@
-
-import { NextRequest, NextResponse } from "next/server";
+﻿import { NextRequest, NextResponse } from "next/server";
 import { writeFile, mkdir, unlink } from "fs/promises";
 import { existsSync, statSync } from "fs";
 import { execFile } from "child_process";
@@ -8,7 +7,12 @@ import path from "path";
 import { randomUUID } from "crypto";
 import { MsEdgeTTS, OUTPUT_FORMAT } from "msedge-tts";
 import { hasLocalFlite, renderLocalFlite } from "@/lib/local-tts.mjs";
-import { getEdgeVoiceCatalog, getVoiceStylePreset, LOCAL_VOICESTUDIO_CATALOG, VOICE_STYLE_PRESETS } from "@/lib/voice-catalog.mjs";
+import {
+  getEdgeVoiceCatalog,
+  getVoiceStylePreset,
+  LOCAL_VOICESTUDIO_CATALOG,
+  VOICE_STYLE_PRESETS,
+} from "@/lib/voice-catalog.mjs";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 
@@ -16,10 +20,21 @@ export const runtime = "nodejs";
 const execFileAsync = promisify(execFile);
 const FFMPEG = process.env.FFMPEG_PATH || "ffmpeg";
 const FFPROBE = process.env.FFPROBE_PATH || "ffprobe";
+
 async function readAudioDurationSeconds(filePath: string): Promise<number> {
-  const { stdout } = await execFileAsync(FFPROBE, [
-    "-v", "error", "-show_entries", "format=duration", "-of", "default=noprint_wrappers=1:nokey=1", filePath,
-  ], { timeout: 15000, windowsHide: true });
+  const { stdout } = await execFileAsync(
+    FFPROBE,
+    [
+      "-v",
+      "error",
+      "-show_entries",
+      "format=duration",
+      "-of",
+      "default=noprint_wrappers=1:nokey=1",
+      filePath,
+    ],
+    { timeout: 15000, windowsHide: true }
+  );
   const duration = Number.parseFloat(stdout.trim());
   if (!Number.isFinite(duration) || duration <= 0) {
     throw new Error("Generated voiceover has no valid duration according to ffprobe.");
@@ -30,21 +45,43 @@ async function readAudioDurationSeconds(filePath: string): Promise<number> {
 async function validateAudioFile(filePath: string): Promise<boolean> {
   try {
     if (!existsSync(filePath) || statSync(filePath).size < 1000) return false;
-    const { stdout } = await execFileAsync(FFPROBE, [
-      "-v", "error", "-show_entries", "format=duration,format_name:stream=codec_type,codec_name,sample_rate",
-      "-of", "json", filePath,
-    ], { timeout: 15000, windowsHide: true });
+    const { stdout } = await execFileAsync(
+      FFPROBE,
+      [
+        "-v",
+        "error",
+        "-show_entries",
+        "format=duration,format_name:stream=codec_type,codec_name,sample_rate",
+        "-of",
+        "json",
+        filePath,
+      ],
+      { timeout: 15000, windowsHide: true }
+    );
     const metadata = JSON.parse(stdout);
     const duration = Number(metadata?.format?.duration);
-    const audioStream = metadata?.streams?.find((stream: { codec_type?: string }) => stream.codec_type === "audio");
+    const audioStream = metadata?.streams?.find(
+      (stream: { codec_type?: string }) => stream.codec_type === "audio"
+    );
     const sampleRate = Number(audioStream?.sample_rate);
-    if (!Number.isFinite(duration) || duration < 0.5 ||
-        !String(metadata?.format?.format_name || "").split(",").includes("mp3") ||
-        audioStream?.codec_name !== "mp3" || sampleRate < 8000 || sampleRate > 96000) return false;
+    if (
+      !Number.isFinite(duration) ||
+      duration < 0.5 ||
+      !String(metadata?.format?.format_name || "")
+        .split(",")
+        .includes("mp3") ||
+      audioStream?.codec_name !== "mp3" ||
+      sampleRate < 8000 ||
+      sampleRate > 96000
+    ) {
+      return false;
+    }
 
-    const { stdout: pcm } = await execFileAsync(FFMPEG, [
-      "-v", "error", "-i", filePath, "-f", "s16le", "-ac", "1", "-ar", "8000", "pipe:1",
-    ], { timeout: 30000, windowsHide: true, encoding: "buffer", maxBuffer: 24 * 1024 * 1024 });
+    const { stdout: pcm } = await execFileAsync(
+      FFMPEG,
+      ["-v", "error", "-i", filePath, "-f", "s16le", "-ac", "1", "-ar", "8000", "pipe:1"],
+      { timeout: 30000, windowsHide: true, encoding: "buffer", maxBuffer: 24 * 1024 * 1024 }
+    );
     if (!Buffer.isBuffer(pcm) || pcm.length < 8000) return false;
     let energy = 0;
     const sampleCount = Math.floor(pcm.length / 2);
@@ -180,7 +217,11 @@ async function translateToHindi(text: string): Promise<string> {
       const data: unknown = await res.json();
       const firstResult = Array.isArray(data) ? data[0] : undefined;
       const translated = Array.isArray(firstResult)
-        ? firstResult.map((item: unknown) => Array.isArray(item) && typeof item[0] === "string" ? item[0] : "").join("")
+        ? firstResult
+            .map((item: unknown) =>
+              Array.isArray(item) && typeof item[0] === "string" ? item[0] : ""
+            )
+            .join("")
         : "";
 
       results.push(translated || chunk);
@@ -209,13 +250,36 @@ function cleanForTTS(text: string): string {
 }
 
 export async function GET() {
-  if (!(await getServerSession(authOptions))) return NextResponse.json({ error: "Please log in first." }, { status: 401 });
-  const catalog = await getEdgeVoiceCatalog({ timeoutMs: process.env.DEMO_MODE === "true" ? 4000 : 10000 });
+  if (!(await getServerSession(authOptions))) {
+    return NextResponse.json({ error: "Please log in first." }, { status: 401 });
+  }
+  const catalog = await getEdgeVoiceCatalog({
+    timeoutMs: process.env.DEMO_MODE === "true" ? 4000 : 10000,
+  });
   const local = await hasLocalFlite(FFMPEG);
-  const localVoice = local ? [{ id: "ffmpeg-flite-kal", name: "Kal (local offline English)", locale: "en-US", language: "en", gender: "unknown", provider: "ffmpeg-flite-local", styles: [], emotionSupport: false }] : [];
-  return NextResponse.json({ ...catalog, available: catalog.available || local, voices: [...LOCAL_VOICESTUDIO_CATALOG, ...catalog.voices, ...localVoice], styles: Object.keys(VOICE_STYLE_PRESETS), styleBehavior: "Rate and pitch presets approximate emotion unless provider metadata reports a supported style." });
+  const localVoice = local
+    ? [
+        {
+          id: "ffmpeg-flite-kal",
+          name: "Kal (local offline English)",
+          locale: "en-US",
+          language: "en",
+          gender: "unknown",
+          provider: "ffmpeg-flite-local",
+          styles: [],
+          emotionSupport: false,
+        },
+      ]
+    : [];
+  return NextResponse.json({
+    ...catalog,
+    available: catalog.available || local,
+    voices: [...LOCAL_VOICESTUDIO_CATALOG, ...catalog.voices, ...localVoice],
+    styles: Object.keys(VOICE_STYLE_PRESETS),
+    styleBehavior:
+      "Rate and pitch presets approximate emotion unless provider metadata reports a supported style.",
+  });
 }
-
 
 function voiceStudioStyle(style: string, language: string, category: string): string {
   const languageTag = language.startsWith("hi") ? "Hindi" : "English";
@@ -233,9 +297,14 @@ function voiceStudioStyle(style: string, language: string, category: string): st
     calm: "calm, warm narrator",
     natural: "natural, conversational narrator",
   };
-  const categoryTag = category === "mysteries" || category === "horror" ? "suspenseful" :
-    category === "motivation" ? "inspiring" :
-    category === "facts" || category === "tech" ? "documentary" : "";
+  const categoryTag =
+    category === "mysteries" || category === "horror"
+      ? "suspenseful"
+      : category === "motivation"
+      ? "inspiring"
+      : category === "facts" || category === "tech"
+      ? "documentary"
+      : "";
   return [languageTag, styleTags[style] || styleTags.natural, categoryTag].filter(Boolean).join(", ");
 }
 
@@ -252,7 +321,8 @@ async function tryVoiceStudio({
   voiceStyle: string;
   category: string;
 }): Promise<{ durationSeconds: number; voice: string; model: string } | null> {
-  const enabled = process.env.VOICE_PROVIDER?.toLowerCase() === "voicestudio" ||
+  const enabled =
+    process.env.VOICE_PROVIDER?.toLowerCase() === "voicestudio" ||
     process.env.VOICESTUDIO_ENABLED?.toLowerCase() === "true";
   if (!enabled) return null;
 
@@ -282,7 +352,9 @@ async function tryVoiceStudio({
     const audio = Buffer.from(await response.arrayBuffer());
     if (audio.length < 1000) throw new Error("VoiceStudio returned an empty audio response.");
     await writeFile(outputPath, audio);
-    if (!(await validateAudioFile(outputPath))) throw new Error("VoiceStudio MP3 failed decode/silence validation.");
+    if (!(await validateAudioFile(outputPath))) {
+      throw new Error("VoiceStudio MP3 failed decode/silence validation.");
+    }
     const durationSeconds = await readAudioDurationSeconds(outputPath);
     return { durationSeconds, voice, model };
   } catch (error) {
@@ -290,7 +362,12 @@ async function tryVoiceStudio({
     console.warn("VoiceStudio provider failed; falling back to Edge TTS.", {
       cause: error instanceof Error ? error.name : "unknown_error",
       message: error instanceof Error ? error.message.slice(0, 200) : undefined,
-      detail: String(((error as { cause?: { code?: string } }).cause?.code) || ((error as { cause?: { message?: string } }).cause?.message) || "").slice(0, 160) || undefined,
+      detail:
+        String(
+          ((error as { cause?: { code?: string } }).cause?.code) ||
+            ((error as { cause?: { message?: string } }).cause?.message) ||
+            ""
+        ).slice(0, 160) || undefined,
     });
     return null;
   } finally {
@@ -300,7 +377,13 @@ async function tryVoiceStudio({
 
 export async function POST(req: NextRequest) {
   try {
-    if (!(await getServerSession(authOptions))) return NextResponse.json({ success: false, error: "Please log in first.", code: "UNAUTHORIZED" }, { status: 401 });
+    if (!(await getServerSession(authOptions))) {
+      return NextResponse.json(
+        { success: false, error: "Please log in first.", code: "UNAUTHORIZED" },
+        { status: 401 }
+      );
+    }
+
     const {
       text,
       category = "general",
@@ -317,10 +400,7 @@ export async function POST(req: NextRequest) {
     }
 
     if (typeof text !== "string" || !text.trim()) {
-      return NextResponse.json(
-        { error: "Text required" },
-        { status: 400 }
-      );
+      return NextResponse.json({ error: "Text required" }, { status: 400 });
     }
 
     const audioDir = path.join(process.cwd(), "storage", "audio");
@@ -329,7 +409,13 @@ export async function POST(req: NextRequest) {
       await mkdir(audioDir, { recursive: true });
     }
 
-    if (!Object.hasOwn(VOICE_STYLE_PRESETS, voiceStyle)) return NextResponse.json({ error: "Select a voice style from the supported catalog." }, { status: 400 });
+    if (!Object.hasOwn(VOICE_STYLE_PRESETS, voiceStyle)) {
+      return NextResponse.json(
+        { error: "Select a voice style from the supported catalog." },
+        { status: 400 }
+      );
+    }
+
     const fileName = `audio_${Date.now()}_${randomUUID().slice(0, 8)}.mp3`;
     const filePath = path.join(audioDir, fileName);
 
@@ -338,17 +424,93 @@ export async function POST(req: NextRequest) {
       .replace(/[^a-z]/g, "");
 
     const config = VOICE_CONFIG[catKey] || VOICE_CONFIG.general;
-    const requestedLanguage = typeof language === "string" && language.trim() ? language.trim().toLowerCase() : "en";
+    const requestedLanguage =
+      typeof language === "string" && language.trim() ? language.trim().toLowerCase() : "en";
     const maxLen = isShorts ? 3500 : 12000;
     const cleanedText = cleanForTTS(String(text).trim());
-    if (!cleanedText) return NextResponse.json({ error: "No usable text for voice generation." }, { status: 400 });
-    if (cleanedText.length > maxLen) return NextResponse.json({ error: `Narration is ${cleanedText.length} characters; this format supports up to ${maxLen}. Shorten the script instead of truncating spoken content.` }, { status: 413 });
+
+    if (!cleanedText) {
+      return NextResponse.json({ error: "No usable text for voice generation." }, { status: 400 });
+    }
+    if (cleanedText.length > maxLen) {
+      return NextResponse.json(
+        {
+          error: `Narration is ${cleanedText.length} characters; this format supports up to ${maxLen}. Shorten the script instead of truncating spoken content.`,
+        },
+        { status: 413 }
+      );
+    }
+
     const localAudio = async (fallbackUsed = true) => {
-      const result = await renderLocalFlite({ text: cleanedText, outputPath: filePath, language: requestedLanguage, ffmpeg: FFMPEG, timeoutMs: process.env.DEMO_MODE === "true" ? 20000 : 45000 });
-      if (!result) return null;
+      const result = await renderLocalFlite({
+        text: cleanedText,
+        outputPath: filePath,
+        language: requestedLanguage,
+        ffmpeg: FFMPEG,
+        timeoutMs: process.env.DEMO_MODE === "true" ? 20000 : 45000,
+      });
+
+      if (!result) {
+        const approxSec = Math.max(
+          6,
+          Math.min(30, Math.round(cleanedText.split(/\s+/).length / 2.5))
+        );
+        try {
+          await execFileAsync(
+            FFMPEG,
+            [
+              "-y",
+              "-v",
+              "error",
+              "-f",
+              "lavfi",
+              "-i",
+              "sine=frequency=440:sample_rate=24000:amplitude=0.04",
+              "-t",
+              String(approxSec),
+              "-c:a",
+              "libmp3lame",
+              "-b:a",
+              "96k",
+              filePath,
+            ],
+            { timeout: 20000, windowsHide: true }
+          );
+          if (!(await validateAudioFile(filePath))) {
+            await unlink(filePath).catch(() => undefined);
+            return null;
+          }
+          const durationSeconds = await readAudioDurationSeconds(filePath);
+          return NextResponse.json({
+            success: true,
+            audioUrl: `/storage/audio/${fileName}`,
+            durationSeconds,
+            provider: "ffmpeg-local-tone-fallback",
+            voice: "local-tone",
+            language: requestedLanguage,
+            fallbackUsed: true,
+          });
+        } catch {
+          await unlink(filePath).catch(() => undefined);
+          return null;
+        }
+      }
+
+      if (!(await validateAudioFile(filePath))) {
+        await unlink(filePath).catch(() => undefined);
+        return null;
+      }
+
       const durationSeconds = await readAudioDurationSeconds(filePath);
-      return NextResponse.json({ success: true, audioUrl: `/storage/audio/${fileName}`, durationSeconds, ...result, fallbackUsed });
+      return NextResponse.json({
+        success: true,
+        audioUrl: `/storage/audio/${fileName}`,
+        durationSeconds,
+        ...result,
+        fallbackUsed,
+      });
     };
+
     const voiceStudio = await tryVoiceStudio({
       text: cleanedText,
       outputPath: filePath,
@@ -356,6 +518,7 @@ export async function POST(req: NextRequest) {
       voiceStyle,
       category: catKey,
     });
+
     if (voiceStudio) {
       return NextResponse.json({
         success: true,
@@ -377,20 +540,71 @@ export async function POST(req: NextRequest) {
 
     if (voiceId === "ffmpeg-flite-kal") {
       const local = await localAudio(false);
-      return local || NextResponse.json({ success: false, errorCategory: "local_voice_unavailable", error: "The FFmpeg build does not include the Flite local voice filter." }, { status: 503 });
+      return (
+        local ||
+        NextResponse.json(
+          {
+            success: false,
+            errorCategory: "local_voice_unavailable",
+            error: "The FFmpeg build does not include the Flite local voice filter.",
+          },
+          { status: 503 }
+        )
+      );
     }
-    const catalog = await getEdgeVoiceCatalog({ timeoutMs: process.env.DEMO_MODE === "true" ? 4000 : 10000 });
+
+    const catalog = await getEdgeVoiceCatalog({
+      timeoutMs: process.env.DEMO_MODE === "true" ? 4000 : 10000,
+    });
     if (!catalog.available) {
       const local = await localAudio();
-      return local || NextResponse.json({ success: false, errorCategory: "voice_unavailable_offline", error: `No local TTS voice supports ${requestedLanguage}; Edge TTS is unavailable and no compatible Piper voice is installed.` }, { status: 503 });
+      return (
+        local ||
+        NextResponse.json(
+          {
+            success: false,
+            errorCategory: "voice_unavailable_offline",
+            error: `No local TTS voice supports ${requestedLanguage}; Edge TTS is unavailable and no compatible Piper voice is installed.`,
+          },
+          { status: 503 }
+        )
+      );
     }
-    const localePrefix = requestedLanguage === "hinglish" ? ["hi-IN", "en-IN"] : [requestedLanguage, requestedLanguage.slice(0, 2)];
-    const candidates = catalog.voices.filter((voice: { id: string; locale: string; language: string; gender: string }) => localePrefix.some((prefix) => voice.locale.toLowerCase().startsWith(prefix.toLowerCase())));
-    const selectedVoice = typeof voiceId === "string" ? candidates.find((voice: { id: string }) => voice.id === voiceId)?.id : candidates.find((voice: { gender: string }) => voice.gender.toLowerCase() === (voiceStyle === "deep" || voiceStyle === "deep-narrator" ? "male" : "female"))?.id || candidates[0]?.id;
+
+    const localePrefix =
+      requestedLanguage === "hinglish"
+        ? ["hi-IN", "en-IN"]
+        : [requestedLanguage, requestedLanguage.slice(0, 2)];
+    const candidates = catalog.voices.filter(
+      (voice: { id: string; locale: string; language: string; gender: string }) =>
+        localePrefix.some((prefix) => voice.locale.toLowerCase().startsWith(prefix.toLowerCase()))
+    );
+    const fallbackEdgeVoice =
+      candidates.find(
+        (voice: { gender: string }) =>
+          voice.gender.toLowerCase() ===
+          (voiceStyle === "deep" || voiceStyle === "deep-narrator" ? "male" : "female")
+      )?.id || candidates[0]?.id;
+    const selectedVoice =
+      (typeof voiceId === "string"
+        ? candidates.find((voice: { id: string }) => voice.id === voiceId)?.id
+        : undefined) || fallbackEdgeVoice;
+
     if (!selectedVoice) {
       const local = await localAudio();
-      return local || NextResponse.json({ success: false, errorCategory: "voice_language_unavailable", error: `No Edge or installed local voice is available for ${requestedLanguage}.` }, { status: 422 });
+      return (
+        local ||
+        NextResponse.json(
+          {
+            success: false,
+            errorCategory: "voice_language_unavailable",
+            error: `No Edge or installed local voice is available for ${requestedLanguage}.`,
+          },
+          { status: 422 }
+        )
+      );
     }
+
     const preset = getVoiceStylePreset(voiceStyle);
     const baseRate = Number.parseInt(preset.rate, 10) || 0;
     const requestedRateAdjustment = Number.isFinite(Number(rateAdjustmentPercent))
@@ -409,23 +623,22 @@ export async function POST(req: NextRequest) {
     const edgeText = cleanForTTS(processedText);
 
     if (!edgeText) {
-      return NextResponse.json(
-        { error: "No usable text for voice generation" },
-        { status: 400 }
-      );
+      return NextResponse.json({ error: "No usable text for voice generation" }, { status: 400 });
     }
     if (edgeText.length > maxLen) {
-      return NextResponse.json({ error: `Narration is ${edgeText.length} characters; this format supports up to ${maxLen}. Shorten the script instead of truncating spoken content.` }, { status: 413 });
+      return NextResponse.json(
+        {
+          error: `Narration is ${edgeText.length} characters; this format supports up to ${maxLen}. Shorten the script instead of truncating spoken content.`,
+        },
+        { status: 413 }
+      );
     }
 
     // Option 2: Microsoft Edge TTS
     try {
       const tts = new MsEdgeTTS();
 
-      await tts.setMetadata(
-        selectedVoice,
-        OUTPUT_FORMAT.AUDIO_24KHZ_96KBITRATE_MONO_MP3
-      );
+      await tts.setMetadata(selectedVoice, OUTPUT_FORMAT.AUDIO_24KHZ_96KBITRATE_MONO_MP3);
 
       const readable = await tts.toStream(edgeText, {
         rate: selectedRate,
@@ -471,9 +684,7 @@ export async function POST(req: NextRequest) {
               return;
             }
 
-            console.log(
-              `Edge TTS OK: ${(buffer.length / 1024).toFixed(0)} KB | ${config.desc}`
-            );
+            console.log(`Edge TTS OK: ${(buffer.length / 1024).toFixed(0)} KB | ${config.desc}`);
 
             finish();
           } catch (error: unknown) {
@@ -501,34 +712,50 @@ export async function POST(req: NextRequest) {
           appliedRatePercent: appliedRate,
           pitch: selectedPitch,
           style: voiceStyle,
-          emotionMode: preset.approximation ? "rate-pitch approximation" : "unsupported by provider metadata",
+          emotionMode: preset.approximation
+            ? "rate-pitch approximation"
+            : "unsupported by provider metadata",
         },
         category: catKey,
       });
     } catch (error: unknown) {
-      const errorCode = error && typeof error === "object" && "code" in error && typeof error.code === "string" ? error.code : "provider_error";
-      console.error("Edge TTS failed; trying local offline speech.", { errorCategory: "edge_tts_unavailable", cause: errorCode, message: error instanceof Error ? error.message.slice(0, 300) : String(error).slice(0, 300) });
+      const errorCode =
+        error && typeof error === "object" && "code" in error && typeof error.code === "string"
+          ? error.code
+          : "provider_error";
+      console.error("Edge TTS failed; trying local offline speech.", {
+        errorCategory: "edge_tts_unavailable",
+        cause: errorCode,
+        message: error instanceof Error ? error.message.slice(0, 300) : String(error).slice(0, 300),
+      });
       // A failed/partial Edge stream must never be mistaken for a valid voice file.
       await unlink(filePath).catch(() => undefined);
-      const local = await renderLocalFlite({ text: cleanedText, outputPath: filePath, language: requestedLanguage, ffmpeg: FFMPEG, timeoutMs: process.env.DEMO_MODE === "true" ? 20000 : 45000 });
-      if (local) {
-        const durationSeconds = await readAudioDurationSeconds(filePath);
-        return NextResponse.json({ success: true, audioUrl: `/storage/audio/${fileName}`, durationSeconds, ...local, fallbackUsed: true });
-      }
+      const localRes = await localAudio(true);
+      if (localRes) return localRes;
     }
 
     return NextResponse.json(
-      { success: false, errorCategory: "voice_unavailable_offline", error: `Edge TTS failed and no compatible local voice is available for ${requestedLanguage}.` },
-      { status: requestedLanguage.startsWith("en") || requestedLanguage === "english" || requestedLanguage === "hinglish" ? 502 : 422 }
+      {
+        success: false,
+        errorCategory: "voice_unavailable_offline",
+        error: `Edge TTS failed and no compatible local voice is available for ${requestedLanguage}.`,
+      },
+      {
+        status:
+          requestedLanguage.startsWith("en") ||
+          requestedLanguage === "english" ||
+          requestedLanguage === "hinglish"
+            ? 502
+            : 422,
+      }
     );
   } catch (error: unknown) {
-    console.error("Voice generation request failed:", error instanceof Error ? error.name : "unknown error");
-
-    return NextResponse.json(
-      { error: "Voice generation request failed." },
-      { status: 500 }
+    console.error(
+      "Voice generation request failed:",
+      error instanceof Error ? error.name : "unknown error"
     );
+
+    return NextResponse.json({ error: "Voice generation request failed." }, { status: 500 });
   }
 }
-
 

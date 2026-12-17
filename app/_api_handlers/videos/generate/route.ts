@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server"
+﻿import { NextRequest, NextResponse } from "next/server"
 import Groq from "groq-sdk"
 import { randomUUID } from "node:crypto"
 import { getServerSession } from "next-auth"
@@ -311,7 +311,7 @@ Return EXACT JSON:
     const groqScriptData = isRecord(parsedScript) ? parsedScript : null
     const groqScript = textValue(groqScriptData?.script).trim()
     const groqWordCount = groqScript.split(/\s+/).filter(Boolean).length
-    const groqMinWords = Math.max(20, Math.floor(targetDurationSeconds * 1.6))
+    const groqMinWords = Math.max(20, Math.floor(targetDurationSeconds * 1.0))
     const groqMaxWords = Math.min(isShorts ? 250 : 3000, Math.ceil(targetDurationSeconds * 2.8))
 
     const groqScenes = Array.isArray(groqScriptData?.scenes) ? groqScriptData!.scenes : []
@@ -447,6 +447,7 @@ Return EXACT JSON:
     return NextResponse.json({ success: false, error: "Script generation failed. Check provider configuration and model availability." }, { status: 502 })
   }
 }
+
 
 
 

@@ -1,4 +1,4 @@
-import { uploadMediaToCloud, isCloudinaryConfigured } from "@/lib/cloud-storage";
+﻿import { uploadMediaToCloud, isCloudinaryConfigured } from "@/lib/cloud-storage";
 import { analyzeFullTimelineStories, renderStudioClip, probeMediaDetailed, parseTimeToSeconds as parseEngineTime, sha256OfFile } from "@/lib/hypit-studio-engine";
 import { createHash, randomUUID } from "crypto";
 import { NextRequest, NextResponse } from "next/server";
@@ -449,7 +449,7 @@ async function selectStoryCompositions(
         startSec: Number(snappedStart.toFixed(2)),
         endSec: Number(snappedEnd.toFixed(2)),
         hookTitle: customHook.trim() || hookLabels[i % hookLabels.length] + ": " + baseTitle,
-        seoTitle: baseTitle + " — Story Part " + (i + 1),
+        seoTitle: baseTitle + " â€” Story Part " + (i + 1),
         storySummary: segText
           ? segText.slice(0, 180) + (segText.length > 180 ? "..." : "")
           : "Speech-aligned high-engagement segment (" + Math.round(snappedStart) + "s - " + Math.round(snappedEnd) + "s)",
@@ -939,7 +939,7 @@ export async function GET() {
         const copyrightReason = String(
           meta.copyrightReason ||
             (fileSha256
-              ? `SHA-256 Verified (${fileSha256.slice(0, 12)}...) · Unique File & Audio`
+              ? `SHA-256 Verified (${fileSha256.slice(0, 12)}...) Â· Unique File & Audio`
               : "Unique Rendered Clip Verified")
         );
 
@@ -1249,9 +1249,23 @@ export async function PATCH(request: NextRequest) {
           );
         }
 
-        if (!absVideoPath || !existsSync(absVideoPath)) {
+        let videoBytes: Buffer | null = null;
+        if (absVideoPath && existsSync(absVideoPath)) {
+          videoBytes = await readFile(absVideoPath);
+        } else if (currentVideoUrl && /^https?:\/\//i.test(currentVideoUrl)) {
+          const dlRes = await fetch(currentVideoUrl, { signal: AbortSignal.timeout(45000) });
+          if (dlRes.ok) {
+            videoBytes = Buffer.from(await dlRes.arrayBuffer());
+          }
+        }
+
+        if (!videoBytes || videoBytes.length === 0) {
           return NextResponse.json(
-            { error: "Clip video file disk par nahi mili; upload rok diya gaya." },
+            {
+              error: currentVideoUrl && /^https?:\/\//i.test(currentVideoUrl)
+                ? "Cloud video URL se file download nahi ho saki; upload rok diya gaya."
+                : "Yeh clip sirf local laptop disk par hai (cloud URL nahi hai). Vercel se upload ke liye video cloud storage (R2/Supabase/S3) par hona chahiye.",
+            },
             { status: 404 }
           );
         }
@@ -1263,8 +1277,6 @@ export async function PATCH(request: NextRequest) {
             { status: 400 }
           );
         }
-
-        const videoBytes = await readFile(absVideoPath);
         const clipHashtags = String(prevMeta.hashtags || prevSettings.hashtags || "#shorts #viral");
         const snippetTitle = currentTitle.slice(0, 95);
         const snippetDesc = `${currentTitle}\n\n${clipHashtags}`.slice(0, 4900);
@@ -1329,7 +1341,7 @@ export async function PATCH(request: NextRequest) {
             "Content-Type": "video/mp4",
             "Content-Length": String(videoBytes.byteLength),
           },
-          body: videoBytes,
+          body: new Uint8Array(videoBytes),
         });
 
         const putJson = (await putRes.json().catch(() => ({}))) as { id?: string; error?: { message?: string } };
@@ -1486,7 +1498,7 @@ export async function PATCH(request: NextRequest) {
           bannerStyle: nextBannerStyle,
           copyrightStatus: "safe",
           copyrightReason: nextSha256
-            ? `SHA-256 Verified (${nextSha256.slice(0, 12)}...) · Schedule Locked`
+            ? `SHA-256 Verified (${nextSha256.slice(0, 12)}...) Â· Schedule Locked`
             : "Updated & Verified",
           editedCount: Number(prevMeta.editedCount || 0) + 1,
           lastEditedAt: new Date().toISOString(),
@@ -2087,3 +2099,4 @@ export async function POST(request: Request) {
     );
   }
 }
+

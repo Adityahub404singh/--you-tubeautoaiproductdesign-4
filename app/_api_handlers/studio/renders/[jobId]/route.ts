@@ -23,6 +23,10 @@ export async function GET(
   }
 
   const { jobId } = await context.params;
+  if (!jobId || typeof jobId !== "string") {
+    return NextResponse.json({ error: "Invalid render job ID." }, { status: 400 });
+  }
+
   const queue = getQueue();
   let job = await queue.get(jobId);
 
@@ -34,9 +38,18 @@ export async function GET(
     job = rowToJob(row);
   }
 
+  if (job.userId && job.userId !== userId) {
+    return NextResponse.json({ error: "Render job not found." }, { status: 404 });
+  }
+
   const status = String(job.status);
   const errorCode = job.errorCode ? String(job.errorCode) : null;
-  const outputUrl = extractJobOutputUrl(job);
+  const jobRecord = job as unknown as { outputUrl?: unknown; videoUrl?: unknown };
+  const fallbackUrl =
+    (typeof jobRecord.outputUrl === "string" && jobRecord.outputUrl.trim()) ||
+    (typeof jobRecord.videoUrl === "string" && jobRecord.videoUrl.trim()) ||
+    null;
+  const outputUrl = extractJobOutputUrl(job) || fallbackUrl;
 
   if (status === "completed" && outputUrl) {
     await syncCompletedRenderToPublishRecord({
@@ -60,6 +73,7 @@ export async function GET(
     job: {
       ...job,
       outputUrl,
+      videoUrl: outputUrl,
       errorCode,
       errorMessage:
         status === "failed" || status === "retryable" ? friendlyRenderError(errorCode) : null,

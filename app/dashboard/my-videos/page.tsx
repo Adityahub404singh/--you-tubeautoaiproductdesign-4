@@ -471,25 +471,53 @@ export default function MyVideosPage() {
   const [loaded, setLoaded] = useState(false)
 
   const refreshVideos = useCallback(async () => {
-    // 1. Load AI Generated videos from local store
+    // 1. Load AI Generated videos from local store + backend database (/api/db/videos)
+    const combinedVideos: VideoType[] = [];
+    const seenIds = new Set<string>();
+
+    try {
+      const dbRes = await fetch("/api/db/videos", { cache: "no-store" });
+      if (dbRes.ok) {
+        const dbVideos = await dbRes.json();
+        if (Array.isArray(dbVideos)) {
+          for (const v of dbVideos) {
+            if (!v || !v.id) continue;
+            seenIds.add(String(v.id));
+            combinedVideos.push({
+              ...v,
+              videoUrl: v.videoFileUrl || v.videoUrl || "",
+              thumbnailUrl: v.thumbnailUrl || v.thumbnail || "",
+            } as VideoType);
+          }
+        }
+      }
+    } catch {}
+
     if (user?.email && store) {
-      const localUser = store.getUserByEmail(user.email)
+      const localUser = store.getUserByEmail(user.email);
       if (localUser) {
-        store.repairOrphanedChannelsForSingleUser(localUser.id)
-        const userChannels = store.getChannels(localUser.id)
-        setChannels(userChannels)
-        const channelIds = new Set(userChannels.map((channel) => channel.id))
-        const userVideos = store
+        store.repairOrphanedChannelsForSingleUser(localUser.id);
+        const userChannels = store.getChannels(localUser.id);
+        setChannels(userChannels);
+        const channelIds = new Set(userChannels.map((channel) => channel.id));
+        const localVideos = store
           .getVideos()
-          .filter((video) => channelIds.has(video.channelId))
-          .sort((a, b) => {
-            const dateA = new Date(a.createdAt || 0).getTime()
-            const dateB = new Date(b.createdAt || 0).getTime()
-            return dateB - dateA
-          })
-        setVideos(userVideos)
+          .filter((video) => channelIds.has(video.channelId));
+        for (const v of localVideos) {
+          if (!seenIds.has(String(v.id))) {
+            seenIds.add(String(v.id));
+            combinedVideos.push(v);
+          }
+        }
       }
     }
+
+    combinedVideos.sort((a, b) => {
+      const dateA = new Date(a.createdAt || 0).getTime();
+      const dateB = new Date(b.createdAt || 0).getTime();
+      return dateB - dateA;
+    });
+    setVideos(combinedVideos);
 
     // 2. Load AI Clipped Shorts from backend database (/api/hypit/auto-clip)
     try {
@@ -530,9 +558,9 @@ export default function MyVideosPage() {
         clippedVideos.filter((c) => c.state === "published").length,
       pending:
         videos.filter((v) =>
-          ["pending-approval", "approved", "uploading", "user-approved"].includes(v.status)
+          ["pending-approval", "pending_review", "approved", "uploading", "user-approved"].includes(v.status)
         ).length +
-        clippedVideos.filter((c) => ["approved", "paused"].includes(c.state)).length,
+        clippedVideos.filter((c) => ["approved", "paused", "preview", "scheduled"].includes(c.state)).length,
       failed: videos.filter((v) => ["failed", "rejected"].includes(v.status)).length,
     }),
     [videos, clippedVideos]
@@ -546,7 +574,7 @@ export default function MyVideosPage() {
     if (activeTab === "live") {
       list = list.filter((c) => c.state === "published")
     } else if (activeTab === "pending") {
-      list = list.filter((c) => ["approved", "paused"].includes(c.state))
+      list = list.filter((c) => ["approved", "paused", "preview", "scheduled"].includes(c.state))
     }
     if (!query) return list
     return list.filter(
@@ -564,7 +592,7 @@ export default function MyVideosPage() {
       list = list.filter((v) => v.status === "live")
     } else if (activeTab === "pending") {
       list = list.filter((v) =>
-        ["pending-approval", "approved", "uploading", "user-approved"].includes(v.status)
+        ["pending-approval", "pending_review", "approved", "uploading", "user-approved"].includes(v.status)
       )
     } else if (activeTab === "failed") {
       list = list.filter((v) => ["failed", "rejected"].includes(v.status))

@@ -18,17 +18,15 @@ function resolveEdgeVoice(requested: string, hindi: boolean): string {
     return v;
   }
 
-    if (low.includes("aarav") || low.includes("madhur")) return "hi-IN-MadhurNeural";
+  if (low.includes("aarav") || low.includes("madhur")) return "hi-IN-MadhurNeural";
   if (low.includes("ananya") || low.includes("swara")) return "hi-IN-SwaraNeural";
   if (low.includes("kabir") || low.includes("prabhat")) return "en-IN-PrabhatNeural";
   if (low.includes("ryan") || low.includes("christopher")) return "en-US-ChristopherNeural";
   if (low.includes("neerja")) return "en-IN-NeerjaNeural";
-  if (low.includes("prabhat")) return "en-IN-PrabhatNeural";
   if (low.includes("ava")) return "en-US-AvaMultilingualNeural";
-  if (low.includes("andrew")) return "en-US-AndrewMultilingualNeural";
+  if (low.includes("andrew")) return "en-US-BrianMultilingualNeural";
   if (low.includes("brian")) return "en-US-BrianMultilingualNeural";
   if (low.includes("emma")) return "en-US-EmmaMultilingualNeural";
-  if (low.includes("christopher")) return "en-US-ChristopherNeural";
   if (low.includes("guy")) return "en-US-GuyNeural";
   if (low.includes("jenny")) return "en-US-JennyNeural";
   if (low.includes("aria")) return "en-US-AriaNeural";
@@ -37,10 +35,20 @@ function resolveEdgeVoice(requested: string, hindi: boolean): string {
     return hindi ? "hi-IN-SwaraNeural" : "en-US-AvaMultilingualNeural";
   }
 
-  return hindi ? "hi-IN-MadhurNeural" : "en-US-AndrewMultilingualNeural";
+  return hindi ? "hi-IN-MadhurNeural" : "en-US-ChristopherNeural";
 }
 
-async function synthesizeEdge(
+function getFallbackVoices(primary: string, hindi: boolean): string[] {
+  const isFemale = /Swara|Ava|Neerja|Emma|Jenny|Aria/i.test(primary);
+  const candidates = isFemale
+    ? ["hi-IN-SwaraNeural", "en-US-AvaMultilingualNeural", "en-IN-NeerjaNeural"]
+    : hindi
+      ? ["hi-IN-MadhurNeural", "en-US-ChristopherNeural", "en-IN-PrabhatNeural"]
+      : ["en-US-ChristopherNeural", "en-IN-PrabhatNeural", "hi-IN-MadhurNeural"];
+  return [primary, ...candidates.filter((v) => v !== primary)];
+}
+
+async function synthesizeEdgeOnce(
   text: string,
   voice: string,
   ratePercent: number,
@@ -48,19 +56,67 @@ async function synthesizeEdge(
 ): Promise<Uint8Array> {
   const tts = new MsEdgeTTS();
   await tts.setMetadata(voice, OUTPUT_FORMAT.AUDIO_24KHZ_96KBITRATE_MONO_MP3);
+
   const clampedRate = Math.max(-25, Math.min(25, Math.round(ratePercent)));
-  const clampedPitch = Math.max(-20, Math.min(20, Math.round(pitchHz)));
+  // Fix: ignore absolute Hz values (145-175) sent from UI; only allow relative offsets -20..+20Hz
+  const clampedPitch = Math.abs(pitchHz) > 25 ? 0 : Math.max(-20, Math.min(20, Math.round(pitchHz)));
   const rateStr = `${clampedRate >= 0 ? "+" : ""}${clampedRate}%`;
   const pitchStr = `${clampedPitch >= 0 ? "+" : ""}${clampedPitch}Hz`;
+
   const { audioStream } = tts.toStream(text, { rate: rateStr, pitch: pitchStr });
   const chunks: Buffer[] = [];
-  await new Promise<void>((resolve, reject) => {
-    audioStream.on("data", (chunk: Buffer) => chunks.push(Buffer.from(chunk)));
-    audioStream.on("end", () => resolve());
-    audioStream.on("error", reject);
-  });
-  tts.close();
-  return new Uint8Array(Buffer.concat(chunks));
+
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error("TTS synthesis timeout")), 15000);
+      audioStream.on("data", (chunk: Buffer) => chunks.push(Buffer.from(chunk)));
+      audioStream.on("end", () => {
+        clearTimeout(timer);
+        resolve();
+      });
+      audioStream.on("error", (err) => {
+        clearTimeout(timer);
+        reject(err);
+      });
+    });
+  } finally {
+    try {
+      tts.close();
+    } catch {
+      // ignore close errors
+    }
+  }
+
+  const audio = Buffer.concat(chunks);
+  if (audio.length < 512) {
+    throw new Error("Synthesized audio too short or empty");
+  }
+  return new Uint8Array(audio);
+}
+
+async function synthesizeEdgeWithRetry(
+  text: string,
+  primaryVoice: string,
+  ratePercent: number,
+  pitchHz: number,
+  hindi: boolean
+): Promise<{ audio: Uint8Array; usedVoice: string }> {
+  const voices = getFallbackVoices(primaryVoice, hindi);
+  let lastError: unknown = null;
+
+  for (const voice of voices) {
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      try {
+        const audio = await synthesizeEdgeOnce(text, voice, ratePercent, pitchHz);
+        return { audio, usedVoice: voice };
+      } catch (err) {
+        lastError = err;
+        await new Promise((r) => setTimeout(r, 250 * attempt));
+      }
+    }
+  }
+
+  throw lastError || new Error("All Edge TTS voices failed");
 }
 
 export async function GET() {
@@ -120,30 +176,35 @@ export async function POST(request: NextRequest) {
             },
           });
         }
-      } catch (e) {
-        console.warn("[voice-preview] VoiceStudio fallback to MsEdgeTTS:", e);
+      } catch {
+        // fall through to Edge TTS
       }
     }
 
     const edgeVoice = resolveEdgeVoice(requestedVoice, hindi);
-    console.log("[voice-preview] synthesizing:", { requestedVoice, edgeVoice, hindi, ratePercent, pitchHz });
+    console.log("[voice-preview] synthesizing:", {
+      requestedVoice,
+      edgeVoice,
+      hindi,
+      ratePercent,
+      pitchHz: Math.abs(pitchHz) > 25 ? 0 : pitchHz,
+    });
 
-    const audioBytes = await synthesizeEdge(text, edgeVoice, ratePercent, pitchHz);
-    return new NextResponse(audioBytes as unknown as BodyInit, {
+    const { audio, usedVoice } = await synthesizeEdgeWithRetry(text, edgeVoice, ratePercent, pitchHz, hindi);
+
+    return new NextResponse(audio as unknown as BodyInit, {
       status: 200,
       headers: {
         "Content-Type": "audio/mpeg",
         "Cache-Control": "no-store",
-        "X-Voice-Engine": `msedge:${edgeVoice}`,
+        "X-Voice-Engine": `edge:${usedVoice}`,
       },
     });
-  } catch (err) {
+  } catch (err: unknown) {
     console.error("[voice-preview] error:", err);
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Voice preview failed" },
+      { ok: false, error: err instanceof Error ? err.message : "Voice synthesis failed" },
       { status: 500 }
     );
   }
 }
-
-

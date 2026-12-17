@@ -260,7 +260,7 @@ export default function ScheduleCenterPage() {
   }
 
   const visibleClips = useMemo(() => {
-    if (filterTab === "upcoming") return clippedQueue.filter((c) => c.state === "approved");
+    if (filterTab === "upcoming") return clippedQueue.filter((c) => ["approved", "scheduled", "preview"].includes(c.state));
     if (filterTab === "paused")
       return clippedQueue.filter((c) => c.state === "paused" || c.state === "copyright-blocked");
     if (filterTab === "posted") return clippedQueue.filter((c) => c.state === "published");
@@ -530,7 +530,7 @@ export default function ScheduleCenterPage() {
 
               <div className="flex flex-wrap gap-2">
                 {[
-                  { key: "upcoming", label: `Scheduled (${clippedQueue.filter((c) => c.state === "approved").length})` },
+                  { key: "upcoming", label: `Scheduled (${clippedQueue.filter((c) => ["approved", "scheduled", "preview"].includes(c.state)).length})` },
                   {
                     key: "paused",
                     label: `Paused / Blocked (${clippedQueue.filter((c) => c.state === "paused" || c.state === "copyright-blocked").length})`,

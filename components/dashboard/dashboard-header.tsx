@@ -1,4 +1,4 @@
-"use client"
+﻿"use client"
 import { BarChart3 } from "lucide-react";
 
 import { useCallback, useEffect, useMemo, useState } from "react"
@@ -877,7 +877,7 @@ export function DashboardHeader({
                 <AccountCard account={instagramAccount} />
               ) : (
                 <Link
-                  href="/api/auth/instagram?action=connect"
+                  href="/api/auth/instagram?action=connect" prefetch={false}
                   className="flex items-center gap-3 rounded-xl border border-dashed border-border p-3 transition-colors hover:bg-muted/40"
                 >
                   <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-pink-500/10">
@@ -901,4 +901,5 @@ export function DashboardHeader({
     </header>
   )
 }
+
 

@@ -1,4 +1,4 @@
-import { mkdir, writeFile, unlink } from "fs/promises";
+﻿import { mkdir, writeFile, unlink } from "fs/promises";
 import { existsSync, statSync } from "fs";
 import { execFile } from "child_process";
 import { promisify } from "util";
@@ -91,11 +91,12 @@ function normalizeStudioPayload(raw: Record<string, unknown>): Record<string, un
   const rawCat = String(payload.category || "general").toLowerCase().trim();
   const mappedCat = CATEGORY_ALIASES[rawCat] || rawCat;
 
-  const rawEngine = typeof payload.productionEngineId === "string"
-    ? payload.productionEngineId.trim()
-    : typeof payload.engine === "string"
-    ? payload.engine.trim()
-    : undefined;
+  const rawEngine =
+    typeof payload.productionEngineId === "string"
+      ? payload.productionEngineId.trim()
+      : typeof payload.engine === "string"
+      ? payload.engine.trim()
+      : undefined;
   const mappedEngine = rawEngine ? (ENGINE_ALIASES[rawEngine] || rawEngine) : undefined;
 
   const directCheck = resolveStudioSelection(
@@ -124,6 +125,33 @@ function normalizeStudioPayload(raw: Record<string, unknown>): Record<string, un
   }
 
   return payload;
+}
+
+function normalizeMediaUrl(rawValue: unknown, folder: "audio" | "videos" | "thumbnails"): string | null {
+  if (typeof rawValue !== "string") return null;
+  const trimmed = rawValue.trim();
+  if (!trimmed) return null;
+  if (trimmed.startsWith("http://") || trimmed.startsWith("https://") || trimmed.startsWith("/")) {
+    return trimmed;
+  }
+  const cleaned = trimmed
+    .replace(new RegExp(`^storage[\\\\/]+${folder}[\\\\/]+`, "i"), "")
+    .replace(/\\/g, "/");
+  return `/storage/${folder}/${cleaned}`;
+}
+
+async function ensureValidAudioFile(filePath: string, minBytes = 1000): Promise<boolean> {
+  try {
+    if (!existsSync(filePath)) return false;
+    const info = statSync(filePath);
+    if (info.size < minBytes) {
+      await unlink(filePath).catch(() => undefined);
+      return false;
+    }
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 async function probeAudioDurationSec(filePath: string): Promise<number> {
@@ -252,7 +280,7 @@ async function synthesizeAutopilotVoiceover(
       });
     });
 
-    if (existsSync(filePath) && statSync(filePath).size >= 1000) {
+    if (await ensureValidAudioFile(filePath, 1000)) {
       const durationSec = await probeAudioDurationSec(filePath);
       return { audioUrl: `/storage/audio/${fileName}`, durationSec };
     }
@@ -269,10 +297,12 @@ async function synthesizeAutopilotVoiceover(
     timeoutMs: 45000,
   });
 
-  if (local && existsSync(filePath) && statSync(filePath).size >= 1000) {
+  if (local && (await ensureValidAudioFile(filePath, 1000))) {
     const durationSec = await probeAudioDurationSec(filePath);
     return { audioUrl: `/storage/audio/${fileName}`, durationSec };
   }
+
+  await unlink(filePath).catch(() => undefined);
 
   await execFileAsync(
     FFMPEG,
@@ -293,6 +323,10 @@ async function synthesizeAutopilotVoiceover(
     { timeout: 20000, windowsHide: true }
   );
 
+  if (!(await ensureValidAudioFile(filePath, 1000))) {
+    throw new Error("Failed to synthesize non-empty voiceover audio.");
+  }
+
   const durationSec = await probeAudioDurationSec(filePath);
   return { audioUrl: `/storage/audio/${fileName}`, durationSec };
 }
@@ -311,10 +345,16 @@ export function rowToJob(row: {
   createdAt: Date;
   startedAt: Date | null;
   completedAt: Date | null;
-}): StudioJob {
-  const checkpoint = JSON.parse(row.checkpointJson || "{}");
+}): StudioJob & { outputUrl: string | null; videoUrl: string | null } {
+  const checkpoint = JSON.parse(row.checkpointJson || "{}") as Record<string, unknown>;
   const logs = Array.isArray(checkpoint.__logs) ? checkpoint.__logs : [];
   delete checkpoint.__logs;
+
+  const resolvedVideoUrl =
+    normalizeMediaUrl(checkpoint.videoUrl, "videos") ||
+    normalizeMediaUrl(checkpoint.outputUrl, "videos") ||
+    null;
+
   return {
     id: row.id,
     projectId: row.projectId,
@@ -330,6 +370,8 @@ export function rowToJob(row: {
     createdAt: row.createdAt.toISOString(),
     startedAt: row.startedAt?.toISOString() || null,
     completedAt: row.completedAt?.toISOString() || null,
+    outputUrl: resolvedVideoUrl,
+    videoUrl: resolvedVideoUrl,
   };
 }
 
@@ -453,9 +495,11 @@ export function getQueue() {
             signal
           );
 
-          const result = await response.json().catch(() => ({}));
+          const result = (await response.json().catch(() => ({}))) as Record<string, unknown>;
           if (!response.ok || result.success !== true) {
-            const detail = [result.error, result.message].filter(Boolean).join(" ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ") || "render_stage_failed";
+            const detail =
+              [result.error, result.message].filter((v): v is string => typeof v === "string" && v.length > 0).join(" - ") ||
+              "render_stage_failed";
             console.error("[AUTOPILOT RENDER FAILED]", response.status, detail, result);
             throw Object.assign(
               new Error(detail),
@@ -467,32 +511,40 @@ export function getQueue() {
             result.video && typeof result.video === "object"
               ? (result.video as Record<string, unknown>)
               : {};
+
           const generatedVideoId =
             typeof result.videoId === "string"
               ? result.videoId
               : typeof videoObj.id === "string"
               ? videoObj.id
               : null;
+
           const generatedVideoUrl =
-            typeof result.videoUrl === "string"
-              ? result.videoUrl
-              : typeof videoObj.videoUrl === "string"
-              ? videoObj.videoUrl
-              : null;
+            normalizeMediaUrl(result.videoUrl, "videos") ||
+            normalizeMediaUrl(result.outputUrl, "videos") ||
+            normalizeMediaUrl(result.url, "videos") ||
+            normalizeMediaUrl(result.fileUrl, "videos") ||
+            normalizeMediaUrl(result.videoPath, "videos") ||
+            normalizeMediaUrl(result.outputPath, "videos") ||
+            normalizeMediaUrl(videoObj.videoUrl, "videos") ||
+            normalizeMediaUrl(videoObj.outputUrl, "videos") ||
+            normalizeMediaUrl(videoObj.url, "videos") ||
+            normalizeMediaUrl(videoObj.fileUrl, "videos") ||
+            normalizeMediaUrl(videoObj.path, "videos") ||
+            normalizeMediaUrl(videoObj.outputPath, "videos") ||
+            null;
+
           const generatedThumbnailUrl =
-            typeof result.thumbnailUrl === "string"
-              ? result.thumbnailUrl
-              : typeof videoObj.thumbnailUrl === "string"
-              ? videoObj.thumbnailUrl
-              : typeof videoObj.thumbnail === "string"
-              ? videoObj.thumbnail
-              : null;
+            normalizeMediaUrl(result.thumbnailUrl, "thumbnails") ||
+            normalizeMediaUrl(videoObj.thumbnailUrl, "thumbnails") ||
+            normalizeMediaUrl(videoObj.thumbnail, "thumbnails") ||
+            null;
 
           job.checkpoint = {
             ...job.checkpoint,
             audioUrl: payload.audioUrl,
             ...(generatedVideoId ? { videoId: generatedVideoId } : {}),
-            ...(generatedVideoUrl ? { videoUrl: generatedVideoUrl } : {}),
+            ...(generatedVideoUrl ? { videoUrl: generatedVideoUrl, outputUrl: generatedVideoUrl } : {}),
             ...(generatedThumbnailUrl ? { thumbnailUrl: generatedThumbnailUrl } : {}),
           };
 
@@ -515,7 +567,7 @@ export function getQueue() {
                   ...projectSettings,
                   audioUrl: payload.audioUrl,
                   ...(generatedVideoId ? { videoId: generatedVideoId } : {}),
-                  ...(generatedVideoUrl ? { videoUrl: generatedVideoUrl } : {}),
+                  ...(generatedVideoUrl ? { videoUrl: generatedVideoUrl, outputUrl: generatedVideoUrl } : {}),
                   ...(generatedThumbnailUrl ? { thumbnailUrl: generatedThumbnailUrl } : {}),
                 }),
               },
@@ -525,6 +577,22 @@ export function getQueue() {
           const records = await prisma.publishRecord
             .findMany({ where: { projectId: job.projectId, userId: job.userId } })
             .catch(() => []);
+
+          const titleVal = String(payload.title || payload.topic || "Untitled Video").trim();
+          const topicVal = String(payload.topic || titleVal).trim();
+          const scriptVal = String(payload.script || "").trim();
+          const hookVal = String(
+            payload.hook ||
+              scriptVal.split(/(?<=[.!?])\s+/)[0] ||
+              ""
+          ).trim();
+          const descriptionVal = String(
+            payload.description ||
+              (scriptVal ? `${hookVal}\n\n${scriptVal.slice(0, 280)}` : topicVal)
+          ).trim();
+          const tagsVal = Array.isArray(payload.tags) ? payload.tags : [];
+          const subCatVal = String(payload.subCategory || payload.subcategory || payload.category || "general").trim();
+          const videoTypeVal = payload.videoType === "long" ? "long" : "shorts";
 
           for (const rec of records) {
             let meta: Record<string, unknown> = {};
@@ -541,10 +609,50 @@ export function getQueue() {
                   state: nextState,
                   metadataJson: JSON.stringify({
                     ...meta,
-                    script: payload.script,
+                    title: titleVal,
+                    topic: topicVal,
+                    hook: hookVal,
+                    description: descriptionVal,
+                    tags: tagsVal,
+                    script: scriptVal,
+                    scenes: Array.isArray(payload.scenes) ? payload.scenes : [],
+                    duration: result.duration ?? null,
+                    qualityReport: result.qualityReport ?? null,
                     audioUrl: payload.audioUrl,
                     ...(generatedVideoId ? { videoId: generatedVideoId } : {}),
-                    ...(generatedVideoUrl ? { videoUrl: generatedVideoUrl } : {}),
+                    ...(generatedVideoUrl ? { videoUrl: generatedVideoUrl, outputUrl: generatedVideoUrl } : {}),
+                    ...(generatedThumbnailUrl ? { thumbnailUrl: generatedThumbnailUrl } : {}),
+                  }),
+                },
+              })
+              .catch(() => undefined);
+          }
+
+          if (records.length === 0 && generatedVideoUrl) {
+            const defaultPlatform = String(payload.platform || "youtube-shorts").trim();
+            await prisma.publishRecord
+              .create({
+                data: {
+                  projectId: job.projectId,
+                  userId: job.userId,
+                  platform: defaultPlatform,
+                  state: "preview",
+                  scheduledAt: new Date(Date.now() + 2 * 60 * 60 * 1000),
+                  userApproved: false,
+                  metadataJson: JSON.stringify({
+                    title: titleVal,
+                    topic: topicVal,
+                    hook: hookVal,
+                    description: descriptionVal,
+                    tags: tagsVal,
+                    script: scriptVal,
+                    scenes: Array.isArray(payload.scenes) ? payload.scenes : [],
+                    duration: result.duration ?? null,
+                    qualityReport: result.qualityReport ?? null,
+                    audioUrl: payload.audioUrl,
+                    ...(generatedVideoId ? { videoId: generatedVideoId } : {}),
+                    videoUrl: generatedVideoUrl,
+                    outputUrl: generatedVideoUrl,
                     ...(generatedThumbnailUrl ? { thumbnailUrl: generatedThumbnailUrl } : {}),
                   }),
                 },
@@ -557,16 +665,6 @@ export function getQueue() {
             .catch(() => null);
 
           if (existingChannel && generatedVideoUrl) {
-            const titleVal =
-              String(payload.title || payload.topic || "The 2-Second Eye Contact Rule That Commands Instant Respect").trim();
-            const topicVal =
-              String(payload.topic || titleVal).trim();
-            const scriptVal = String(payload.script || "").trim();
-            const hookVal = String(payload.hook || "").trim();
-            const subCatVal =
-              String(payload.subCategory || payload.subcategory || payload.category || "general").trim();
-            const videoTypeVal = payload.videoType === "long" ? "long" : "shorts";
-
             await prisma.video
               .create({
                 data: {
@@ -606,7 +704,11 @@ export function getQueue() {
             })
             .catch(() => undefined);
 
-          return result;
+          return {
+            ...result,
+            ...(generatedVideoUrl ? { videoUrl: generatedVideoUrl, outputUrl: generatedVideoUrl } : {}),
+            ...(generatedThumbnailUrl ? { thumbnailUrl: generatedThumbnailUrl } : {}),
+          };
         } catch (err) {
           await prisma.project
             .update({
@@ -635,3 +737,5 @@ export function getQueue() {
   void runtime.__studioRenderQueue.recover();
   return runtime.__studioRenderQueue;
 }
+
+
