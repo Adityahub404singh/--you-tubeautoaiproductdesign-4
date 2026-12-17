@@ -21,7 +21,7 @@ export function Header() {
   return (
     <header className="sticky top-0 z-50 w-full">
       <div className="la-announce">
-        Free to start: 2 videos every month. Connect YouTube and Instagram in 2 minutes.{" "}
+        Free to start: 10 videos every month. Connect YouTube and Instagram in 2 minutes.{" "}
         <Link href="/signup?source=announce">Sign up free</Link>
       </div>
 

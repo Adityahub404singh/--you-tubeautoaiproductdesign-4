@@ -14,7 +14,7 @@ const plans: {
   {
     name: "Free", price: "₹0", period: "/month", description: "Try it with no risk",
     features: [
-      { text: "2 videos per month" }, { text: "720p export quality" }, { text: "Basic AI script" },
+      { text: "10 videos per month" }, { text: "720p export quality" }, { text: "Basic AI script" },
       { text: "1 YouTube channel" }, { text: "Watermark on videos" },
       { text: "Instagram auto-post", included: false },
       { text: "Upload your own video", included: false },
@@ -104,7 +104,7 @@ export function Pricing() {
         <p className="mx-auto mt-12 max-w-3xl text-center text-sm leading-relaxed text-muted-foreground">
           Daily and monthly limits apply on all plans. Prices are in Indian rupees. Upgrade any time to unlock more videos and features.
         </p>
-      <SectionCTA source="pricing" title="Start free, upgrade when you grow" text="Begin with 2 free videos every month. Move to a paid plan any time." />
+      <SectionCTA source="pricing" title="Start free, upgrade when you grow" text="Begin with 10 free videos every month. Move to a paid plan any time." />
       </Shell>
     </section>
   )

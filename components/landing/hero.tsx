@@ -21,28 +21,32 @@ const queue = [
 
 export function Hero() {
   return (
-    <section className="la-hero py-14 md:py-20">
+    <section className="la-hero la-hero-unicorn relative overflow-hidden py-14 md:py-20">
+      <div className="la-aurora-bg" aria-hidden="true">
+        <span className="la-orb la-orb-1" />
+        <span className="la-orb la-orb-2" />
+        <span className="la-orb la-orb-3" />
+      </div>
       <Shell>
         <div className="mx-auto max-w-4xl text-center">
           <p className="la-badge-hot la-rise mb-7" style={d("0s")}>
             <span className="la-dot" />
-            Free to start: 2 videos every month
+            Free Plan: 10 AI Videos Included · No Credit Card
           </p>
 
           <h1
             className="la-rise mb-6 text-balance text-4xl font-extrabold leading-[1.05] sm:text-5xl md:text-6xl lg:text-7xl"
             style={d("0.08s")}
           >
-            Connect your accounts. Let AI post every day.{" "}
-            <span className="la-grad">Start building your income.</span>
+            Turn one idea into daily viral videos.{" "}
+            <span className="la-grad">Auto-posted everywhere.</span>
           </h1>
 
           <p className="la-rise mx-auto mb-4 max-w-3xl text-balance text-lg leading-relaxed text-muted-foreground md:text-xl" style={d("0.16s")}>
-            Sign up, connect your YouTube channel and Instagram account, and AI makes and posts videos for you every
-            day. No camera. No editing. No daily work.
+            Connect YouTube & Instagram once. Our AI writes high-retention hooks, generates synced voiceovers & captions, auto-clips your long videos into Shorts/Reels, and publishes on Auto-Pilot — zero editing, zero camera.
           </p>
           <p className="la-rise mx-auto mb-10 max-w-2xl text-balance text-base leading-relaxed text-muted-foreground" style={d("0.2s")}>
-            Already have a video? Add it as a sample and we will follow your style, or cut it into Shorts and Reels.
+            Already have raw footage or a YouTube link? Drop it in and we'll cut it into ready-to-post 9:16 Shorts & Reels with burned-in captions.
           </p>
 
           <div className="la-hero-actions la-rise mb-5" style={d("0.28s")}>
@@ -51,7 +55,7 @@ export function Hero() {
                 <span className="la-pointer-label">Start here: go to sign up</span>
                 <ArrowDown className="la-pointer-arrow" />
               </span>
-              <Link href="/signup?source=hero" className="la-btn la-btn-primary la-btn-lg">
+              <Link href="/signup?source=hero" className="la-btn la-btn-primary la-btn-lg la-btn-shine">
                 Sign up free and connect
                 <ArrowRight className="la-nudge h-5 w-5" />
               </Link>
@@ -93,7 +97,7 @@ export function Hero() {
         </div>
 
         {/* Product preview */}
-        <div className="la-window la-rise mx-auto mt-8 max-w-4xl" style={d("0.55s")}>
+        <div className="la-window la-window-glow la-float-slow la-rise mx-auto mt-8 max-w-4xl" style={d("0.55s")}>
           <div className="la-window-bar">
             <span className="la-win-dots" aria-hidden>
               <i />

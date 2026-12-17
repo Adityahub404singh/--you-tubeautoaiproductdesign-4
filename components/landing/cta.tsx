@@ -49,7 +49,7 @@ export function CTA() {
               I already have an account
             </Link>
           </div>
-          <p className="mt-6 text-sm text-muted-foreground">No credit card required. 2 free videos every month. Cancel any time.</p>
+          <p className="mt-6 text-sm text-muted-foreground">No credit card required. 10 free videos every month. Cancel any time.</p>
         </div>
       </Shell>
     </section>

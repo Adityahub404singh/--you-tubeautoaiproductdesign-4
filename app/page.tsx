@@ -1,5 +1,6 @@
 
 import { LandingStyles } from "@/components/landing/landing-styles"
+import { AutoSlideShowcase } from "@/components/landing/auto-slide-showcase"
 import { SocialImpactHub } from "@/components/landing/social-impact-hub"
 import { ProVfxEngine } from "@/components/landing/pro-vfx-engine"
 import { CreatorSimulator } from "@/components/landing/creator-simulator"
@@ -34,6 +35,7 @@ export default function Home() {
       <Header />
       <main>
         <Hero />
+        <AutoSlideShowcase />
         <div className="la-marquee-wrap" aria-label="Platform capabilities">
           <div className="la-marquee-track">
             {[

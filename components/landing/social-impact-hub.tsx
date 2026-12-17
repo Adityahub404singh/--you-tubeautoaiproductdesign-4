@@ -119,11 +119,11 @@ export function SocialImpactHub() {
             <div className="flex flex-wrap items-center gap-2.5">
               <span className="inline-flex items-center gap-2 rounded-full border border-emerald-500/40 bg-emerald-500/10 px-3 py-1 text-xs font-bold text-emerald-300">
                 <span className="h-2 w-2 animate-ping rounded-full bg-emerald-400" />
-                {onlineUsers} creators live now
+                {onlineUsers} workflow pipelines active (demo)
               </span>
               <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs font-semibold text-muted-foreground">
                 <Activity className="h-3.5 w-3.5 text-rose-400" />
-                {videosToday.toLocaleString()} videos processed today
+                {videosToday.toLocaleString()} estimated monthly output capacity
               </span>
             </div>
             <h2 className="mt-4 text-balance text-3xl font-extrabold sm:text-4xl">
@@ -164,8 +164,8 @@ export function SocialImpactHub() {
         {/* 4 Live KPI Summary Cards */}
         <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
           {[
-            { label: "Active Creators", value: "12,400+", icon: Users, color: "#ff4d6d" },
-            { label: "Avg Rating", value: "4.9 / 5", icon: Star, color: "#f59e0b" },
+            { label: "Target Platforms", value: "4 Core", icon: Users, color: "#ff4d6d" },
+            { label: "Aspect Ratios", value: "16:9 & 9:16", icon: Star, color: "#f59e0b" },
             { label: "Avg Time Saved", value: "94%", icon: Clock, color: "#34d399" },
             { label: "Editor Cost Saved", value: "₹18K/mo", icon: IndianRupee, color: "#8b5cf6" },
           ].map((stat) => (

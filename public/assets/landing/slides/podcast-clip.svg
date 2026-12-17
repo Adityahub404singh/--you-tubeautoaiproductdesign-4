@@ -1,0 +1,18 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 220" fill="none">
+  <defs>
+    <linearGradient id="bg4" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#064e3b"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+  </defs>
+  <rect width="360" height="220" rx="20" fill="url(#bg4)"/>
+  <rect x="18" y="16" width="126" height="26" rx="13" fill="rgba(52,211,153,0.22)" stroke="#34d399"/>
+  <text x="81" y="33" text-anchor="middle" fill="#6ee7b7" font-family="system-ui,sans-serif" font-size="11" font-weight="700">PODCAST CLIPS</text>
+  <rect x="28" y="64" width="142" height="96" rx="12" fill="rgba(255,255,255,0.08)"/>
+  <text x="99" y="116" text-anchor="middle" fill="#fff" font-family="system-ui,sans-serif" font-size="13" font-weight="700">1 LONG VIDEO</text>
+  <text x="182" y="118" text-anchor="middle" fill="#34d399" font-family="system-ui,sans-serif" font-size="22" font-weight="900">→</text>
+  <rect x="196" y="64" width="136" height="96" rx="12" fill="rgba(52,211,153,0.18)" stroke="#34d399"/>
+  <text x="264" y="106" text-anchor="middle" fill="#fff" font-family="system-ui,sans-serif" font-size="16" font-weight="900">5 SHORTS</text>
+  <text x="264" y="128" text-anchor="middle" fill="#6ee7b7" font-family="system-ui,sans-serif" font-size="11" font-weight="700">9:16 + Subtitles</text>
+  <text x="180" y="190" text-anchor="middle" fill="#a7f3d0" font-family="system-ui,sans-serif" font-size="12" font-weight="700">YouTube Link Paste → Done</text>
+</svg>
