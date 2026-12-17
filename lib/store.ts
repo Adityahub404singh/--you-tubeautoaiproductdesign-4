@@ -386,6 +386,11 @@ class Store {
     return newVideo
   }
 
+  deleteVideo(videoId: string): void {
+    const videos = this.getVideos().filter((v) => v.id !== videoId)
+    localStorage.setItem("videos", JSON.stringify(videos))
+  }
+
   updateVideo(videoId: string, updates: Partial<Video>): void {
     const videos = this.getVideos()
     const index = videos.findIndex((v) => v.id === videoId)

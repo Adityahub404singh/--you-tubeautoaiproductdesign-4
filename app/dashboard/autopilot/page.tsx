@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import React, { useEffect, useState, useCallback, useMemo, useRef } from "react";
 import Link from "next/link";
@@ -167,7 +167,7 @@ function normalizeDbVideoRecord(raw: Record<string, unknown>, idx: number): DbVi
     adminApproved: Boolean(
       raw.adminApproved || resolvedStatus === "approved" || resolvedStatus === "published" || resolvedStatus === "live"
     ),
-    createdAt: String(raw.createdAt || raw.uploadedAt || raw.updatedAt || new Date().toISOString()),
+    createdAt: String(raw.createdAt || raw.uploadedAt || raw.updatedAt || ""),
   };
 }
 
@@ -309,6 +309,14 @@ export default function AutopilotCommandCenterPage() {
   }, [studioCustom]);
 
   const terminalLoggedRef = useRef<string | null>(null);
+  const savedSettingsRef = useRef<AutopilotSettingsState>(INITIAL_SETTINGS);
+  const settingsLoadedRef = useRef(false);
+  const syncBusyRef = useRef(false);
+  const runBusyRef = useRef(false);
+
+  useEffect(() => {
+    savedSettingsRef.current = savedSettings;
+  }, [savedSettings]);
 
   const isDirty = useMemo(
     () => settingsFingerprint(settings) !== settingsFingerprint(savedSettings),
@@ -343,7 +351,7 @@ export default function AutopilotCommandCenterPage() {
         if (inspectVideo) setInspectVideo(null);
         return;
       }
-      if (e.altKey && ["1", "2", "3", "4", "5"].includes(e.key)) {
+      if (e.altKey && ["1", "2", "3", "4", "5", "6", "7"].includes(e.key)) {
         e.preventDefault();
         const tabMap: Record<string, ActiveTab> = {
           "1": "command",
@@ -351,6 +359,8 @@ export default function AutopilotCommandCenterPage() {
           "3": "intelligence",
           "4": "schedule",
           "5": "logs",
+          "6": "voice" as ActiveTab,
+          "7": "face" as ActiveTab,
         };
         setActiveTab(tabMap[e.key]);
       }
@@ -463,10 +473,16 @@ export default function AutopilotCommandCenterPage() {
         const settingsObj = settingsRes?.settings || settingsRes?.data?.settings;
         if (settingsObj && typeof settingsObj === "object") {
           const loaded = { ...INITIAL_SETTINGS, ...settingsObj };
+          const previousSaved = savedSettingsRef.current;
+          savedSettingsRef.current = loaded;
+          settingsLoadedRef.current = true;
           setSavedSettings(loaded);
-          if (!opts?.preserveEdits) {
-            setSettings(loaded);
-          }
+          // Keep the user's edits, but follow the server when there are none.
+          setSettings((current) =>
+            !opts?.preserveEdits || settingsFingerprint(current) === settingsFingerprint(previousSaved)
+              ? loaded
+              : current
+          );
         }
         const readinessObj = settingsRes?.readiness || settingsRes?.data?.readiness;
         if (readinessObj) setReadiness(readinessObj);
@@ -535,7 +551,7 @@ export default function AutopilotCommandCenterPage() {
           const src = String(j.checkpoint?.source || "").toLowerCase();
           return !src || src.includes("autopilot") || src.includes("studio");
         });
-        setRecentJobs((autoJobs.length > 0 ? autoJobs : normalizedJobs).slice(0, 20));
+        if (rendersRes) setRecentJobs((autoJobs.length > 0 ? autoJobs : normalizedJobs).slice(0, 20));
 
         // 5. DB Videos Vault (Keep ALL valid records so none disappear)
         const rawVids = unwrapArrayPayload<Record<string, unknown>>(videosRes, [
@@ -545,22 +561,27 @@ export default function AutopilotCommandCenterPage() {
           "rows",
         ]);
         const normalizedVids = rawVids.map((row, idx) => normalizeDbVideoRecord(row, idx));
-        setRawDbVideos(normalizedVids);
+        if (videosRes) setRawDbVideos(normalizedVids);
 
-        setLastSyncedTime(
-          new Date().toLocaleTimeString("en-IN", {
-            timeZone: "Asia/Kolkata",
-            hour: "2-digit",
-            minute: "2-digit",
-            second: "2-digit",
-          })
-        );
-
+        const failedCalls = [settingsRes, analyzeRes, ytRes, igRes, rendersRes, videosRes].filter(
+          (res) => !res
+        ).length;
+        if (failedCalls < 6) {
+          setLastSyncedTime(
+            new Date().toLocaleTimeString("en-IN", {
+              timeZone: "Asia/Kolkata",
+              hour: "2-digit",
+              minute: "2-digit",
+              second: "2-digit",
+            })
+          );
+        }
         if (!opts?.silent) {
+          if (failedCalls > 0) setError(`${failedCalls} of 6 requests failed. Showing the last loaded data.`);
           pushActivityLog(
-            "settings",
-            "Command Center Synced",
-            `Synced ${normalizedVids.length} vault videos & ${normalizedJobs.length} render jobs.`
+            failedCalls > 0 ? "error" : "settings",
+            failedCalls > 0 ? "Sync Incomplete" : "Command Center Synced",
+            `${6 - failedCalls} of 6 sources loaded.`
           );
         }
       } catch (e: unknown) {
@@ -584,7 +605,11 @@ export default function AutopilotCommandCenterPage() {
   // Background auto-refresh every 25s (preserves unsaved user edits)
   useEffect(() => {
     const interval = setInterval(() => {
-      void loadAll({ preserveEdits: true, silent: true });
+      if (document.hidden || syncBusyRef.current) return;
+      syncBusyRef.current = true;
+      void loadAll({ preserveEdits: true, silent: true }).finally(() => {
+        syncBusyRef.current = false;
+      });
     }, 25000);
     return () => clearInterval(interval);
   }, [loadAll]);
@@ -680,9 +705,9 @@ export default function AutopilotCommandCenterPage() {
       (j) => j.status === "queued" || j.status === "active" || j.status === "processing"
     ).length;
     const successRate =
-      completedCount + failedCount > 0
-        ? Math.round((completedCount / (completedCount + failedCount)) * 100)
-        : 100;
+      completedJobsCount + failedCount > 0
+        ? Math.round((completedJobsCount / (completedJobsCount + failedCount)) * 100)
+        : null;
     const pendingApprovalCount = dbVideos.filter(
       (v) => !v.adminApproved && v.status !== "rejected"
     ).length;
@@ -727,21 +752,29 @@ export default function AutopilotCommandCenterPage() {
     });
   }, [dbVideos, vaultFilter, vaultSearch]);
 
-  async function saveSettings(nextOverride?: Partial<AutopilotSettingsState>) {
+  async function saveSettings(
+    nextOverride?: Partial<AutopilotSettingsState>,
+    opts?: { onlyOverride?: boolean }
+  ) {
+    if (!settingsLoadedRef.current) {
+      setError("Your saved settings have not loaded yet. Press Sync All Data, then save.");
+      return;
+    }
     setSaving(true);
     setError("");
     setBannerMsg("");
-    const payload = { ...settings, ...(nextOverride || {}), studioCustomization: studioCustom };
+    const base = opts?.onlyOverride ? savedSettings : settings;
+    const payload = { ...base, ...(nextOverride || {}), studioCustomization: studioCustom };
     try {
       const r = await fetch("/api/autopilot/settings", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
-      const d = await r.json();
-      if (!r.ok) throw new Error(d.error || "Unable to save settings.");
+      const d = await r.json().catch(() => null);
+      if (!r.ok || !d) throw new Error(d?.error || `Unable to save settings (${r.status}).`);
       const saved = { ...INITIAL_SETTINGS, ...(d.settings || payload) };
-      setSettings(saved);
+      setSettings((current) => (opts?.onlyOverride ? { ...current, ...nextOverride } : saved));
       setSavedSettings(saved);
       if (d.readiness) setReadiness(d.readiness);
       const msg = saved.isActive
@@ -816,6 +849,8 @@ export default function AutopilotCommandCenterPage() {
       return;
     }
 
+    if (runBusyRef.current) return;
+    runBusyRef.current = true;
     setRunningNow(true);
     setError("");
     setBannerMsg("");
@@ -859,6 +894,7 @@ export default function AutopilotCommandCenterPage() {
       setError(msg);
       pushActivityLog("error", "Autopilot Run Blocked/Failed", msg);
     } finally {
+      runBusyRef.current = false;
       setRunningNow(false);
     }
   }
@@ -903,6 +939,7 @@ export default function AutopilotCommandCenterPage() {
         throw new Error(d.error || "Reject update failed.");
       }
       setBannerMsg(`Marked "${video.title}" as rejected.`);
+      setSelectedVideoIds((prev) => prev.filter((id) => id !== video.id));
       pushActivityLog("approval", "Video Rejected", `Rejected "${video.title}" in vault.`);
       await loadDbVideos();
     } catch (err: unknown) {
@@ -919,14 +956,20 @@ export default function AutopilotCommandCenterPage() {
     let approvedCount = 0;
     let failedBulkCount = 0;
     try {
+      const failedIds: string[] = [];
       for (const id of selectedVideoIds) {
-        const res = await fetch("/api/db/videos", {
+        const ok = await fetch("/api/db/videos", {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ id, status: "approved", adminApproved: true }),
-        });
-        if (res.ok) approvedCount += 1;
-        else failedBulkCount += 1;
+        })
+          .then((res) => res.ok)
+          .catch(() => false);
+        if (ok) approvedCount += 1;
+        else {
+          failedBulkCount += 1;
+          failedIds.push(id);
+        }
       }
       setBannerMsg(
         failedBulkCount > 0
@@ -934,7 +977,7 @@ export default function AutopilotCommandCenterPage() {
           : `Bulk Approved ${approvedCount} video(s)!`
       );
       pushActivityLog("approval", "Bulk Approval Completed", `Approved ${approvedCount} videos in vault.`);
-      setSelectedVideoIds([]);
+      setSelectedVideoIds(failedIds);
       await Promise.all([loadDbVideos(), refreshReadiness()]);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Bulk approval encountered an error.");
@@ -956,14 +999,16 @@ export default function AutopilotCommandCenterPage() {
   }
 
   function applyIstTimeToCron() {
-    let totalUtcMin = customIstHour * 60 + customIstMinute - 330;
+    const hour = Math.min(23, Math.max(0, Math.trunc(customIstHour) || 0));
+    const minute = Math.min(59, Math.max(0, Math.trunc(customIstMinute) || 0));
+    let totalUtcMin = hour * 60 + minute - 330;
     if (totalUtcMin < 0) totalUtcMin += 24 * 60;
     const utcH = Math.floor(totalUtcMin / 60) % 24;
     const utcM = totalUtcMin % 60;
     const newCron = `${utcM} ${utcH} * * *`;
     setSettings((prev) => ({ ...prev, cronSchedule: newCron }));
     setBannerMsg(
-      `Converted ${String(customIstHour).padStart(2, "0")}:${String(customIstMinute).padStart(2, "0")} IST to Daily Schedule "${newCron}". Click Save Autopilot Configuration.`
+      `Converted ${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")} IST to Daily Schedule "${newCron}". Click Save Autopilot Configuration.`
     );
   }
 
@@ -1012,6 +1057,77 @@ export default function AutopilotCommandCenterPage() {
     URL.revokeObjectURL(url);
   }
 
+  const [detecting, setDetecting] = useState(false);
+  const [postTime, setPostTime] = useState("");
+  const [skipReview, setSkipReview] = useState(true);
+
+  const savedTime = (() => {
+    const m = savedSettings.cronSchedule.match(/^(\d+) (\d+) /);
+    if (!m) return "18:00";
+    const total = (Number(m[2]) * 60 + Number(m[1]) + 330) % 1440;
+    return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
+  })();
+
+  function cronFromIst(time: string) {
+    const [h, m] = time.split(":").map(Number);
+    const total = (h * 60 + m - 330 + 1440) % 1440;
+    return `${total % 60} ${Math.floor(total / 60)} * * *`;
+  }
+
+  async function turnOn(useAccountNiche: boolean) {
+    setError("");
+    let pick = {
+      category: settings.category,
+      subCategory: settings.subCategory,
+      language: settings.language,
+    };
+    if (useAccountNiche) {
+      setDetecting(true);
+      try {
+        const r = await fetch("/api/autopilot/analyze", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ applyToSettings: true, forceRefresh: true }),
+        });
+        const d = await r.json().catch(() => null);
+        const category: string | undefined =
+          d?.settings?.category ||
+          CATEGORIES.find((c) => c.value === String(d?.detectedNiche).toLowerCase())?.value;
+        if (!r.ok || !d?.ok || !category) throw new Error(d?.error || "Niche not found.");
+        pick = {
+          category,
+          subCategory:
+            d.settings?.subCategory || (SUBTOPIC_SUGGESTIONS[category] || [])[0] || pick.subCategory,
+          language: d.settings?.language || pick.language,
+        };
+        setProfile({
+          platform: "connected",
+          detectedNiche: d.detectedNiche,
+          audienceLanguage: d.audienceLanguage,
+          contentStyle: d.contentStyle,
+          lastAnalyzedAt: new Date().toISOString(),
+        });
+        setAnalysisReport(d);
+      } catch (e) {
+        const why = e instanceof Error ? e.message : "Niche not found.";
+        setError(`Account se niche nahi nikla (${why}) Autopilot OFF hai. Niche khud chun kar "Meri settings se ON karo" dabayein.`);
+        return;
+      } finally {
+        setDetecting(false);
+      }
+    }
+    await saveSettings(
+      {
+        ...pick,
+        isActive: true,
+        // Only replace the schedule if the user picked a time.
+        ...(postTime ? { cronSchedule: cronFromIst(postTime) } : {}),
+        isAutoApprove: skipReview && Boolean(readiness?.canEnableAutoApprove),
+      },
+      { onlyOverride: true }
+    );
+  }
+
   if (loading) {
     return (
       <div className="flex min-h-[75vh] flex-col items-center justify-center gap-4 text-slate-300">
@@ -1032,102 +1148,139 @@ export default function AutopilotCommandCenterPage() {
 
   return (
     <div className="mx-auto max-w-7xl space-y-6 px-4 py-7 text-slate-100">
-      {/* TOP HERO COMMAND HEADER */}
-      <div className="relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-[#141033] via-[#100d28] to-[#1e1447] border-indigo-400/25 shadow-[0_12px_50px_rgba(91,33,182,0.22)] p-6 shadow-2xl">
-        <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-cyan-500/10 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-28 left-1/3 h-72 w-72 rounded-full bg-violet-600/10 blur-3xl" />
-
-        <div className="relative flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
-          <div className="space-y-2.5">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-cyan-400/30 bg-cyan-500/10 px-3 py-1 text-xs font-semibold text-cyan-300">
-                <Bot className="h-3.5 w-3.5" /> Autonomous Creator Studio v3
-              </span>
-              <span
-                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${
-                  settings.isActive
-                    ? "border border-emerald-400/30 bg-emerald-500/15 text-emerald-300"
-                    : "border border-amber-400/30 bg-amber-500/10 text-amber-200"
-                }`}
-              >
-                <Radio
-                  className={`h-3 w-3 ${
-                    settings.isActive ? "animate-pulse text-emerald-400" : "text-amber-400"
-                  }`}
-                />
-                {settings.isActive ? `LIVE | ${metricsSummary.scheduleLabel}` : "STANDBY MODE"}
-              </span>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1 font-mono text-[11px] text-slate-300">
-                <Clock className="h-3 w-3 text-cyan-400" /> {formatIstClock(istNowMs)} IST
-              </span>
-              {lastSyncedTime && (
-                <span className="rounded-full border border-white/10 bg-white/5 px-2.5 py-1 font-mono text-[10px] text-slate-400">
-                  Synced {lastSyncedTime}
-                </span>
-              )}
-            </div>
-
-            <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">
-              AI Autopilot Command Center
+      {/* AUTOPILOT CONTROL */}
+      <section className="rounded-[28px] bg-[#1d1238] p-5 text-[#fbf5ff] ring-1 ring-[#46336f] sm:p-8">
+        <div className="flex flex-col gap-8 md:flex-row md:items-center md:justify-between">
+          <div className="max-w-xl space-y-3">
+            <h1 className="text-3xl font-extrabold leading-tight sm:text-5xl">
+              {settings.isActive ? "Autopilot chalu hai" : "Autopilot band hai"}
             </h1>
-            <p className="max-w-2xl text-sm leading-relaxed text-slate-300">
-              End-to-end automated short-form factory: mines real channel outliers, writes 5-beat high-retention scripts,
-              Adds natural AI voiceover, renders 9:16 vertical MP4s, and routes to Approvals or Auto-Publish.
+            <p className="text-sm leading-relaxed text-[#bcaedb]">
+              {settings.isActive
+                ? `Agla run: ${cronInfo.label} (${cronInfo.countdown}). ${
+                    savedSettings.isAutoApprove
+                      ? "Video seedha publish hoga."
+                      : "Video pehle aapke review mein aayega."
+                  }`
+                : anyConnected
+                ? "ON karte hi aapke account se niche nikalega, phir schedule chalu hoga."
+                : "Shuru karne ke liye pehle YouTube ya Instagram connect karein."}
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
-            <button
-              type="button"
-              disabled={syncingAll}
-              onClick={() => void loadAll({ preserveEdits: isDirty })}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3.5 py-2.5 text-xs font-semibold text-slate-200 transition hover:bg-white/10 disabled:opacity-50"
-            >
-              <RefreshCw className={`h-3.5 w-3.5 text-cyan-300 ${syncingAll ? "animate-spin" : ""}`} />
-              {syncingAll ? "Syncing..." : "Sync All Data"}
-            </button>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={settings.isActive}
+            aria-label="Autopilot"
+            disabled={saving || detecting || (!settings.isActive && !anyConnected)}
+            onClick={() =>
+              settings.isActive
+                ? void saveSettings({ isActive: false }, { onlyOverride: true })
+                : void turnOn(true)
+            }
+            className={`flex h-36 w-36 shrink-0 flex-col items-center justify-center gap-1 self-center rounded-full border-[10px] text-xl font-extrabold focus-visible:outline focus-visible:outline-4 focus-visible:outline-white disabled:opacity-50 ${
+              settings.isActive
+                ? "border-[#4ad6a0] bg-[#163d36] text-[#c9ffe9]"
+                : "border-[#46336f] bg-[#ffb000] text-[#2b1700]"
+            }`}
+          >
+            {(saving || detecting) && <LoaderCircle className="h-6 w-6 animate-spin" />}
+            {detecting ? "Niche…" : settings.isActive ? "ON" : "Start"}
+          </button>
+        </div>
 
-            <button
-              type="button"
-              onClick={() => setShowRunOverrides((prev) => !prev)}
-              className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-2.5 text-xs font-semibold transition ${
-                showRunOverrides
-                  ? "border-cyan-400/40 bg-cyan-500/15 text-cyan-200"
-                  : "border-white/15 bg-white/5 text-slate-300 hover:bg-white/10"
-              }`}
-            >
-              <SlidersHorizontal className="h-3.5 w-3.5" />
-              Run Options
-            </button>
-
-            <button
-              type="button"
-              disabled={saving || (!settings.isActive && !anyConnected)}
-              onClick={() => void saveSettings({ isActive: !settings.isActive })}
-              className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition ${
-                settings.isActive
-                  ? "border border-emerald-400/40 bg-emerald-500/20 text-emerald-200 hover:bg-emerald-500/30"
-                  : "border border-white/15 bg-white/5 text-slate-200 hover:bg-white/10"
-              } disabled:cursor-not-allowed disabled:opacity-50`}
-            >
-              <span
-                className={`h-2.5 w-2.5 rounded-full ${
-                  settings.isActive ? "animate-pulse bg-emerald-400" : "bg-slate-500"
-                }`}
+        <div className="mt-6 flex flex-wrap items-center gap-4 text-sm">
+          <label className="flex items-center gap-2 font-semibold">
+            Roz kis time upload karein? (IST)
+            <input
+              type="time"
+              value={postTime || savedTime}
+              onChange={(e) => setPostTime(e.target.value)}
+              className="rounded-lg border border-[#46336f] bg-[#2a1c4d] px-3 py-2 [color-scheme:dark]"
+            />
+          </label>
+          {settings.isActive ? (
+            postTime && (
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => void saveSettings({ cronSchedule: cronFromIst(postTime) }, { onlyOverride: true })}
+                className="rounded-lg bg-[#ffb000] px-3 py-2 font-semibold text-[#2b1700]"
+              >
+                Naya time save karo
+              </button>
+            )
+          ) : (
+            <label className="flex items-center gap-2 text-[#bcaedb]">
+              <input
+                type="checkbox"
+                checked={skipReview && Boolean(readiness?.canEnableAutoApprove)}
+                disabled={!readiness?.canEnableAutoApprove}
+                onChange={(e) => setSkipReview(e.target.checked)}
               />
-              {settings.isActive ? "Autopilot: ON" : "Autopilot: OFF"}
-            </button>
+              {readiness?.canEnableAutoApprove
+                ? "Bina review ke seedha upload karo"
+                : "Seedha upload pehli video approve karne ke baad khulega"}
+            </label>
+          )}
+        </div>
 
+        <dl className="mt-8 grid gap-px overflow-hidden rounded-2xl bg-[#46336f] sm:grid-cols-3">
+          <div className="bg-[#2a1c4d] p-4">
+            <dt className="text-xs text-[#bcaedb]">Account</dt>
+            <dd className="mt-1 truncate font-bold">
+              {ytStatus?.connected
+                ? ytStatus.channelName || "YouTube"
+                : igStatus?.connected
+                ? igStatus.username || "Instagram"
+                : "Connect nahi hai"}
+            </dd>
+          </div>
+          <div className="bg-[#2a1c4d] p-4">
+            <dt className="text-xs text-[#bcaedb]">Niche</dt>
+            <dd className="mt-1 truncate font-bold">{savedSettings.subCategory}</dd>
+            <dd className="text-xs text-[#ffd45c]">
+              {profile?.detectedNiche &&
+              profile.detectedNiche.toLowerCase() === savedSettings.category.toLowerCase()
+                ? "Aapke account se"
+                : "Saved ya default setting"}
+            </dd>
+          </div>
+          <div className="bg-[#2a1c4d] p-4">
+            <dt className="text-xs text-[#bcaedb]">Videos</dt>
+            <dd className="mt-1 font-bold">{dbVideos.length} bane</dd>
+            <dd className="text-xs text-[#bcaedb]">
+              {metricsSummary.pendingApprovalCount} review mein, {metricsSummary.publishedCount} live
+            </dd>
+          </div>
+        </dl>
+
+        <div className="mt-5 flex flex-wrap gap-2 text-sm font-semibold">
+          <button
+            type="button"
+            disabled={runningNow || !anyConnected}
+            onClick={() => void runAutopilotNow()}
+            className="rounded-xl bg-[#fbf5ff] px-4 py-2.5 text-[#1d1238] disabled:opacity-50"
+          >
+            {runningNow ? "Ban raha hai…" : "Abhi ek video banao"}
+          </button>
+          {!settings.isActive && (
             <button
               type="button"
-              disabled={runningNow || !anyConnected}
-              onClick={() => void runAutopilotNow()}
-              className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-cyan-500 via-blue-600 to-violet-600 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-cyan-500/25 transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
+              disabled={saving || detecting || !anyConnected}
+              onClick={() => void turnOn(false)}
+              className="rounded-xl border border-[#46336f] px-4 py-2.5 disabled:opacity-50"
             >
-              {runningNow ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Zap className="h-4 w-4" />}
-              {runningNow ? "Generating & Queuing..." : "Run Autopilot Now"}
+              Meri settings se ON karo
             </button>
-          </div>
+          )}
+          <button type="button" onClick={() => setShowRunOverrides((v) => !v)} className="rounded-xl border border-[#46336f] px-4 py-2.5">
+            Run options
+          </button>
+          <button type="button" disabled={syncingAll} onClick={() => void loadAll({ preserveEdits: isDirty })} className="rounded-xl border border-[#46336f] px-4 py-2.5 disabled:opacity-50">
+            {syncingAll ? "Sync ho raha hai…" : "Sync"}
+          </button>
         </div>
 
         {/* EXPANDABLE RUN OVERRIDES BAR */}
@@ -1180,86 +1333,7 @@ export default function AutopilotCommandCenterPage() {
           </div>
         )}
 
-        {/* 5-CARD KPI TELEMETRY STRIP */}
-        <div className="relative mt-6 grid grid-cols-2 gap-3 sm:grid-cols-5">
-          <div className="rounded-2xl border border-white/10 bg-black/35 p-3.5">
-            <div className="flex items-center justify-between text-xs text-slate-400">
-              <span>Channels</span>
-              <Activity className="h-3.5 w-3.5 text-cyan-400" />
-            </div>
-            <div className="mt-1.5 text-xl font-bold text-white">
-              {(ytStatus?.connected ? 1 : 0) + (igStatus?.connected ? 1 : 0)} / 2
-            </div>
-            <div className="mt-0.5 truncate text-[11px] text-slate-400">
-              {ytStatus?.connected && igStatus?.connected
-                ? "YT + IG Connected"
-                : ytStatus?.connected
-                ? ytStatus.channelName || "YouTube Live"
-                : igStatus?.connected
-                ? igStatus.username || "Instagram Live"
-                : "Connect Required"}
-            </div>
-          </div>
-
-          <div className="rounded-2xl border border-white/10 bg-black/35 p-3.5">
-            <div className="flex items-center justify-between text-xs text-slate-400">
-              <span>Vault Videos</span>
-              <Film className="h-3.5 w-3.5 text-violet-400" />
-            </div>
-            <div className="mt-1.5 text-xl font-bold text-white">{metricsSummary.completedCount}</div>
-            <div className="mt-0.5 text-[11px] text-emerald-300">
-              {metricsSummary.activeCount > 0
-                ? `${metricsSummary.activeCount} rendering live`
-                : `${dbVideos.length} stored in Vault`}
-            </div>
-          </div>
-
-          <div className="rounded-2xl border border-white/10 bg-black/35 p-3.5">
-            <div className="flex items-center justify-between text-xs text-slate-400">
-              <span>Pipeline Health</span>
-              <Gauge className="h-3.5 w-3.5 text-emerald-400" />
-            </div>
-            <div className="mt-1.5 text-xl font-bold text-emerald-300">{metricsSummary.successRate}%</div>
-            <div className="mt-0.5 text-[11px] text-slate-400">
-              {metricsSummary.weeklyQuota} videos/wk cadence
-            </div>
-          </div>
-
-          <div className="rounded-2xl border border-white/10 bg-black/35 p-3.5">
-            <div className="flex items-center justify-between text-xs text-slate-400">
-              <span>Pending Review</span>
-              <Clock className="h-3.5 w-3.5 text-amber-400" />
-            </div>
-            <div className="mt-1.5 text-xl font-bold text-amber-300">
-              {metricsSummary.pendingApprovalCount}
-            </div>
-            <div className="mt-0.5 text-[11px] text-slate-400">
-              {metricsSummary.approvedCount} approved | {metricsSummary.publishedCount} live
-            </div>
-          </div>
-
-          <div className="col-span-2 rounded-2xl border border-white/10 bg-black/35 p-3.5 sm:col-span-1">
-            <div className="flex items-center justify-between text-xs text-slate-400">
-              <span>Auto-Publish</span>
-              {readiness?.canEnableAutoApprove ? (
-                <Unlock className="h-3.5 w-3.5 text-emerald-400" />
-              ) : (
-                <Lock className="h-3.5 w-3.5 text-amber-400" />
-              )}
-            </div>
-            <div className="mt-1.5 text-xl font-bold text-white">
-              {settings.isAutoApprove
-                ? "Direct Live"
-                : readiness?.canEnableAutoApprove
-                ? "Unlocked"
-                : "Review First"}
-            </div>
-            <div className="mt-0.5 truncate text-[11px] text-cyan-300" title={cronInfo.label}>
-              {cronInfo.label} ({cronInfo.countdown})
-            </div>
-          </div>
-        </div>
-      </div>
+      </section>
 
       {/* SMART IST PEAK SCHEDULE OPTIMIZER BANNER */}
       {metricsSummary.isUsingOldUtcDefault && (
@@ -1274,7 +1348,7 @@ export default function AutopilotCommandCenterPage() {
           <button
             type="button"
             disabled={saving}
-            onClick={() => void saveSettings({ cronSchedule: PEAK_IST_CRON })}
+            onClick={() => void saveSettings({ cronSchedule: PEAK_IST_CRON }, { onlyOverride: true })}
             className="rounded-xl bg-cyan-500 px-3.5 py-2 font-semibold text-slate-950 shadow-md hover:bg-cyan-400 disabled:opacity-50"
           >
             {saving ? "Switching..." : "Switch to 6:00 PM IST Peak"}
@@ -1524,7 +1598,7 @@ export default function AutopilotCommandCenterPage() {
       {activeTab === "command" && (
         <div className="space-y-6">
                               <NeonOverviewDeck
-            healthScore={metricsSummary.successRate}
+            healthScore={metricsSummary.successRate ?? 100}
             weeklyQuota={metricsSummary.weeklyQuota}
             anyConnected={anyConnected}
             currentTier={subscription.tier}
@@ -1733,7 +1807,7 @@ export default function AutopilotCommandCenterPage() {
                             )}
                           </div>
                           <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[11px] text-slate-400">
-                            <span>{formatRelativeTime(vid.createdAt)}</span>
+                            <span>{(vid.createdAt ? formatRelativeTime(vid.createdAt) : "Date unknown")}</span>
                             <span>|</span>
                             <span>{vid.subCategory}</span>
                           </div>
@@ -2009,7 +2083,7 @@ export default function AutopilotCommandCenterPage() {
                           </div>
                           <div className="mt-0.5 text-[11px] text-slate-400">
                             {vid.adminApproved ? "Approved" : "Pending Review"} |{" "}
-                            {formatRelativeTime(vid.createdAt)}
+                            {(vid.createdAt ? formatRelativeTime(vid.createdAt) : "Date unknown")}
                           </div>
                         </div>
                         <div className="flex items-center gap-1.5">

@@ -143,6 +143,17 @@ export async function GET(request: Request) {
           allowConcurrent: false,
         });
         results.push({ userId, status: "queued", detail: `${runRes.projectId}:${runRes.jobId}` });
+        await prisma.notification
+          .create({
+            data: {
+              userId,
+              type: "autopilot_run_started",
+              title: "Your scheduled video is being created",
+              message: `Topic: "${runRes.topic}"`,
+              link: "/dashboard/autopilot",
+            },
+          })
+          .catch(() => undefined);
       } finally {
         inFlight.delete(userId);
       }

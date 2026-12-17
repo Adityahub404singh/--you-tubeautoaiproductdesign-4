@@ -197,11 +197,16 @@ export async function POST(request: NextRequest) {
   }
 
   const payload = validation.data;
+  // Never let a browser request switch off the circuit breaker.
+  payload.forceBypassCircuit = false;
 
   // Step 1: Optional stale render job recovery before pre-flight evaluation
   let recoveryReport = { recoveredCount: 0, recoveredIds: [] as string[] };
   if (payload.autoRecoverStale) {
-    recoveryReport = await recoverStaleAutopilotJobs(userId);
+    recoveryReport = await recoverStaleAutopilotJobs(userId).catch((err: unknown) => {
+      console.error(`[AUTOPILOT RECOVERY FAILED] runId=${runId}`, err);
+      return recoveryReport;
+    });
     if (recoveryReport.recoveredCount > 0) {
       lastTriggerByUser.delete(userId);
     }
@@ -435,7 +440,7 @@ export async function POST(request: NextRequest) {
     }
 
     console.error(`[AUTOPILOT RUN FAILED] runId=${runId}`, err);
-    const message = err instanceof Error ? err.message : "AUTOPILOT_RUN_FAILED";
+    const message = "Could not start your video. Please try again.";
     return NextResponse.json(
       {
         ok: false,

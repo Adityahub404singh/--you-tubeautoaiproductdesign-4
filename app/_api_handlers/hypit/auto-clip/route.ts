@@ -21,6 +21,11 @@ const FFPROBE = process.env.FFPROBE_PATH || (process.platform === "win32" ? "C:\
 const ROOT = process.env.VERCEL ? "/tmp" : process.cwd();
 const LIBRARY = path.join(ROOT, "hypit-references");
 
+function isTrustedWorker(request: Request) {
+  const secret = process.env.WORKER_SHARED_SECRET;
+  return Boolean(secret) && request.headers.get("x-worker-secret") === secret;
+}
+
 function safeId(value: string) {
   return /^[a-f0-9-]{36}$/i.test(value);
 }
@@ -1006,7 +1011,7 @@ export async function GET() {
 }
 
 export async function PATCH(request: NextRequest) {
-  const isForwarded = request.headers.get("x-worker-forwarded") === "1" || request.headers.get("x-render-worker-proxy") === "1";
+  const isForwarded = isTrustedWorker(request);
   const forwardedUserId = request.headers.get("x-worker-user-id");
   const session = isForwarded && forwardedUserId ? null : await getServerSession(authOptions);
   const sessionUser = (isForwarded && forwardedUserId
@@ -1025,7 +1030,7 @@ export async function PATCH(request: NextRequest) {
         headers: {
           "content-type": request.headers.get("content-type") || "application/json",
           "cookie": request.headers.get("cookie") || "",
-          "x-worker-forwarded": "1",
+          "x-worker-forwarded": "1", "x-worker-secret": process.env.WORKER_SHARED_SECRET || "",
           "x-worker-user-id": sessionUser.id,
         },
         body: bodyText,
@@ -1132,6 +1137,12 @@ export async function PATCH(request: NextRequest) {
 
     // REAL PRE-PUBLISH VERIFICATION & YOUTUBE RESUMABLE UPLOAD ON "POST NOW"
     if (body.action === "post-now") {
+      if (existing.state === "published") {
+        return NextResponse.json({ error: "Ye video pehle hi publish ho chuki hai." }, { status: 409 });
+      }
+      if (existing.platform !== "youtube-shorts") {
+        return NextResponse.json({ error: "Instagram upload abhi connected nahi hai." }, { status: 400 });
+      }
       const currentVideoUrl = String(prevMeta.videoUrl || prevSettings.videoUrl || "");
       const currentTitle = existing.project?.title || "Short Clip";
       let clipFileName = "";
@@ -1167,7 +1178,7 @@ export async function PATCH(request: NextRequest) {
               `${base}/api/hypit/stream?file=${encodeURIComponent(safeClipName)}`,
               {
                 headers: {
-                  "x-render-worker-proxy": "1",
+                  "x-render-worker-proxy": "1", "x-worker-secret": process.env.WORKER_SHARED_SECRET || "",
                   "x-worker-user-id": existing.userId,
                   cookie: request.headers.get("cookie") || "",
                 },
@@ -1515,7 +1526,7 @@ export async function DELETE(request: NextRequest) {
 }
 
 export async function POST(request: Request) {
-  const isForwarded = request.headers.get("x-worker-forwarded") === "1" || request.headers.get("x-render-worker-proxy") === "1";
+  const isForwarded = isTrustedWorker(request);
   const forwardedUserId = request.headers.get("x-worker-user-id");
   const session = isForwarded && forwardedUserId ? null : await getServerSession(authOptions);
   const sessionUser = (isForwarded && forwardedUserId
@@ -1535,7 +1546,7 @@ export async function POST(request: Request) {
         headers: {
           "content-type": request.headers.get("content-type") || "application/json",
           "cookie": request.headers.get("cookie") || "",
-          "x-worker-forwarded": "1",
+          "x-worker-forwarded": "1", "x-worker-secret": process.env.WORKER_SHARED_SECRET || "",
           "x-worker-user-id": sessionUserId,
           "x-vercel-origin": new URL(request.url).origin,
         },
@@ -1617,7 +1628,7 @@ export async function POST(request: Request) {
           const refListRes = await fetch(`${vercelOrigin}/api/hypit/references`, {
             headers: {
               cookie: request.headers.get("cookie") || "",
-              "x-render-worker-proxy": "1",
+              "x-render-worker-proxy": "1", "x-worker-secret": process.env.WORKER_SHARED_SECRET || "",
               "x-worker-user-id": sessionUserId,
             },
             signal: AbortSignal.timeout(15000),

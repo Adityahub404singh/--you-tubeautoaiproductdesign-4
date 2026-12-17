@@ -975,12 +975,7 @@ function normalizeHypitClipItem(raw: Record<string, unknown>, idx: number): Sche
     toSafeNumber(raw.watchMinutes),
     toSafeNumber(raw.estimatedMinutesWatched)
   )
-  const watchMinutes =
-    explicitWatchMin > 0
-      ? explicitWatchMin
-      : viewsCount > 0
-        ? Math.round(((viewsCount * durationSec * 0.72) / 60) * 10) / 10
-        : 0
+  const watchMinutes = explicitWatchMin
 
   const ytId = raw.youtubeVideoId ? String(raw.youtubeVideoId) : extractYouTubeId(String(raw.videoUrl || "")) || undefined
   const isYtVideo = Boolean(ytId && !raw.publishId)
@@ -1061,12 +1056,7 @@ function normalizeStoreVideoItem(raw: Record<string, unknown>, idx: number): Sch
   const likesCount = toSafeNumber(raw.likes)
   const commentsCount = toSafeNumber(raw.comments)
   const explicitWatchMin = toSafeNumber(raw.watchMinutes)
-  const watchMinutes =
-    explicitWatchMin > 0
-      ? explicitWatchMin
-      : viewsCount > 0
-        ? Math.round(((viewsCount * durationSec * 0.7) / 60) * 10) / 10
-        : 0
+  const watchMinutes = explicitWatchMin
 
   const videoType = String(raw.videoType || "shorts")
   const aspectRatio: AspectRatioMode = videoType === "long" ? "16:9" : "9:16"
@@ -4033,7 +4023,7 @@ function PublishingQueueSection({
                 onClick={onClearCompleted}
                 className="text-xs text-muted-foreground hover:text-foreground"
               >
-                Clear Local Cache ({counts.published})
+                Hide Published ({counts.published})
               </Button>
             )}
           </div>
@@ -4451,6 +4441,256 @@ function CreatorPlaybooksAndScratchpad({
   )
 }
 
+/* yta-ux-v2: guided creator flow + studio theme */
+function CreatorJourney({
+  connected, total, scheduled, published, onConnect, onCreate, onSchedule, onReview,
+}: {
+  connected: boolean
+  total: number
+  scheduled: number
+  published: number
+  onConnect: () => void
+  onCreate: () => void
+  onSchedule: () => void
+  onReview: () => void
+}) {
+  const steps = [
+    { title: "Connect channel", note: connected ? "YouTube connected" : "Link YouTube to publish", done: connected, action: "Connect YouTube", run: onConnect },
+    { title: "Create a video", note: total ? `${total} in your library` : "Start from an idea or a link", done: total > 0, action: "Create video", run: onCreate },
+    { title: "Schedule it", note: scheduled ? `${scheduled} waiting to post` : "Pick a day and time", done: scheduled + published > 0, action: "Open calendar", run: onSchedule },
+    { title: "Track results", note: published ? `${published} published` : "Appears after first post", done: published > 0, action: "View results", run: onReview },
+  ]
+  const next = steps.find((step) => !step.done) ?? steps[1]
+
+  return (
+    <section className="rounded-2xl border bg-card p-5 sm:p-7">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h2 className="text-2xl font-bold">Next: {next.title.toLowerCase()}</h2>
+          <p className="mt-1 text-sm text-muted-foreground">{next.note}</p>
+        </div>
+        <Button type="button" onClick={next.run}>{next.action}</Button>
+      </div>
+      <ol className="mt-6 grid gap-4 sm:grid-cols-4">
+        {steps.map((step) => (
+          <li key={step.title}>
+            <button type="button" onClick={step.run} className={`yta-step ${step.done ? "is-done" : step === next ? "is-next" : ""}`}>
+              <span className="block text-sm font-semibold">{step.done ? "✓ " : ""}{step.title}</span>
+              <span className="mt-1 block text-xs text-muted-foreground">{step.note}</span>
+            </button>
+          </li>
+        ))}
+      </ol>
+    </section>
+  )
+}
+
+function slotToDate(label: string): Date | null {
+  const day = label.match(/Day\s*(\d{1,2})/i)
+  if (!day) return null
+  const time = label.match(/(\d{1,2}):(\d{2})/)
+  const now = new Date()
+  const when = new Date(now.getFullYear(), now.getMonth(), Number(day[1]), Number(time?.[1] ?? 19), Number(time?.[2] ?? 0))
+  if (when.getTime() < now.getTime()) when.setMonth(when.getMonth() + 1)
+  return when
+}
+
+function TimelineStudio({
+  items, existingHashes, onSave, onPreview,
+}: {
+  items: ScheduledClipItem[]
+  existingHashes: Set<string>
+  onSave: (clip: ScheduledClipItem) => boolean
+  onPreview: (clip: ScheduledClipItem) => void
+}) {
+  const [idea, setIdea] = useState("90% log pehle 3 second mein scroll kar dete hain. Seedha result dikhao. Har 4 second mein visual badlo.")
+  const [head, setHead] = useState(0)
+  const [playing, setPlaying] = useState(false)
+  const [notice, setNotice] = useState("")
+
+  const text = idea.trim()
+  const words = text ? text.split(/\s+/) : ["Apna", "idea", "likho"]
+  const last = words.length - 1
+  const start = head - (head % 3)
+  const scenes = text.match(/[^.!?।]+[.!?।]*/g) ?? ["Scene 1"]
+
+  useEffect(() => {
+    if (!playing) return
+    if (head >= last) {
+      setPlaying(false)
+      return
+    }
+    const timer = window.setTimeout(() => setHead((n) => n + 1), 360)
+    return () => window.clearTimeout(timer)
+  }, [playing, head, last])
+
+  const save = () => {
+    if (!text) return setNotice("Pehle apna idea likhein.")
+    const sha256 = computePseudoSha256(`timeline|${text}`)
+    if (existingHashes.has(sha256)) return setNotice("Ye idea pehle se saved hai.")
+    const when = new Date()
+    if (when.getHours() >= 19) when.setDate(when.getDate() + 1)
+    const day = Math.min(30, when.getDate())
+    const durationSec = Math.max(10, Math.round(words.length / 2.6))
+    const saved = onSave({
+      id: `timeline-${Date.now()}`,
+      backendSource: "store-video",
+      title: scenes[0].trim().slice(0, 80),
+      description: text,
+      sourceType: "AI Generated",
+      sourceLabel: "Timeline Studio",
+      category: "AI Video",
+      language: "Hinglish",
+      aspectRatio: "9:16",
+      durationSec,
+      scheduledFor: `Day ${day} · 19:00 IST`,
+      calendarDayIndex: day,
+      platform: "YouTube Shorts",
+      status: "queued",
+      hookScore: analyzeHookAndScriptQuality("", scenes[0], text, "Hinglish", 156).overallScore,
+      sha256,
+      viewsCount: 0,
+      likesCount: 0,
+      commentsCount: 0,
+      watchMinutes: 0,
+      viewsEstimate: "Saved draft",
+      thumbnailHeadline: scenes[0].trim().slice(0, 22).toUpperCase(),
+      thumbnailSubtext: `9:16 · ${durationSec}S`,
+      trimStartSec: 0,
+      trimEndSec: durationSec,
+    })
+    setNotice(saved ? `Day ${day}, 7 PM par draft save ho gaya.` : "Save nahi hua. Pehle channel connect karein aur credits check karein.")
+  }
+
+  const upcoming = items.filter((i) => i.status !== "published").slice(0, 4)
+  const lane = (parts: string[], tone: string) => (
+    <div className="flex h-10 min-w-0 flex-1 gap-1">
+      {parts.map((part, i) => (
+        <span key={i} className={`yta-clip ${tone}`} style={{ flex: `${part.length || 1} 1 0` }}>{part}</span>
+      ))}
+    </div>
+  )
+  const captions: string[] = []
+  for (let i = 0; i < words.length; i += 3) captions.push(words.slice(i, i + 3).join(" "))
+
+  return (
+    <section className="space-y-6">
+      <div className="grid items-center gap-8 md:grid-cols-[minmax(0,1fr)_240px]">
+        <div className="space-y-4">
+          <h2 className="text-4xl font-extrabold leading-none sm:text-6xl">Ek idea likho. Short banta dekho.</h2>
+          <textarea
+            rows={3}
+            aria-label="Video idea"
+            value={idea}
+            onChange={(e) => {
+              setIdea(e.target.value)
+              setHead(0)
+              setPlaying(false)
+              setNotice("")
+            }}
+            className="w-full rounded-2xl border bg-card p-4 text-base outline-none"
+          />
+          <div className="flex flex-wrap gap-3">
+            <Button
+              type="button"
+              onClick={() => {
+                if (!playing && head >= last) setHead(0)
+                setPlaying(!playing)
+              }}
+            >
+              {playing ? "Pause" : "Play preview"}
+            </Button>
+            <Button type="button" variant="outline" onClick={save}>Save to calendar</Button>
+          </div>
+          <p role="status" className="min-h-5 text-sm text-muted-foreground">{notice}</p>
+        </div>
+        <div className="yta-phone">
+          <p>
+            {words.slice(start, start + 3).map((word, i) => (
+              <span key={start + i} className={start + i === head ? "is-live" : ""}>{word} </span>
+            ))}
+          </p>
+        </div>
+      </div>
+
+      <div className="overflow-x-auto rounded-2xl border bg-card p-4">
+        <div className="min-w-[620px] space-y-2 text-sm">
+          <input
+            type="range"
+            min={0}
+            max={last}
+            value={Math.min(head, last)}
+            aria-label="Playhead"
+            onChange={(e) => {
+              setPlaying(false)
+              setHead(Number(e.target.value))
+            }}
+            className="ml-20 w-[calc(100%-5rem)] accent-primary"
+          />
+          <div className="flex items-center"><span className="w-20 shrink-0">Scenes</span>{lane(scenes.map((x) => x.trim()), "is-scene")}</div>
+          <div className="flex items-center"><span className="w-20 shrink-0">Captions</span>{lane(captions, "is-caption")}</div>
+        </div>
+      </div>
+
+      {upcoming.length > 0 && (
+        <div>
+          <h3 className="mb-3 text-lg font-bold">Coming up</h3>
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            {upcoming.map((clip) => (
+              <button key={clip.id} type="button" onClick={() => onPreview(clip)} className="rounded-2xl border bg-card p-4 text-left">
+                <span className="block text-xs text-muted-foreground">{clip.scheduledFor}</span>
+                <span className="mt-2 line-clamp-2 text-sm font-semibold">{clip.title}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+    </section>
+  )
+}
+
+const STUDIO_THEME = `
+@import url("https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@75..125,600;75..125,800&family=Instrument+Sans:wght@400;500;600;700&display=swap");
+.yta-dashboard-page{--ink:#1d1238;--panel:#2a1c4d;--raise:#382763;--line:#46336f;--text:#fbf5ff;--soft:#bcaedb;--rec:#ffb000;background:var(--ink);color:var(--text);color-scheme:dark;font-family:"Instrument Sans",system-ui,sans-serif}
+.yta-dashboard-page :is(h1,h2,h3,h4){font-family:"Anybody",system-ui,sans-serif;letter-spacing:-.015em}
+.yta-dashboard-page .bg-card{background-color:var(--panel)}
+.yta-dashboard-page [class*="bg-background"]{background-color:var(--ink)}
+.yta-dashboard-page [class*=" bg-muted"],.yta-dashboard-page [class^="bg-muted"]{background-color:var(--raise)}
+.yta-dashboard-page [class*="hover:bg-muted"]:hover{background-color:var(--raise)}
+.yta-dashboard-page :is(.border,.border-b,.border-t){border-color:var(--line)}
+.yta-dashboard-page .text-muted-foreground{color:var(--soft)}
+.yta-dashboard-page .text-foreground{color:var(--text)}
+.yta-dashboard-page .bg-primary{background-color:var(--rec);color:#2b1700}
+.yta-dashboard-page .text-primary{color:var(--rec)}
+.yta-dashboard-page [class~="border-primary"]{border-color:var(--rec)}
+.yta-dashboard-page [class~="bg-primary/10"],.yta-dashboard-page [class~="bg-primary/5"]{background-color:rgb(255 176 0/.12)}
+.yta-dashboard-page .uppercase.tracking-wider{text-transform:none;letter-spacing:0}
+.yta-dashboard-page .rounded-2xl{border-radius:18px}
+.yta-dashboard-page :is(button,a,input,select,textarea):focus-visible{outline:2px solid var(--rec);outline-offset:2px}
+.yta-phone{justify-self:center;width:240px;aspect-ratio:9/16;border:7px solid #0c0719;border-radius:36px;background:linear-gradient(165deg,#5b2a86,#c02e70 60%,#ff8a3d);display:flex;align-items:center;justify-content:center;padding:18px;text-align:center;overflow:hidden}
+.yta-phone p{font:800 28px/1.15 "Anybody",system-ui,sans-serif;color:#fff;text-shadow:0 3px 0 #0c0719;overflow-wrap:anywhere}
+.yta-phone .is-live{color:#ffd45c}
+.yta-clip{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;border-radius:8px;padding:10px 8px;font-size:12px;font-weight:600;color:#1d1238}
+.yta-clip.is-scene{background:#ffb000}
+.yta-clip.is-scene:nth-child(even){background:#ff6fa6}
+.yta-clip.is-caption{background:#d9ccfa}
+.yta-step{width:100%;height:100%;text-align:left;border-top:3px solid var(--line);padding-top:12px}
+.yta-step.is-done{border-color:#4ad6a0}
+.yta-step.is-next{border-color:var(--rec)}
+.yta-rail>div{margin:0;border:0;padding:0}
+.yta-rail>div>div:first-child{flex-wrap:nowrap;overflow-x:auto}
+.yta-rail button{white-space:nowrap}
+@media (min-width:1100px){
+.yta-dashboard-page .yta-dashboard-main{display:grid;grid-template-columns:232px minmax(0,1fr);column-gap:28px;align-content:start}
+.yta-dashboard-main>*{grid-column:2;min-width:0}
+.yta-dashboard-main>.yta-rail{grid-column:1;grid-row:1/span 12;position:sticky;top:88px;align-self:start;margin:0}
+.yta-dashboard-main>.yta-rail+*{margin-top:0}
+.yta-rail>div,.yta-rail>div>div{flex-direction:column;align-items:stretch;gap:6px}
+.yta-rail>div>div:last-child{margin-top:18px;border-top:1px solid var(--line);padding-top:14px}
+.yta-rail button{justify-content:flex-start;padding:11px 14px;font-size:13px}
+}
+`
+
 /* ============================================================================
    11. MAIN DASHBOARD PAGE (ACTUAL API RESPONSE ONLY + WATCH PREVIEW + AUTO-PILOT)
    ============================================================================ */
@@ -4839,21 +5079,22 @@ export default function DashboardPage() {
   }
 
   const handlePushToQueue = (newClip: ScheduledClipItem) => {
-    setQueueItems((prev) => [newClip, ...prev])
-
+    const when = slotToDate(newClip.scheduledFor) ?? new Date()
+    let savedId = ""
     if (store) {
       try {
         const localUser =
           (user?.email ? store.getUserByEmail(user.email) : null) ||
           (user?.id ? store.getUserById(user.id) : null)
         const userChannels = localUser ? store.getChannels(localUser.id) : store.getChannels()
-        const targetChId = userChannels[0]?.id || selectedChannel
-        if (userChannels.length > 0) {
-          store.createVideo({
-            channelId: targetChId,
+        const channel = userChannels.find((c) => c.id === selectedChannel) ?? userChannels[0]
+        if (channel) {
+          savedId = store.createVideo({
+            channelId: channel.id,
             title: newClip.title,
             status: "pending-approval",
-            scheduledDate: new Date().toISOString(),
+            scheduledDate: when.toISOString(),
+            scheduledTime: newClip.scheduledFor,
             views: 0,
             likes: 0,
             comments: 0,
@@ -4863,9 +5104,15 @@ export default function DashboardPage() {
             script: newClip.description,
             videoType: newClip.aspectRatio === "16:9" ? "long" : "shorts",
             videoDurationSeconds: newClip.durationSec,
-          })
+          }).id
         }
-      } catch {}
+      } catch (error) {
+        console.error("Draft save failed:", error)
+      }
+    }
+    setQueueItems((prev) => [{ ...newClip, id: savedId || newClip.id }, ...prev])
+    if (!savedId) {
+      appendActivity("Draft Not Saved", "Reload par ye draft chala jayega. Channel aur credits check karein.", "warning")
     }
 
     if (newClip.videoUrl && /^https?:\/\//i.test(newClip.videoUrl)) {
@@ -4893,7 +5140,14 @@ export default function DashboardPage() {
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({
                 referenceId,
-                platform: newClip.platform,
+                clipCount: 1,
+                firstScheduleAt: when.toISOString(),
+                platform:
+                  newClip.platform === "Instagram Reels"
+                    ? "instagram-reels"
+                    : newClip.platform === "Both"
+                      ? "both"
+                      : "youtube-shorts",
                 autopilot: true,
               }),
             })
@@ -4901,6 +5155,7 @@ export default function DashboardPage() {
         } catch {}
       })()
     }
+    return Boolean(savedId)
   }
 
   const handleDuplicateClip = (clip: ScheduledClipItem) => {
@@ -4922,31 +5177,27 @@ export default function DashboardPage() {
   }
 
   const handleAssignClipToDay = (clipId: string, dayNum: number) => {
-    setQueueItems((prev) =>
-      prev.map((item) =>
-        item.id === clipId
-          ? {
-              ...item,
-              calendarDayIndex: dayNum,
-              scheduledFor: `Day ${dayNum} · 19:00 IST`,
-              autopilotEnabled: true,
-            }
-          : item
-      )
-    )
-    appendActivity("Assigned to Auto-Pilot Calendar", `Scheduled clip #${clipId} on Day ${dayNum}`, "info")
+    handleUpdateClip(clipId, { scheduledFor: `Day ${dayNum} · 19:00 IST` })
   }
 
   const handleUpdateClip = (
     id: string,
     patch: Partial<Pick<ScheduledClipItem, "title" | "scheduledFor" | "platform">>
   ) => {
-    setQueueItems((prev) => prev.map((item) => (item.id === id ? { ...item, ...patch } : item)))
+    const when = patch.scheduledFor ? slotToDate(patch.scheduledFor) : null
+    setQueueItems((prev) =>
+      prev.map((item) =>
+        item.id === id
+          ? { ...item, ...patch, ...(when ? { calendarDayIndex: Math.min(30, when.getDate()) } : {}) }
+          : item
+      )
+    )
     if (store) {
       try {
         store.updateVideo(id, {
           title: patch.title,
           scheduledTime: patch.scheduledFor,
+          ...(when ? { scheduledDate: when.toISOString() } : {}),
         })
       } catch {}
     }
@@ -4958,6 +5209,7 @@ export default function DashboardPage() {
         body: JSON.stringify({
           publishId: targetForUpdate.publishId,
           ...patch,
+          ...(when ? { scheduledAt: when.toISOString() } : {}),
         }),
       }).catch(() => {})
     }
@@ -4965,77 +5217,48 @@ export default function DashboardPage() {
   }
 
   const handleStatusChange = (id: string, nextStatus: QueueItemStatus) => {
-    setQueueItems((prev) => {
-      const targetClip = prev.find((c) => c.id === id)
-      if (nextStatus === "published" && targetClip) {
-        setRecentVideos((rPrev) => {
-          const entry: RecentVideoRecord = {
-            id: `pub-${targetClip.id}-${Date.now()}`,
-            title: targetClip.title,
-            platform: targetClip.platform,
-            publishedAt: "Posted · Just now",
-            sha256: targetClip.sha256,
-            durationSec: targetClip.durationSec,
-            aspectRatio: targetClip.aspectRatio,
-            viewsLabel: `${targetClip.viewsCount.toLocaleString()} views`,
-            viewsCount: targetClip.viewsCount || 0,
-            watchMinutes: targetClip.watchMinutes || 0,
-            videoUrl: targetClip.videoUrl,
-            youtubeVideoId: targetClip.youtubeVideoId,
-          }
-          return [entry, ...rPrev.filter((x) => x.title !== entry.title)].slice(0, 15)
-        })
+    const clip = queueItems.find((c) => c.id === id)
+    if (!clip) return
+    const setStatus = (status: QueueItemStatus) =>
+      setQueueItems((prev) => prev.map((i) => (i.id === id ? { ...i, status } : i)))
+    const patch = async (action: string) => {
+      const res = await fetch("/api/hypit/auto-clip", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action, publishId: clip.publishId }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(data?.error || `Request failed (${res.status})`)
+    }
+    const fail = (error: unknown) => {
+      setStatus(clip.status)
+      const message = error instanceof Error ? error.message : "Request failed"
+      appendActivity("Action Failed", `${clip.title}: ${message}`, "warning")
+      window.alert(message)
+    }
 
-        if (targetClip.backendSource === "store-video" && store) {
-          try {
-            store.updateVideo(targetClip.id, {
-              status: "live",
-              uploadedAt: new Date().toISOString(),
-            })
-          } catch {}
-        }
-
-        if (targetClip.backendSource === "hypit-auto-clip" && targetClip.publishId) {
-          void fetch("/api/hypit/auto-clip", {
-            method: "PATCH",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              action: "post-now",
-              publishId: targetClip.publishId,
-            }),
-          }).catch(() => {})
-        }
-      } else if (
-        (nextStatus === "paused" || nextStatus === "queued") &&
-        targetClip?.backendSource === "hypit-auto-clip" &&
-        targetClip.publishId
-      ) {
-        void fetch("/api/hypit/auto-clip", {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            action: "toggle-pause",
-            publishId: targetClip.publishId,
-          }),
-        }).catch(() => {})
+    if (nextStatus === "published") {
+      if (!clip.publishId) {
+        window.alert("Is draft ki video file abhi nahi bani, isliye ye publish nahi ho sakta.")
+        return
       }
+      setStatus("rendering")
+      patch("post-now")
+        .then(() => {
+          setStatus("published")
+          appendActivity("Published", clip.title, "success")
+          void loadChannelsAndStatus()
+        })
+        .catch(fail)
+      return
+    }
 
-      return prev.map((item) =>
-        item.id === id
-          ? {
-              ...item,
-              status: nextStatus,
-              scheduledFor: nextStatus === "published" ? "Posted · Just now" : item.scheduledFor,
-            }
-          : item
-      )
-    })
-
-    appendActivity(
-      `Clip Status -> ${nextStatus.toUpperCase()}`,
-      `Updated queue item #${id}`,
-      nextStatus === "published" ? "success" : "info"
-    )
+    setStatus(nextStatus)
+    if (clip.publishId) {
+      patch("toggle-pause").catch(fail)
+    } else {
+      store?.updateVideo(id, { status: nextStatus === "paused" ? "rejected" : "pending-approval" })
+    }
   }
 
   const handlePublishAllDue = () => {
@@ -5059,6 +5282,8 @@ export default function DashboardPage() {
 
   const handleDeleteItem = (id: string) => {
     const target = queueItems.find((item) => item.id === id)
+    if (!window.confirm(`Delete "${target?.title ?? "this clip"}"?`)) return
+    if (target?.backendSource === "store-video") store?.deleteVideo(id)
     setQueueItems((prev) => prev.filter((item) => item.id !== id))
     if (target?.backendSource === "hypit-auto-clip" && target.publishId) {
       void fetch(`/api/hypit/auto-clip?publishId=${encodeURIComponent(target.publishId)}`, {
@@ -5069,21 +5294,10 @@ export default function DashboardPage() {
   }
 
   const handleClearCompleted = () => {
-    setQueueItems((prev) => prev.filter((item) => item.backendSource === "youtube-live"))
-    if (typeof window !== "undefined") {
-      try {
-        for (const k of Object.keys(window.localStorage)) {
-          if (/video|schedule|clip|studio|youtubeauto/i.test(k)) {
-            window.localStorage.removeItem(k)
-          }
-        }
-      } catch {}
-    }
-    appendActivity(
-      "Purged Local Test Data",
-      "Cleared old localStorage test videos; kept live YouTube channel videos.",
-      "info"
+    setQueueItems((prev) =>
+      prev.filter((item) => item.status !== "published" || item.backendSource === "youtube-live")
     )
+    appendActivity("Published Clips Hidden", "Scheduled videos aur saved data safe hain.", "info")
   }
 
   const handleExportMetricsCsv = () => {
@@ -5304,12 +5518,65 @@ export default function DashboardPage() {
   return (
     <ProtectedRoute>
       <div className="yta-dashboard-page min-h-screen bg-background">
+        <style>{STUDIO_THEME}</style>
         <DashboardHeader
           selectedChannel={selectedChannel}
           onChannelChange={handleChannelChange}
         />
 
         <main className="yta-dashboard-main mx-auto max-w-[1600px] space-y-8 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+          <aside className="yta-rail" aria-label="Workspace sections">
+            {/* Workspace Sub-Navigation Strip */}
+            <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t pt-4">
+              <div className="flex flex-wrap gap-1.5">
+                {(
+                  [
+                    { id: "overview", label: "Home", icon: LayoutGrid },
+                    { id: "library", label: `My Videos (${queueItems.length})`, icon: Video },
+                    { id: "studio", label: "Auto-Clip Studio", icon: WandSparkles },
+                    { id: "calendar", label: "30-Day Calendar", icon: CalendarDays },
+                    {
+                      id: "queue",
+                      label: `Auto-Pilot Queue (${queueSummary.queuedCount})`,
+                      icon: CalendarClock,
+                    },
+                    { id: "analytics", label: "Views & Watch-Time", icon: BarChart3 },
+                  ] as const
+                ).map((tab) => {
+                  const Icon = tab.icon
+                  const isActive = activeTab === tab.id
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => handleSelectTab(tab.id)}
+                      className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-semibold transition ${
+                        isActive
+                          ? "bg-primary text-primary-foreground shadow-sm"
+                          : "bg-muted/60 text-muted-foreground hover:bg-muted hover:text-foreground"
+                      }`}
+                    >
+                      <Icon className="h-3.5 w-3.5" />
+                      {tab.label}
+                    </button>
+                  )
+                })}
+              </div>
+
+              <div className="flex items-center gap-4 text-xs text-muted-foreground">
+                <span>
+                  Scheduled: <strong className="text-foreground">{queueSummary.queuedCount}</strong>
+                </span>
+                <span>
+                  Published: <strong className="text-foreground">{queueSummary.publishedCount}</strong>
+                </span>
+                <span>
+                  Avg Hook: <strong className="text-emerald-400">{queueSummary.avgHook}/100</strong>
+                </span>
+              </div>
+            </div>
+          </aside>
+
           {/* Personalized Creator Hero */}
           <section className="yta-dashboard-hero relative overflow-hidden rounded-2xl border bg-card p-6 sm:p-8">
             <div className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-primary/10 blur-3xl" />
@@ -5397,55 +5664,6 @@ export default function DashboardPage() {
               </div>
             </div>
 
-            {/* Workspace Sub-Navigation Strip */}
-            <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t pt-4">
-              <div className="flex flex-wrap gap-1.5">
-                {(
-                  [
-                    { id: "overview", label: "Overview & Create", icon: LayoutGrid },
-                    { id: "library", label: `My Videos (${queueItems.length})`, icon: Video },
-                    { id: "studio", label: "Auto-Clip Studio", icon: WandSparkles },
-                    { id: "calendar", label: "30-Day Calendar", icon: CalendarDays },
-                    {
-                      id: "queue",
-                      label: `Auto-Pilot Queue (${queueSummary.queuedCount})`,
-                      icon: CalendarClock,
-                    },
-                    { id: "analytics", label: "Views & Watch-Time", icon: BarChart3 },
-                  ] as const
-                ).map((tab) => {
-                  const Icon = tab.icon
-                  const isActive = activeTab === tab.id
-                  return (
-                    <button
-                      key={tab.id}
-                      type="button"
-                      onClick={() => handleSelectTab(tab.id)}
-                      className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-semibold transition ${
-                        isActive
-                          ? "bg-primary text-primary-foreground shadow-sm"
-                          : "bg-muted/60 text-muted-foreground hover:bg-muted hover:text-foreground"
-                      }`}
-                    >
-                      <Icon className="h-3.5 w-3.5" />
-                      {tab.label}
-                    </button>
-                  )
-                })}
-              </div>
-
-              <div className="flex items-center gap-4 text-xs text-muted-foreground">
-                <span>
-                  Scheduled: <strong className="text-foreground">{queueSummary.queuedCount}</strong>
-                </span>
-                <span>
-                  Published: <strong className="text-foreground">{queueSummary.publishedCount}</strong>
-                </span>
-                <span>
-                  Avg Hook: <strong className="text-emerald-400">{queueSummary.avgHook}/100</strong>
-                </span>
-              </div>
-            </div>
           </section>
 
           {/* 4 Real KPI Cards (Exact API Figures) */}
@@ -5573,7 +5791,7 @@ export default function DashboardPage() {
           {activeTab === "library" && (
             <RealUserContentLibrary
               items={queueItems}
-              isLoading={!channelsLoaded}
+              isLoading={!channelsLoaded && queueItems.length === 0}
               onPublishClip={(id) => handleStatusChange(id, "published")}
               onUpdateClip={handleUpdateClip}
               onAdjustTrim={handleAdjustTrim}
@@ -5664,6 +5882,24 @@ export default function DashboardPage() {
 
           {activeTab === "overview" && (
             <>
+              <TimelineStudio
+                items={queueItems}
+                existingHashes={existingHashes}
+                onSave={handlePushToQueue}
+                onPreview={(clip) => setPreviewClip(clip)}
+              />
+
+              <CreatorJourney
+                connected={Boolean(ytLiveConnected)}
+                total={queueSummary.uniqueCount}
+                scheduled={queueSummary.queuedCount}
+                published={queueSummary.publishedCount}
+                onConnect={() => router.push("/dashboard/channels")}
+                onCreate={() => handleSelectTab("studio")}
+                onSchedule={() => handleSelectTab("calendar")}
+                onReview={() => handleSelectTab("analytics")}
+              />
+
               {/* Channel connection */}
               <section className="yta-dashboard-section space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -5714,7 +5950,7 @@ export default function DashboardPage() {
               {/* Real User Content Library ("My Videos") */}
               <RealUserContentLibrary
                 items={queueItems}
-                isLoading={!channelsLoaded}
+                isLoading={!channelsLoaded && queueItems.length === 0}
                 onPublishClip={(id) => handleStatusChange(id, "published")}
                 onUpdateClip={handleUpdateClip}
                 onAdjustTrim={handleAdjustTrim}

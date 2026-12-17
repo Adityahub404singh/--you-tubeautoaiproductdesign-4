@@ -165,6 +165,14 @@ export async function POST(request: Request) {
       return badRequest("Schedule must be a valid 5-field cron expression (minute hour day month weekday).");
     }
 
+    if (cronSchedule !== undefined) {
+      const [minute, hour] = cronSchedule.split(" ");
+      // At most 4 runs a day, so one schedule cannot drain a user's credits.
+      if (!/^\d{1,2}$/.test(minute) || !/^(\d{1,2}(,\d{1,2}){0,3}|\*\/(6|8|12))$/.test(hour)) {
+        return badRequest("Autopilot can run at most 4 times a day.");
+      }
+    }
+
     const existing = await prisma.autopilotSettings.findUnique({ where: { userId } });
 
     // Server-side guards: the UI disables these, but the API must enforce them too.
