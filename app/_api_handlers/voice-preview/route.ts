@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+﻿import { NextRequest, NextResponse } from "next/server";
 
 export const runtime = "nodejs";
 const VS_BASE = process.env.VOICE_STUDIO_URL || "http://127.0.0.1:3900";
@@ -6,7 +6,7 @@ const VS_BASE = process.env.VOICE_STUDIO_URL || "http://127.0.0.1:3900";
 export async function GET() {
   try {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 3000);
+    const timer = setTimeout(() => controller.abort(), 1500);
     const res = await fetch(`${VS_BASE}/profiles`, {
       cache: "no-store",
       signal: controller.signal,
@@ -46,34 +46,51 @@ export async function POST(request: NextRequest) {
     const speedNum = Math.max(-4, Math.min(5, Number(body.rate ?? 0)));
     const speed = Math.max(0.5, Math.min(2.0, Number((1 + speedNum * 0.06).toFixed(2))));
 
-    const res = await fetch(`${VS_BASE}/v1/audio/speech`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        input: text,
-        voice: rawVoice,
-        response_format: "mp3",
-        speed,
-      }),
-    });
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 2500);
 
-    if (!res.ok) {
-      const errText = await res.text().catch(() => "VoiceStudio generation failed");
-      return NextResponse.json({ error: errText }, { status: res.status });
+    try {
+      const res = await fetch(`${VS_BASE}/v1/audio/speech`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        signal: controller.signal,
+        body: JSON.stringify({
+          input: text,
+          voice: rawVoice,
+          response_format: "mp3",
+          speed,
+        }),
+      });
+      clearTimeout(timer);
+
+      if (res.ok) {
+        const audioBuf = Buffer.from(await res.arrayBuffer());
+        return new NextResponse(audioBuf, {
+          status: 200,
+          headers: {
+            "Content-Type": res.headers.get("content-type") || "audio/mpeg",
+            "X-Voice-Engine": "voicestudio-local-3900",
+            "Cache-Control": "no-store",
+          },
+        });
+      }
+    } catch {
+      clearTimeout(timer);
+      // VoiceStudio (:3900) offline — return clean status instead of 500 crash
     }
 
-    const audioBuf = Buffer.from(await res.arrayBuffer());
-    return new NextResponse(audioBuf, {
-      status: 200,
-      headers: {
-        "Content-Type": res.headers.get("content-type") || "audio/mpeg",
-        "X-Voice-Engine": "voicestudio-local-3900",
-        "Cache-Control": "no-store",
+    return NextResponse.json(
+      {
+        ok: false,
+        offline: true,
+        voiceStudioConnected: false,
+        error: "Local VoiceStudio server (:3900) is offline. Start VoiceStudio or use the built-in browser/Edge TTS preview.",
       },
-    });
+      { status: 503 }
+    );
   } catch (err) {
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Local VoiceStudio request failed" },
+      { error: err instanceof Error ? err.message : "Voice preview request failed" },
       { status: 500 }
     );
   }
