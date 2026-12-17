@@ -28,15 +28,10 @@ export async function GET() {
   try {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 3000);
-    const res = await fetch(`${VS_BASE}/profiles`, {
-      cache: "no-store",
-      signal: controller.signal,
-    });
+    const res = await fetch(`${VS_BASE}/profiles`, { cache: "no-store", signal: controller.signal });
     clearTimeout(timer);
-
     const data = await res.json().catch(() => null);
     const list = Array.isArray(data?.value) ? data.value : Array.isArray(data) ? data : [];
-
     return NextResponse.json({
       ok: true,
       voiceStudioConnected: res.ok,
@@ -49,12 +44,7 @@ export async function GET() {
       })),
     });
   } catch {
-    return NextResponse.json({
-      ok: true,
-      voiceStudioConnected: false,
-      endpoint: VS_BASE,
-      clonedVoices: [],
-    });
+    return NextResponse.json({ ok: true, voiceStudioConnected: false, endpoint: VS_BASE, clonedVoices: [] });
   }
 }
 
@@ -67,7 +57,6 @@ export async function POST(request: NextRequest) {
     const ratePercent = speedNum * 6;
     const hindi = isHindiText(text) || String(body.language || "").toLowerCase().startsWith("hi");
 
-    // Only use local VoiceStudio when a vs-* clone is explicitly chosen for non-Hindi text
     if (requestedVoice.startsWith("vs-") && !hindi) {
       try {
         const rawVoice = requestedVoice.replace(/^vs-/, "") || "demo0001";
@@ -76,12 +65,7 @@ export async function POST(request: NextRequest) {
         const res = await fetch(`${VS_BASE}/v1/audio/speech`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            input: text,
-            voice: rawVoice,
-            response_format: "mp3",
-            speed: 1.0,
-          }),
+          body: JSON.stringify({ input: text, voice: rawVoice, response_format: "mp3", speed: 1.0 }),
           signal: controller.signal,
         });
         clearTimeout(timer);
@@ -89,10 +73,7 @@ export async function POST(request: NextRequest) {
           const audioBuf = Buffer.from(await res.arrayBuffer());
           return new NextResponse(audioBuf, {
             status: 200,
-            headers: {
-              "Content-Type": "audio/mpeg",
-              "Cache-Control": "no-store",
-            },
+            headers: { "Content-Type": "audio/mpeg", "Cache-Control": "no-store" },
           });
         }
       } catch (e) {
@@ -100,7 +81,6 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // Realistic Neural voice via MsEdgeTTS (works locally + on Vercel)
     const edgeVoice =
       requestedVoice && !requestedVoice.startsWith("vs-") && requestedVoice.includes("Neural")
         ? requestedVoice
@@ -111,10 +91,7 @@ export async function POST(request: NextRequest) {
     const audioBuf = await synthesizeEdge(text, edgeVoice, ratePercent);
     return new NextResponse(audioBuf, {
       status: 200,
-      headers: {
-        "Content-Type": "audio/mpeg",
-        "Cache-Control": "no-store",
-      },
+      headers: { "Content-Type": "audio/mpeg", "Cache-Control": "no-store" },
     });
   } catch (err) {
     console.error("[voice-preview] error:", err);
