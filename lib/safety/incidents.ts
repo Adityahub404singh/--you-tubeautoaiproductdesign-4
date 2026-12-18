@@ -1,4 +1,4 @@
-import { prisma } from "@/lib/prisma";
+﻿import { prisma } from "@/lib/prisma";
 
 export async function reportPlatformIncident(params: {
   userId: string;
@@ -15,10 +15,18 @@ export async function reportPlatformIncident(params: {
     let autopilotPaused = false;
 
     if (isCritical) {
-      await tx.autopilotSettings.updateMany({
-        where: { userId: params.userId },
-        data: { isActive: false },
-      });
+      // Per-platform isolation using exact SocialAccount schema fields
+      if (params.socialAccountId) {
+        await tx.socialAccount.updateMany({
+          where: { id: params.socialAccountId, userId: params.userId },
+          data: { isConnected: false },
+        });
+      } else {
+        await tx.socialAccount.updateMany({
+          where: { userId: params.userId, provider: params.platform },
+          data: { isConnected: false },
+        });
+      }
       autopilotPaused = true;
     }
 
@@ -40,12 +48,13 @@ export async function reportPlatformIncident(params: {
     await tx.notification.create({
       data: {
         userId: params.userId,
-        type: "incident",
+        type: isCritical ? "copyright_strike" : params.type,
         title: isCritical
-          ? `Action Required: Autopilot paused (${params.platform})`
-          : `Content Alert on ${params.platform}`,
+          ? `Critical ${params.platform.toUpperCase()} Alert: ${params.type}`
+          : `${params.platform.toUpperCase()} Warning: ${params.type}`,
         message: params.details,
-        link: "/dashboard/autopilot",
+        isRead: false,
+        emailSent: false,
       },
     });
 
