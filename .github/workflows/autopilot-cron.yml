@@ -1,0 +1,18 @@
+name: Autopilot Hourly Cron
+on:
+  schedule:
+    - cron: "0 * * * *"
+  workflow_dispatch:
+
+jobs:
+  trigger:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger studio cron
+        run: |
+          curl -fsS -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
+            "https://v0-you-tube-auto-ai-product-design.vercel.app/api/studio/cron"
+      - name: Trigger autopilot cron
+        run: |
+          curl -fsS -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
+            "https://v0-you-tube-auto-ai-product-design.vercel.app/api/cron/autopilot"
