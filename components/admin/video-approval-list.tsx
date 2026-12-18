@@ -1,8 +1,9 @@
-"use client"
+﻿"use client"
 
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { store, type Video as VideoType } from "@/lib/store"
 import { useAuth } from "@/lib/auth-context"
+import { submitAdminReview } from "@/lib/admin/review-client"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import {
@@ -182,6 +183,7 @@ export function VideoApprovalList({ filter }: VideoApprovalListProps) {
     try {
       // Save the local admin approval only after the explicit confirmation.
       store.adminApproveVideo(video.id, user.id)
+      await submitAdminReview({ targetId: video.id, decision: "approved", affectedSection: "Video", reason: `Approved for ${platform} publish` }).catch(() => null)
       refreshVideos()
 
       const endpoint = platform === "youtube" ? "/api/youtube/upload" : "/api/instagram/upload"
@@ -577,3 +579,4 @@ export function VideoApprovalList({ filter }: VideoApprovalListProps) {
     </div>
   )
 }
+

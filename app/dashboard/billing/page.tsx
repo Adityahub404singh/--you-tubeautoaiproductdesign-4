@@ -58,7 +58,7 @@ const PLANS: Plan[] = [
     icon: <Zap className="h-5 w-5 text-slate-400" />,
     limit: "10 free video generations",
     features: [
-      "Up to 10 free video generations",
+      "Up to 2 free video generations/month (credit-gated)",
       "All content categories",
       "Hindi / English / Hinglish",
       "720p quality",
@@ -69,8 +69,8 @@ const PLANS: Plan[] = [
   {
     id: "starter",
     name: "Starter",
-    price: 499,
-    priceLabel: "â‚¹499",
+    price: 299,
+    priceLabel: "₹299",
     period: "month",
     color: "text-violet-300",
     accentBg: "bg-violet-500/[0.07]",
@@ -91,8 +91,8 @@ const PLANS: Plan[] = [
   {
     id: "pro",
     name: "Pro",
-    price: 999,
-    priceLabel: "â‚¹999",
+    price: 799,
+    priceLabel: "₹799",
     period: "month",
     badge: "Most Popular",
     color: "text-fuchsia-300",
@@ -115,8 +115,8 @@ const PLANS: Plan[] = [
   {
     id: "creator",
     name: "Creator",
-    price: 1999,
-    priceLabel: "â‚¹1,999",
+    price: 1499,
+    priceLabel: "₹799",
     period: "month",
     color: "text-cyan-300",
     accentBg: "bg-cyan-500/[0.07]",
@@ -494,4 +494,5 @@ export default function BillingPage() {
     </main>
   )
 }
+
 

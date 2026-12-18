@@ -13,7 +13,7 @@ const plans = [
   {
     id: "starter",
     name: "Starter",
-    price: 499,
+    price: 299,
     period: "/month",
     videos: 20,
     dailyLimit: 3,
@@ -32,7 +32,7 @@ const plans = [
   {
     id: "pro",
     name: "Pro",
-    price: 999,
+    price: 799,
     period: "/month",
     videos: 60,
     dailyLimit: 8,
@@ -51,7 +51,7 @@ const plans = [
   {
     id: "creator",
     name: "Creator",
-    price: 1999,
+    price: 1499,
     period: "/month",
     videos: 150,
     dailyLimit: 15,
@@ -235,3 +235,4 @@ export default function UpgradePage() {
     </ProtectedRoute>
   )
 }
+
