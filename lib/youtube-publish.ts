@@ -5,6 +5,7 @@ import path from "node:path";
 import { prisma } from "@/lib/prisma";
 import { sendYouTubeAutoEmail } from "@/lib/email/review-notify";
 import { getValidYouTubeAccessToken } from "@/lib/yt-access-token";
+import { publishRecordToInstagram } from "@/lib/instagram-publish";
 
 /**
  * Shared YouTube publisher used by the cron / orchestrator.
@@ -14,6 +15,7 @@ import { getValidYouTubeAccessToken } from "@/lib/yt-access-token";
  */
 
 export const YOUTUBE_PLATFORMS = ["youtube", "youtube-shorts"];
+export const INSTAGRAM_PLATFORMS = ["instagram", "instagram-reels"];
 const AUTO_PUBLISH_STATES = ["approved", "scheduled"];
 const MAX_ATTEMPTS = 3;
 const CLAIM_TTL_MS = 10 * 60_000;
@@ -343,7 +345,7 @@ export async function publishDueRecords(options: PublishDueOptions = {}): Promis
 
   const candidates = await prisma.publishRecord.findMany({
     where: {
-      platform: { in: YOUTUBE_PLATFORMS },
+      platform: { in: [...YOUTUBE_PLATFORMS, ...INSTAGRAM_PLATFORMS] },
       state: { in: AUTO_PUBLISH_STATES },
       userApproved: true,
       scheduledAt: { lte: now },
@@ -406,11 +408,16 @@ export async function publishDueRecords(options: PublishDueOptions = {}): Promis
     }
 
     attempted += 1;
-    const res = await publishRecordToYouTube({ publishRecordId: rec.id, userId: rec.userId });
+    const isIg = INSTAGRAM_PLATFORMS.includes(String(rec.platform));
+    const res = isIg
+      ? await publishRecordToInstagram({ publishRecordId: rec.id, userId: rec.userId })
+      : await publishRecordToYouTube({ publishRecordId: rec.id, userId: rec.userId });
     if (res.ok) {
-      result.published.push({ publishRecordId: rec.id, youtubeUrl: res.youtubeUrl });
+      const pubUrl = "youtubeUrl" in res ? res.youtubeUrl : (res.permalink ?? "");
+      result.published.push({ publishRecordId: rec.id, youtubeUrl: pubUrl });
     } else {
-      result.failed.push({ publishRecordId: rec.id, error: res.error, retryable: res.retryable });
+      const canRetry = "retryable" in res ? Boolean(res.retryable) : res.status >= 500 || res.status === 429;
+      result.failed.push({ publishRecordId: rec.id, error: res.error, retryable: canRetry });
     }
   }
 
