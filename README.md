@@ -1,17 +1,25 @@
-# Auto AI Video Creator, Story Clipper & Auto-Publisher
+# YouTubeAuto.ai Studio
 
-[![Live App](https://img.shields.io/badge/Live_App-Vercel-000?style=for-the-badge&logo=vercel)](https://v0-you-tube-auto-ai-product-design.vercel.app) [![Next.js 16](https://img.shields.io/badge/Next.js-16-000?style=for-the-badge&logo=next.js)](https://nextjs.org/) [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Neon-336791?style=for-the-badge&logo=postgresql)](https://neon.tech/) [![FFmpeg](https://img.shields.io/badge/FFmpeg-1080p-007808?style=for-the-badge&logo=ffmpeg)](https://ffmpeg.org/)
+Full-stack automated short-form video studio for **local & AI clipping**, **Cloudinary cloud delivery**, and **scheduled autoposting** to **YouTube Shorts** and **Instagram Reels** (Next.js 16, React 19, TypeScript, Prisma + Neon PostgreSQL, Vercel).
 
-Turn raw videos (MP4/MOV/MKV up to 500 MB) or **YouTube / Direct MP4 links** into viral, **word-by-word karaoke-captioned YouTube Shorts & Instagram Reels** on autopilot.
+- Live Alias: https://v0-you-tube-auto-ai-product-design.vercel.app
+- Repo: https://github.com/Adityahub404singh/--you-tubeautoaiproductdesign-4
 
-## Core Features
-- **AI Story & Meaning Finder:** Groq LLM + Whisper + FFmpeg silence/energy detection for 15s-60s story arcs.
-- **File Upload + Video Link Import:** Upload local videos or paste YouTube / direct MP4 URLs with live preview.
-- **Karaoke Captions & Hook Banners:** Synchronized ASS/SRT subtitles + top hook banners.
-- **Anti-Duplicate & Credit Guard:** SHA-256 file/audio fingerprinting + live YouTube Data API v3 duplicate/Content-ID audit.
-- **Multi-Platform Auto-Scheduler:** Schedule & auto-publish to YouTube Shorts & Instagram Reels.
+## Local Setup (PowerShell)
 
-## Quick Start
-```bash
-pnpm install && npx prisma generate && npx prisma db push && pnpm dev
+```powershell
+git clone [https://github.com/Adityahub404singh/--you-tubeautoaiproductdesign-4.git](https://github.com/Adityahub404singh/--you-tubeautoaiproductdesign-4.git)
+Set-Location "--you-tubeautoaiproductdesign-4"
+pnpm install
+npx prisma generate
+npx tsc --noEmit --incremental false
+npm run dev
 ```
+
+## Clipping & Autoposting Rules
+
+- **Local Clipping:** Use FFmpeg (`winget install Gyan.FFmpeg`) and keep raw source clips in `draft`.
+- **Cloudinary First:** Hosted Instagram Reels require public `https://res.cloudinary.com/...` URLs.
+- **SocialAccount Schema:** Uses `platformUserId`, `accountName`, `accessToken`, `refreshToken`, `accessTokenExpiry`, and `isConnected` (no `providerAccountId` or `metadataJson`).
+- **Hobby Cron Cadence:** `vercel.json` keeps daily crons (`0 4 * * *`, `30 4 * * *`); use GitHub Actions or `cron-job.org` with `Authorization: Bearer <CRON_SECRET>` for hourly `/api/studio/cron` and `/api/cron/autopilot` runs.
+- **SEO Routes:** `app/robots.ts`, `app/sitemap.ts`, `app/opengraph-image.tsx`, and `lib/seo.ts`.

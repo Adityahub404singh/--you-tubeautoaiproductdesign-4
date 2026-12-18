@@ -98,11 +98,10 @@ export async function publishRecordToInstagram(params: {
 
   const accAny = account as {
     accessToken?: string | null;
-    providerAccountId?: string | null;
+    platformUserId?: string | null;
     metadataJson?: string | null;
   } | null;
-  const accMeta = safeParseMeta(accAny?.metadataJson);
-  const igUserId = String(accAny?.providerAccountId || accMeta.igUserId || accMeta.instagramBusinessId || "").trim();
+  const igUserId = String(accAny?.platformUserId || "").trim();
   const accessToken = String(accAny?.accessToken || "").trim();
 
   if (!account || !accessToken || !igUserId) {
