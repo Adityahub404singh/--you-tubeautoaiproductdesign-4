@@ -1,42 +1,29 @@
-"use client"
+﻿"use client"
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts"
+import { IndianRupee } from "lucide-react"
 
-export function RevenueChart() {
-  const data = [
-    { month: "Jul", revenue: 185000 },
-    { month: "Aug", revenue: 230000 },
-    { month: "Sep", revenue: 275000 },
-    { month: "Oct", revenue: 320000 },
-    { month: "Nov", revenue: 385000 },
-    { month: "Dec", revenue: 423500 },
-  ]
-
+export function RevenueChart({ revenueInr = 0 }: { revenueInr?: number }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Revenue Overview</CardTitle>
-        <CardDescription>Monthly recurring revenue over the last 6 months</CardDescription>
+        <CardTitle className="flex items-center gap-2">
+          <IndianRupee className="h-4 w-4" />
+          Revenue Overview (INR)
+        </CardTitle>
+        <CardDescription>Verified Razorpay payments from PostgreSQL</CardDescription>
       </CardHeader>
       <CardContent>
-        <ResponsiveContainer width="100%" height={300}>
-          <BarChart data={data}>
-            <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
-            <XAxis dataKey="month" className="text-xs" />
-            <YAxis className="text-xs" />
-            <Tooltip
-              contentStyle={{
-                backgroundColor: "hsl(var(--card))",
-                border: "1px solid hsl(var(--border))",
-                borderRadius: "8px",
-              }}
-              formatter={(value: number) => `₹${value.toLocaleString()}`}
-            />
-            <Bar dataKey="revenue" fill="hsl(var(--primary))" radius={[8, 8, 0, 0]} />
-          </BarChart>
-        </ResponsiveContainer>
+        <div className="flex h-[220px] flex-col items-center justify-center rounded-lg border border-dashed text-center">
+          <p className="text-3xl font-bold">₹{revenueInr.toLocaleString("en-IN")}</p>
+          <p className="mt-2 max-w-xs text-xs text-muted-foreground">
+            {revenueInr === 0
+              ? "No verified Razorpay transactions recorded yet. Mock chart data has been removed."
+              : "Live verified revenue total."}
+          </p>
+        </div>
       </CardContent>
     </Card>
   )
 }
+

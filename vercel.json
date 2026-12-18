@@ -1,1 +1,19 @@
-{"framework":"nextjs","buildCommand":"npx prisma generate && npx prisma db push && next build","functions":{"app/api/**":{"maxDuration":60}}}
+{
+  "framework": "nextjs",
+  "buildCommand": "npx prisma generate && next build",
+  "functions": {
+    "app/api/**": {
+      "maxDuration": 60
+    }
+  },
+  "crons": [
+    {
+      "path": "/api/cron/autopilot",
+      "schedule": "0 * * * *"
+    },
+    {
+      "path": "/api/studio/cron",
+      "schedule": "30 * * * *"
+    }
+  ]
+}

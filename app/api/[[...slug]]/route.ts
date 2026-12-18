@@ -1,4 +1,4 @@
-import * as h0 from "@/app/_api_handlers/payments/razorpay/verify/route";
+﻿import * as h0 from "@/app/_api_handlers/payments/razorpay/verify/route";
 import * as h1 from "@/app/_api_handlers/auth/instagram/callback/route";
 import * as h2 from "@/app/_api_handlers/auth/youtube/disconnect/route";
 import * as h3 from "@/app/_api_handlers/autopilot/face-upload/route";
@@ -36,6 +36,9 @@ import * as h34 from "@/app/_api_handlers/autopilot/run/route";
 import * as h35 from "@/app/_api_handlers/studio/trends/route";
 import * as h36 from "@/app/_api_handlers/voice-preview/route";
 import * as h37 from "@/app/_api_handlers/admin/review/route";
+import * as hAdminOverview from "@/app/_api_handlers/admin/overview/route";
+import * as hAdminUsers from "@/app/_api_handlers/admin/users/route";
+import * as hAdminIncidents from "@/app/_api_handlers/admin/incidents/route";
 import * as h38 from "@/app/_api_handlers/auth/youtube/route";
 import * as h39 from "@/app/_api_handlers/hypit/status/route";
 import * as h40 from "@/app/_api_handlers/auth/signup/route";
@@ -101,6 +104,9 @@ const ROUTES = [
   { re: new RegExp("^studio/trends$"), names: [] as Array<{ n: string; rest: boolean }>, mod: h35 },
   { re: new RegExp("^voice-preview$"), names: [] as Array<{ n: string; rest: boolean }>, mod: h36 },
   { re: new RegExp("^admin/review$"), names: [] as Array<{ n: string; rest: boolean }>, mod: h37 },
+  { re: new RegExp("^admin/overview$"), names: [] as Array<{ n: string; rest: boolean }>, mod: hAdminOverview },
+  { re: new RegExp("^admin/users$"), names: [] as Array<{ n: string; rest: boolean }>, mod: hAdminUsers },
+  { re: new RegExp("^admin/incidents$"), names: [] as Array<{ n: string; rest: boolean }>, mod: hAdminIncidents },
   { re: new RegExp("^auth/youtube$"), names: [] as Array<{ n: string; rest: boolean }>, mod: h38 },
   { re: new RegExp("^hypit/status$"), names: [] as Array<{ n: string; rest: boolean }>, mod: h39 },
   { re: new RegExp("^auth/signup$"), names: [] as Array<{ n: string; rest: boolean }>, mod: h40 },
@@ -150,3 +156,5 @@ export const PATCH = dispatch;
 export const DELETE = dispatch;
 export const OPTIONS = dispatch;
 export const HEAD = dispatch;
+
+

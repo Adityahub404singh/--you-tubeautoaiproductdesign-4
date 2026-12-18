@@ -29,7 +29,7 @@ function isAuthorized(request: Request, secret: string): boolean {
 // fell inside the last TICK minutes. Recommended: AUTOPILOT_TICK_MINUTES=15 and call every 15 min.
 function tickMinutes(): number {
   const n = Number(process.env.AUTOPILOT_TICK_MINUTES);
-  return Number.isFinite(n) && n >= 5 && n <= 180 ? Math.floor(n) : 60;
+  return Number.isFinite(n) && n >= 5 && n <= 1440 ? Math.floor(n) : 60;
 }
 
 function summarize(results: ResultRow[]): Record<string, number> {

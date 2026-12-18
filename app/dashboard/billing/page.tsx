@@ -115,7 +115,7 @@ const PLANS: Plan[] = [
   {
     id: "creator",
     name: "Creator",
-    price: 1499,
+    price: 799,
     priceLabel: "₹799",
     period: "month",
     color: "text-cyan-300",
@@ -494,5 +494,6 @@ export default function BillingPage() {
     </main>
   )
 }
+
 
 

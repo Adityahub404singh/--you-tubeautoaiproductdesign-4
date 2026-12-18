@@ -1,5 +1,6 @@
-﻿import { createHash } from "crypto";
+import { createHash } from "crypto";
 import { prisma } from "@/lib/prisma";
+import { publishDueRecords } from "@/lib/youtube-publish";
 import { getQueue, rowToJob } from "@/lib/studio-queue";
 import {
   BUILD_LEAD_MINUTES,
@@ -270,9 +271,11 @@ export interface ProcessSchedulesResult {
   reconciledCount: number;
   triggered: Array<{ publishRecordId: string; projectId: string; jobId: string; topic: string }>;
   skipped: Array<{ publishRecordId: string; reason: string; detail: string }>;
+  publishedCount?: number;
+  publishFailures?: Array<{ publishRecordId: string; error: string; retryable: boolean }>;
 }
 
-export async function processDueStudioSchedules(
+async function processDueStudioSchedulesCore(
   options: ProcessSchedulesOptions = {}
 ): Promise<ProcessSchedulesResult> {
   const { userId, forceImmediate = false } = options;
@@ -514,4 +517,26 @@ export async function processDueStudioSchedules(
     triggered,
     skipped,
   };
+}
+
+/**
+ * Public entry used by the studio cron and the manual "run due" actions.
+ * 1) build / reconcile renders (core), 2) publish approved + due records to YouTube.
+ */
+export async function processDueStudioSchedules(
+  options: ProcessSchedulesOptions = {}
+): Promise<ProcessSchedulesResult> {
+  const result = await processDueStudioSchedulesCore(options);
+
+  let publishedCount = 0;
+  let publishFailures: NonNullable<ProcessSchedulesResult["publishFailures"]> = [];
+  try {
+    const pub = await publishDueRecords({ userId: options.userId, deadlineMs: Date.now() + 20_000 });
+    publishedCount = pub.published.length;
+    publishFailures = pub.failed;
+  } catch (error) {
+    console.error("[STUDIO CRON] publishDueRecords failed", error);
+  }
+
+  return { ...result, publishedCount, publishFailures };
 }

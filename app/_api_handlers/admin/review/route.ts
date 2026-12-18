@@ -1,8 +1,8 @@
-﻿import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { sendReviewNotificationEmail } from "@/lib/email/review-notify";
+import { sendYouTubeAutoEmail } from "@/lib/email/review-notify";
 
 // GET: Fetch REAL pending/reviewed videos + counts + open incidents from PostgreSQL
 export async function GET() {
@@ -116,17 +116,14 @@ export async function POST(req: NextRequest) {
     ]);
 
     const emailResult = video.user?.email
-      ? await sendReviewNotificationEmail({
+      ? await sendYouTubeAutoEmail({
           to: video.user.email,
-          subject: `YouTubeAuto.ai Review: ${newStatus.toUpperCase()} — ${video.title}`,
-          html: `
-            <p>Hello ${video.user.name || "Creator"},</p>
-            <p><strong>Video:</strong> ${video.title}</p>
-            <p><strong>Status:</strong> ${newStatus}</p>
-            <p><strong>Affected Section:</strong> ${affectedSection}</p>
-            <p><strong>Reviewer Feedback:</strong> ${note}</p>
-            <p><em>Note: Admin approval does not guarantee immunity from future copyright claims or platform restrictions.</em></p>
-          `,
+          template: decision === "approved" ? "admin_approved" : "admin_rejected",
+          userName: video.user.name || "Creator",
+          videoTitle: video.title,
+          platform: affectedSection || "YouTube Shorts",
+          approvedAt: new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }),
+          rejectionReason: `${affectedSection}: ${note}`,
         })
       : { sent: false, error: "User email missing" };
 

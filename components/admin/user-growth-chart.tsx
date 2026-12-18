@@ -1,43 +1,46 @@
-"use client"
+﻿"use client"
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from "recharts"
 
-export function UserGrowthChart() {
-  const data = [
-    { month: "Jul", free: 1200, pro: 180, agency: 25 },
-    { month: "Aug", free: 1450, pro: 215, agency: 32 },
-    { month: "Sep", free: 1680, pro: 265, agency: 38 },
-    { month: "Oct", free: 1920, pro: 310, agency: 45 },
-    { month: "Nov", free: 2180, pro: 365, agency: 52 },
-    { month: "Dec", free: 2430, pro: 385, agency: 58 },
-  ]
+export function UserGrowthChart({
+  planCounts = {},
+  totalUsers = 0,
+}: {
+  planCounts?: Record<string, number>
+  totalUsers?: number
+}) {
+  const tiers = ["free", "starter", "creator", "pro", "business"]
+  const max = Math.max(totalUsers, 1)
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle>User Growth by Plan</CardTitle>
-        <CardDescription>User acquisition across different subscription tiers</CardDescription>
+        <CardTitle>Users by Plan</CardTitle>
+        <CardDescription>Live tier distribution from PostgreSQL ({totalUsers} total)</CardDescription>
       </CardHeader>
       <CardContent>
-        <ResponsiveContainer width="100%" height={300}>
-          <LineChart data={data}>
-            <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
-            <XAxis dataKey="month" className="text-xs" />
-            <YAxis className="text-xs" />
-            <Tooltip
-              contentStyle={{
-                backgroundColor: "hsl(var(--card))",
-                border: "1px solid hsl(var(--border))",
-                borderRadius: "8px",
-              }}
-            />
-            <Legend />
-            <Line type="monotone" dataKey="free" stroke="hsl(var(--muted-foreground))" strokeWidth={2} />
-            <Line type="monotone" dataKey="pro" stroke="hsl(var(--primary))" strokeWidth={2} />
-            <Line type="monotone" dataKey="agency" stroke="hsl(var(--chart-2))" strokeWidth={2} />
-          </LineChart>
-        </ResponsiveContainer>
+        <div className="space-y-4 py-2">
+          {tiers.map((tier) => {
+            const count = planCounts[tier] || 0
+            const pct = Math.round((count / max) * 100)
+            return (
+              <div key={tier} className="space-y-1">
+                <div className="flex justify-between text-xs">
+                  <span className="capitalize font-medium">{tier}</span>
+                  <span className="text-muted-foreground">
+                    {count} users ({pct}%)
+                  </span>
+                </div>
+                <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
+                  <div
+                    className="h-full rounded-full bg-primary transition-all"
+                    style={{ width: `${pct}%` }}
+                  />
+                </div>
+              </div>
+            )
+          })}
+        </div>
       </CardContent>
     </Card>
   )

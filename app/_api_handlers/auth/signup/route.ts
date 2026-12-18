@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
+import { sendYouTubeAutoEmail } from "@/lib/email/review-notify";
 
 export async function POST(req: NextRequest) {
   try {
@@ -9,9 +10,17 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Invalid request body" }, { status: 400 });
     }
     const { name, email, password, phone } = body as Record<string, unknown>;
-    if (typeof name !== "string" || typeof email !== "string" || typeof password !== "string" ||
-        (phone !== undefined && typeof phone !== "string") || name.trim().length < 1 ||
-        name.length > 120 || password.length < 8 || password.length > 256 || email.length > 254) {
+    if (
+      typeof name !== "string" ||
+      typeof email !== "string" ||
+      typeof password !== "string" ||
+      (phone !== undefined && typeof phone !== "string") ||
+      name.trim().length < 1 ||
+      name.length > 120 ||
+      password.length < 8 ||
+      password.length > 256 ||
+      email.length > 254
+    ) {
       return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
     }
 
@@ -21,7 +30,7 @@ export async function POST(req: NextRequest) {
     }
 
     const existing = await prisma.user.findUnique({
-      where: { email: cleanEmail }
+      where: { email: cleanEmail },
     });
 
     if (existing) {
@@ -40,9 +49,15 @@ export async function POST(req: NextRequest) {
         plan: "free",
         hasCompletedSetup: false,
         freeVideosUsed: 0,
-        paidVideoCredits: 0
-      }
+        paidVideoCredits: 0,
+      },
     });
+
+    void sendYouTubeAutoEmail({
+      to: newUser.email,
+      template: "welcome",
+      userName: newUser.name || "Creator",
+    }).catch(() => undefined);
 
     return NextResponse.json({
       success: true,
@@ -55,8 +70,8 @@ export async function POST(req: NextRequest) {
         plan: newUser.plan,
         hasCompletedSetup: false,
         freeVideosUsed: 0,
-        paidVideoCredits: 0
-      }
+        paidVideoCredits: 0,
+      },
     });
   } catch {
     console.error("Signup failed.");

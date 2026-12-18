@@ -1,88 +1,67 @@
-"use client"
+﻿"use client"
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
-import { MoreVertical } from "lucide-react"
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { useEffect, useState } from "react"
-import { store, type User, getFreeVideosRemaining, getVideosUsed } from "@/lib/store"
+
+interface DbUser {
+  id: string
+  name?: string | null
+  email: string
+  role?: string | null
+  plan?: string | null
+  createdAt?: string
+}
 
 export function RecentUsers() {
-  const [users, setUsers] = useState<User[]>([])
+  const [users, setUsers] = useState<DbUser[]>([])
+  const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    if (store) {
-      const allUsers = store.getUsers().filter((u) => u.role !== "admin")
-      // Sort by created date, most recent first
-      const sorted = allUsers.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
-      setUsers(sorted.slice(0, 10))
-    }
+    let active = true
+    fetch("/api/db/users")
+      .then((r) => (r.ok ? r.json() : []))
+      .then((data) => {
+        const list = Array.isArray(data) ? data : data.users || []
+        const sorted = [...list].sort(
+          (a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime()
+        )
+        if (active) setUsers(sorted.slice(0, 10))
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+    return () => { active = false }
   }, [])
-
-  const getTimeSince = (date: string) => {
-    const now = new Date()
-    const created = new Date(date)
-    const diffMs = now.getTime() - created.getTime()
-    const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24))
-
-    if (diffDays === 0) return "Today"
-    if (diffDays === 1) return "Yesterday"
-    if (diffDays < 7) return `${diffDays} days ago`
-    if (diffDays < 30) return `${Math.floor(diffDays / 7)} weeks ago`
-    return `${Math.floor(diffDays / 30)} months ago`
-  }
-
-  const isActive = (lastActive: string) => {
-    const now = new Date()
-    const last = new Date(lastActive)
-    const diffDays = Math.floor((now.getTime() - last.getTime()) / (1000 * 60 * 60 * 24))
-    return diffDays <= 7
-  }
 
   return (
     <Card>
       <CardHeader>
         <CardTitle>Recent Users</CardTitle>
-        <CardDescription>Latest user signups and activity</CardDescription>
+        <CardDescription>Live accounts from PostgreSQL</CardDescription>
       </CardHeader>
       <CardContent>
         <div className="space-y-3">
-          {users.length === 0 ? (
-            <p className="text-sm text-muted-foreground text-center py-8">No users yet</p>
+          {loading ? (
+            <p className="text-sm text-muted-foreground">Loading users...</p>
+          ) : users.length === 0 ? (
+            <p className="text-sm text-muted-foreground">No users found in database.</p>
           ) : (
-            users.map((user) => (
-              <div key={user.id} className="flex items-center justify-between p-3 rounded-lg border hover:bg-muted/50">
-                <div className="flex-1 space-y-1">
-                  <div className="flex items-center gap-2">
-                    <p className="font-medium">{user.name}</p>
-                    <Badge variant={user.plan === "agency" ? "default" : user.plan === "pro" ? "secondary" : "outline"}>
-                      {user.plan}
-                    </Badge>
-                    {!isActive(user.lastActive) && <Badge variant="secondary">Inactive</Badge>}
-                  </div>
-                  <div className="flex items-center gap-4 text-sm text-muted-foreground">
-                    <span>{user.email}</span>
-                    <span>{getVideosUsed(user)} videos</span>
-                    <span>Joined {getTimeSince(user.createdAt)}</span>
-                    {getFreeVideosRemaining(user) > 0 && (
-                      <span className="text-accent">{getFreeVideosRemaining(user)} free remaining</span>
-                    )}
-                  </div>
+            users.map((u) => (
+              <div key={u.id} className="flex items-center justify-between p-3 rounded-lg border">
+                <div className="min-w-0">
+                  <p className="text-sm font-medium truncate">{u.name || "Creator"}</p>
+                  <p className="text-xs text-muted-foreground truncate">{u.email}</p>
                 </div>
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" size="icon">
-                      <MoreVertical className="h-4 w-4" />
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end">
-                    <DropdownMenuItem>View Details</DropdownMenuItem>
-                    <DropdownMenuItem>Send Message</DropdownMenuItem>
-                    <DropdownMenuItem>Change Plan</DropdownMenuItem>
-                    <DropdownMenuItem className="text-destructive">Suspend Account</DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
+                <div className="flex items-center gap-2 shrink-0">
+                  <Badge variant="outline" className="text-xs capitalize">
+                    {u.plan || "free"}
+                  </Badge>
+                  <Badge variant={u.role === "admin" ? "default" : "secondary"} className="text-xs capitalize">
+                    {u.role || "user"}
+                  </Badge>
+                </div>
               </div>
             ))
           )}

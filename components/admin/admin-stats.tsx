@@ -1,70 +1,85 @@
-"use client"
+﻿"use client"
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Users, DollarSign, Video, TrendingUp, Clock } from "lucide-react"
+import { Users, IndianRupee, Video, TrendingUp, Clock } from "lucide-react"
 import { useEffect, useState } from "react"
-import { store } from "@/lib/store"
 
 export function AdminStats() {
   const [stats, setStats] = useState({
     totalUsers: 0,
-    activeToday: 0,
-    pendingApprovals: 0,
     totalVideos: 0,
-    videoRevenue: 0,
-    youtubeRevenue: 0,
-    totalRevenue: 0,
+    pendingApprovals: 0,
+    publishedVideos: 0,
+    estimatedRevenueInr: 0,
   })
+  const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    if (store) {
-      const adminStats = store.getAdminStats()
-      setStats(adminStats)
+    let active = true
+    async function load() {
+      try {
+        const [uRes, vRes] = await Promise.all([
+          fetch("/api/db/users"),
+          fetch("/api/db/videos"),
+        ])
+        const uData = uRes.ok ? await uRes.json() : []
+        const vData = vRes.ok ? await vRes.json() : []
+
+        const users = Array.isArray(uData) ? uData : uData.users || []
+        const videos = Array.isArray(vData) ? vData : vData.videos || []
+
+        const pending = videos.filter((v: any) => v.status === "pending_review").length
+        const published = videos.filter((v: any) => v.status === "published").length
+
+        if (active) {
+          setStats({
+            totalUsers: users.length,
+            totalVideos: videos.length,
+            pendingApprovals: pending,
+            publishedVideos: published,
+            estimatedRevenueInr: 0,
+          })
+        }
+      } catch {
+        // Keep zero fallback cleanly without crashing
+      } finally {
+        if (active) setLoading(false)
+      }
     }
+    load()
+    return () => { active = false }
   }, [])
 
   const statCards = [
     {
       title: "Total Users",
-      value: stats.totalUsers.toString(),
-      change: `${stats.activeToday} active today`,
+      value: loading ? "..." : stats.totalUsers.toString(),
+      change: "Registered in PostgreSQL",
       icon: Users,
-      trend: "up",
     },
     {
-      title: "Video Revenue",
-      value: `$${stats.videoRevenue.toFixed(2)}`,
-      change: "Pay-per-video earnings",
-      icon: DollarSign,
-      trend: "up",
+      title: "Total Revenue (INR)",
+      value: loading ? "..." : `₹${stats.estimatedRevenueInr.toLocaleString("en-IN")}`,
+      change: "Razorpay verified payments",
+      icon: IndianRupee,
     },
     {
-      title: "YouTube 10% Share",
-      value: `$${stats.youtubeRevenue.toFixed(2)}`,
-      change: "Lifetime revenue share",
+      title: "Published Videos",
+      value: loading ? "..." : stats.publishedVideos.toString(),
+      change: "Live published records",
       icon: TrendingUp,
-      trend: "up",
-    },
-    {
-      title: "Total Revenue",
-      value: `$${stats.totalRevenue.toFixed(2)}`,
-      change: "Combined earnings",
-      icon: DollarSign,
-      trend: "up",
     },
     {
       title: "Pending Approvals",
-      value: stats.pendingApprovals.toString(),
+      value: loading ? "..." : stats.pendingApprovals.toString(),
       change: "Videos awaiting review",
       icon: Clock,
-      trend: stats.pendingApprovals > 20 ? "warning" : "normal",
     },
     {
       title: "Total Videos",
-      value: stats.totalVideos.toString(),
-      change: "All time generated",
+      value: loading ? "..." : stats.totalVideos.toString(),
+      change: "All time in database",
       icon: Video,
-      trend: "up",
     },
   ]
 
@@ -78,12 +93,11 @@ export function AdminStats() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{stat.value}</div>
-            <p className={`text-xs mt-1 ${stat.trend === "warning" ? "text-yellow-500" : "text-muted-foreground"}`}>
-              {stat.change}
-            </p>
+            <p className="text-xs text-muted-foreground mt-1">{stat.change}</p>
           </CardContent>
         </Card>
       ))}
     </div>
   )
 }
+

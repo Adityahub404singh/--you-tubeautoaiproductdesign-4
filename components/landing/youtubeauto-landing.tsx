@@ -1,4 +1,4 @@
-"use client"
+﻿"use client"
 
 
 import Link from "next/link"
@@ -27,17 +27,17 @@ const steps = [
 ]
 
 const concepts = [
-  { no: "01 / EDUCATION", title: "The Science Brief", type: "Explainers", cls: "science", tag: "SCRIPT → VISUALS" },
-  { no: "02 / FINANCE", title: "Money, Clearly", type: "Finance · Faceless", cls: "finance", tag: "VOICE → VIDEO" },
-  { no: "03 / TRAVEL", title: "Beyond the Map", type: "Travel · Storytelling", cls: "travel", tag: "STORY → SERIES" },
-  { no: "04 / TECHNOLOGY", title: "Future Signals", type: "Technology · Shorts", cls: "future", tag: "IDEA → PUBLISH" },
+  { no: "01 / EDUCATION", title: "The Science Brief", type: "Explainers", cls: "science", tag: "SCRIPT â†’ VISUALS" },
+  { no: "02 / FINANCE", title: "Money, Clearly", type: "Finance Â· Faceless", cls: "finance", tag: "VOICE â†’ VIDEO" },
+  { no: "03 / TRAVEL", title: "Beyond the Map", type: "Travel Â· Storytelling", cls: "travel", tag: "STORY â†’ SERIES" },
+  { no: "04 / TECHNOLOGY", title: "Future Signals", type: "Technology Â· Shorts", cls: "future", tag: "IDEA â†’ PUBLISH" },
 ]
 
 const plans = [
-  { name: "Free", price: "₹0", desc: "Explore the creation workflow", features: ["10 free video generations", "All content categories", "Hindi / English / Hinglish", "720p quality", "Basic thumbnails", "Script + voiceover"], href: "/signup" },
-  { name: "Starter", price: "₹499", desc: "For a consistent publishing rhythm", features: ["20 videos per month", "1080p quality", "All content categories", "Hindi / English / Hinglish", "AI thumbnails", "Script + voiceover", "YouTube upload", "Email support"], href: "/upgrade" },
-  { name: "Pro", price: "₹999", desc: "For growing creator workflows", features: ["60 videos per month", "1080p + Shorts format", "AI thumbnails + captions", "Script + voiceover", "YouTube + Instagram upload", "Content calendar and scheduling tools", "Priority support"], href: "/upgrade", popular: true },
-  { name: "Creator", price: "₹1,999", desc: "For high-volume creator teams", features: ["150 videos per month", "4K + Shorts + Reels formats", "Advanced AI thumbnails", "Script + voice cloning", "YouTube + Instagram publishing", "Admin approval panel", "Team-oriented workflow", "Dedicated support"], href: "/upgrade" },
+  { name: "Free", price: "â‚¹0", desc: "Explore the creation workflow", features: ["10 free video generations", "All content categories", "Hindi / English / Hinglish", "720p quality", "Basic thumbnails", "Script + voiceover"], href: "/signup" },
+  { name: "Starter", price: "₹299", desc: "For a consistent publishing rhythm", features: ["20 videos per month", "1080p quality", "All content categories", "Hindi / English / Hinglish", "AI thumbnails", "Script + voiceover", "YouTube upload", "Email support"], href: "/upgrade" },
+  { name: "Pro", price: "₹799", desc: "For growing creator workflows", features: ["60 videos per month", "1080p + Shorts format", "AI thumbnails + captions", "Script + voiceover", "YouTube + Instagram upload", "Content calendar and scheduling tools", "Priority support"], href: "/upgrade", popular: true },
+  { name: "Creator", price: "₹799", desc: "For high-volume creator teams", features: ["150 videos per month", "4K + Shorts + Reels formats", "Advanced AI thumbnails", "Script + voice cloning", "YouTube + Instagram publishing", "Admin approval panel", "Team-oriented workflow", "Dedicated support"], href: "/upgrade" },
 ]
 
 const faqs = [
@@ -59,8 +59,8 @@ function StudioPreview() {
       </div>
       <div className="ya-studio-main">
         <aside className="ya-media-rail">
-          <div className="ya-rail-title">PROJECT MEDIA <span>＋</span></div>
-          <div className="ya-media-search">⌕ &nbsp; Search media…</div>
+          <div className="ya-rail-title">PROJECT MEDIA <span>ï¼‹</span></div>
+          <div className="ya-media-search">âŒ• &nbsp; Search mediaâ€¦</div>
           <div className="ya-media-tabs"><b>All</b><span>Video</span><span>Audio</span></div>
           <div className="ya-media-grid">
             <div className="ya-thumb thumb-mountain"><span>00:16</span></div>
@@ -70,10 +70,10 @@ function StudioPreview() {
             <div className="ya-thumb thumb-lake"><span>00:20</span></div>
             <div className="ya-audio-tile"><AudioLines size={24} /><small>AMBIENT.mp3</small></div>
           </div>
-          <div className="ya-media-count">6 assets · Ready to edit</div>
+          <div className="ya-media-count">6 assets Â· Ready to edit</div>
         </aside>
         <div className="ya-preview-area">
-          <div className="ya-preview-toolbar"><span><Sparkles size={13} /> AI ENHANCE</span><span>1080p　⌄</span><span>16:9</span></div>
+          <div className="ya-preview-toolbar"><span><Sparkles size={13} /> AI ENHANCE</span><span>1080pã€€âŒ„</span><span>16:9</span></div>
           <div className="ya-video-frame">
             <div className="ya-video-sky" />
             <div className="ya-video-mountain m1" />
@@ -83,12 +83,12 @@ function StudioPreview() {
             <div className="ya-video-caption">YOUR NEXT STORY STARTS HERE</div>
             <button className="ya-play-button" aria-label="Preview video"><Play size={19} fill="currentColor" /></button>
           </div>
-          <div className="ya-player-controls"><span>00:00:12:15</span><div className="ya-player-track"><i /></div><span>00:01:24:08</span><span>◖</span></div>
+          <div className="ya-player-controls"><span>00:00:12:15</span><div className="ya-player-track"><i /></div><span>00:01:24:08</span><span>â—–</span></div>
         </div>
         <aside className="ya-inspector">
           <div className="ya-inspector-tabs"><b>Timeline</b><span>Details</span></div>
           <div className="ya-inspector-label">CURRENT SCENE</div>
-          <div className="ya-inspector-card"><span className="ya-inspector-image" /><div><b>Mountain intro</b><small>Visual · 00:08</small></div></div>
+          <div className="ya-inspector-card"><span className="ya-inspector-image" /><div><b>Mountain intro</b><small>Visual Â· 00:08</small></div></div>
           <div className="ya-inspector-label">VOICEOVER</div>
           <div className="ya-wave"><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /></div>
           <div className="ya-inspector-label">PROJECT STATUS</div>
@@ -102,7 +102,7 @@ function StudioPreview() {
         <div className="ya-track-row"><b>AUDIO</b><div className="ya-audio-clip"><span /></div></div>
         <div className="ya-playhead" />
       </div>
-      <div className="ya-float-note ya-note-left"><span className="ya-note-icon"><Play size={13} fill="currentColor" /></span><div><small>WORKSPACE PREVIEW</small><b>Your next big idea.</b><em>Script · Voice · Visuals</em></div><AudioLines className="ya-note-wave" /></div>
+      <div className="ya-float-note ya-note-left"><span className="ya-note-icon"><Play size={13} fill="currentColor" /></span><div><small>WORKSPACE PREVIEW</small><b>Your next big idea.</b><em>Script Â· Voice Â· Visuals</em></div><AudioLines className="ya-note-wave" /></div>
       <div className="ya-float-note ya-note-right"><span className="ya-live-dot" /><div><small>AI CREATION ENGINE</small><b>Draft ready</b><em>Review before publishing</em></div></div>
     </div>
   )
@@ -140,21 +140,21 @@ export default function YouTubeAutoLanding() {
         <button className="ya-menu-toggle" onClick={() => setMenuOpen(!menuOpen)} aria-label="Toggle navigation" aria-expanded={menuOpen} aria-controls="ya-main-navigation">{menuOpen ? <X /> : <Menu />}</button>
       </header>
 
-      {/* 01 — HERO */}
+      {/* 01 â€” HERO */}
       <section className="ya-hero ya-section" id="home">
         <div className="ya-hero-topline"><span><i /> AI VIDEO WORKFLOW PLATFORM</span><span>BUILT FOR THE NEXT GENERATION OF CREATORS <Sparkles size={12} /></span></div>
         <div className="ya-hero-copy">
           <div className="ya-kicker"><span /> YOUR CHANNEL, IN MOTION</div>
           <h1>Make videos.<br /><span>Not busywork.</span></h1>
           <div className="ya-hero-bottom">
-            <p>Plan an idea, generate a script and voiceover, assemble a video draft, then review and organise your release — all in one creator workflow.</p>
+            <p>Plan an idea, generate a script and voiceover, assemble a video draft, then review and organise your release â€” all in one creator workflow.</p>
             <div className="ya-hero-actions"><Link href="/signup" className="ya-button">Start creating <ArrowUpRight size={16} /></Link><a href="#workflow" className="ya-text-link">See how it works <ArrowDown size={15} /></a></div>
           </div>
         </div>
         <div className="ya-hero-visual">
           <div className="ya-orbit ya-orbit-one" /><div className="ya-orbit ya-orbit-two" /><div className="ya-orbit ya-orbit-three" />
           <div className="ya-orbit-core"><div className="ya-core-inner"><Play size={28} fill="currentColor" /></div></div>
-          <div className="ya-hero-chip ya-chip-a"><span className="ya-live-dot" /> IDEAS → VIDEO → PUBLISH</div>
+          <div className="ya-hero-chip ya-chip-a"><span className="ya-live-dot" /> IDEAS â†’ VIDEO â†’ PUBLISH</div>
           <div className="ya-hero-chip ya-chip-b"><AudioLines size={16} /> VOICE + VISUALS</div>
           <div className="ya-hero-chip ya-chip-c"><ScanLine size={15} /> ONE CREATOR WORKSPACE</div>
           <div className="ya-hero-grid" />
@@ -162,14 +162,14 @@ export default function YouTubeAutoLanding() {
         <div className="ya-scroll-cue"><span>SCROLL TO EXPLORE</span><div /></div>
       </section>
 
-      {/* 02 — STUDIO */}
+      {/* 02 â€” STUDIO */}
       <section className="ya-studio-section ya-section" id="studio">
         <div className="ya-section-head ya-head-split"><div><div className="ya-kicker"><span /> 01 / THE CREATION ENGINE</div><h2>Your whole process.<br /><em>One creative space.</em></h2></div><p>Move from raw assets to a considered video draft. Keep the moving parts of production visible, connected and easy to review.</p></div>
         <StudioPreview />
-        <div className="ya-studio-caption"><span>WORKSPACE PREVIEW / 001</span><span>ASSETS · EDIT · REVIEW · EXPORT</span></div>
+        <div className="ya-studio-caption"><span>WORKSPACE PREVIEW / 001</span><span>ASSETS Â· EDIT Â· REVIEW Â· EXPORT</span></div>
       </section>
 
-      {/* 03 — CAPABILITIES */}
+      {/* 03 â€” CAPABILITIES */}
       <section className="ya-capabilities ya-section" id="features">
         <div className="ya-section-head ya-head-split"><div><div className="ya-kicker"><span /> 02 / THE CREATOR STACK</div><h2>Less juggling.<br /><em>More making.</em></h2></div><p>Everything you need to move a video from a blank page to a considered publish-ready draft.</p></div>
         <div className="ya-cap-grid">
@@ -177,7 +177,7 @@ export default function YouTubeAutoLanding() {
         </div>
       </section>
 
-      {/* 04 — SHOWCASE */}
+      {/* 04 â€” SHOWCASE */}
       <section className="ya-showcase ya-section" id="showcase">
         <div className="ya-section-head ya-head-split"><div><div className="ya-kicker"><span /> 03 / CREATIVE DIRECTIONS</div><h2>Ideas take<br /><em>many forms.</em></h2></div><p>Build a repeatable visual language for the topics you care about. Explore example creative directions for education, finance, travel and technology. These are illustrative concepts, not customer case studies.</p></div>
         <div className="ya-showcase-grid">
@@ -185,13 +185,13 @@ export default function YouTubeAutoLanding() {
         </div>
       </section>
 
-      {/* 05 — HOW IT WORKS */}
+      {/* 05 â€” HOW IT WORKS */}
       <section className="ya-workflow ya-section" id="workflow">
         <div className="ya-section-head ya-head-split"><div><div className="ya-kicker"><span /> 04 / HOW IT COMES TOGETHER</div><h2>Five moves.<br /><em>One clear flow.</em></h2></div><p>Keep the creative decisions close. Let the repetitive steps become a workflow.</p></div>
         <div className="ya-steps">{steps.map(([n, title, desc], i) => <article className="ya-step" key={n}><span className="ya-step-number">{n}</span><div className="ya-step-content"><h3>{title}</h3><p>{desc}</p></div><div className="ya-step-symbol">{i === 0 ? <Youtube /> : i === 1 ? <Sparkles /> : i === 2 ? <Clapperboard /> : i === 3 ? <CalendarDays /> : <BarChart3 />}</div><ArrowUpRight className="ya-step-arrow" size={18} /></article>)}</div>
       </section>
 
-      {/* 06 — AUTOMATION */}
+      {/* 06 â€” AUTOMATION */}
       <section className="ya-automation ya-section">
         <div className="ya-automation-copy"><div className="ya-kicker"><span /> 05 / CONNECTED WORKFLOW</div><h2>From first thought<br />to <em>final frame.</em></h2><p>Keep your creation pipeline in view. Move between the script, voice, visuals and schedule, with a review step before content goes live.</p><Link href="/signup" className="ya-text-link">Build your workflow <ArrowUpRight size={16} /></Link></div>
         <div className="ya-flow-visual">
@@ -200,31 +200,32 @@ export default function YouTubeAutoLanding() {
         </div>
       </section>
 
-      {/* 07 — CREATOR FORMATS */}
+      {/* 07 â€” CREATOR FORMATS */}
       <section className="ya-formats ya-section">
         <div className="ya-section-head ya-head-split"><div><div className="ya-kicker"><span /> 06 / YOUR FORMAT, YOUR PACE</div><h2>Made for the way<br /><em>you publish.</em></h2></div><p>Organise the work around your channel format, from quick updates to deeper stories and recurring series.</p></div>
         <div className="ya-format-grid"><article><span className="ya-format-icon"><Zap /></span><div><h3>Short-form</h3><p>Quick ideas, concise scripts and focused visual stories.</p></div><span className="ya-format-count">01</span></article><article><span className="ya-format-icon"><Clapperboard /></span><div><h3>Long-form</h3><p>Structured narratives with room for chapters and detail.</p></div><span className="ya-format-count">02</span></article><article><span className="ya-format-icon"><AudioLines /></span><div><h3>Faceless channels</h3><p>Bring narration, visuals and music into one production flow.</p></div><span className="ya-format-count">03</span></article><article><span className="ya-format-icon"><CalendarDays /></span><div><h3>Recurring series</h3><p>Keep a steady publishing rhythm and plan what comes next.</p></div><span className="ya-format-count">04</span></article></div>
       </section>
 
-      {/* 08 — PRICING */}
+      {/* 08 â€” PRICING */}
       <section className="ya-pricing ya-section" id="pricing">
         <div className="ya-section-head ya-head-split"><div><div className="ya-kicker"><span /> 07 / PLANS THAT SCALE</div><h2>Start focused.<br /><em>Grow from there.</em></h2></div><p>Choose the plan that fits your current publishing pace. Upgrade when your workflow needs more room.</p></div>
         <div className="ya-pricing-grid">{plans.map((plan) => <article className={`ya-plan ${plan.popular ? "is-popular" : ""}`} key={plan.name}>{plan.popular && <div className="ya-popular-label">MOST POPULAR</div>}<div className="ya-plan-name">{plan.name}</div><p>{plan.desc}</p><div className="ya-plan-price">{plan.price}<small>/ month</small></div><Link href={plan.href} className={plan.popular ? "ya-button ya-plan-button" : "ya-plan-link"}>{plan.name === "Free" ? "Start free" : plan.name === "Pro" ? "Go Pro" : plan.name === "Creator" ? "Go Creator" : "Get started"} <ArrowUpRight size={15} /></Link><div className="ya-plan-divider" /><ul>{plan.features.map((f) => <li key={f}><Check size={15} />{f}</li>)}</ul></article>)}</div>
         <p className="ya-pricing-note">Automated Autopilot execution is currently disabled. Publishing availability depends on connected accounts, plan eligibility and enabled integrations; review the features available in your account.</p>
       </section>
 
-      {/* 09 — FAQ */}
+      {/* 09 â€” FAQ */}
       <section className="ya-faq ya-section" id="faq">
         <div className="ya-section-head ya-head-split"><div><div className="ya-kicker"><span /> 08 / GOOD TO KNOW</div><h2>Questions,<br /><em>made simple.</em></h2></div><p>A few helpful details before you start building your next video workflow.</p></div>
         <div className="ya-faq-layout"><div className="ya-faq-aside"><span className="ya-faq-orb"><Workflow size={34} /></span><h3>Still deciding?</h3><p>Explore the workflow or reach out if you need help choosing where to begin.</p><Link href="/contact" className="ya-text-link">Talk to us <ArrowUpRight size={16} /></Link></div><div className="ya-faq-list">{faqs.map(([q,a],i)=><article className={`ya-faq-item ${openFaq===i?"is-open":""}`} key={q}><button onClick={()=>setOpenFaq(openFaq===i?null:i)}><span>{q}</span><ChevronDown size={18}/></button>{openFaq===i&&<p>{a}</p>}</article>)}</div></div>
       </section>
 
-      {/* 10 — CTA + FOOTER */}
+      {/* 10 â€” CTA + FOOTER */}
       <section className="ya-final ya-section">
         <div className="ya-final-orbit"><div /><div /><div /></div>
-        <div className="ya-final-content"><div className="ya-kicker"><span /> 09 / YOUR NEXT VIDEO STARTS HERE</div><h2>Make room for<br /><em>the creative part.</em></h2><p>Bring your ideas, your channel and your workflow into one place. Start creating with YouTubeAuto.ai.</p><Link href="/signup" className="ya-button ya-button-large">Start creating free <ArrowUpRight size={17} /></Link><span className="ya-final-note">Choose a plan that fits. Upgrade when you’re ready.</span></div>
+        <div className="ya-final-content"><div className="ya-kicker"><span /> 09 / YOUR NEXT VIDEO STARTS HERE</div><h2>Make room for<br /><em>the creative part.</em></h2><p>Bring your ideas, your channel and your workflow into one place. Start creating with YouTubeAuto.ai.</p><Link href="/signup" className="ya-button ya-button-large">Start creating free <ArrowUpRight size={17} /></Link><span className="ya-final-note">Choose a plan that fits. Upgrade when youâ€™re ready.</span></div>
       </section>
-      <footer className="ya-footer"><div className="ya-footer-main"><Link href="/" className="ya-brand"><span className="ya-brand-mark"><Play size={14} fill="currentColor" /></span><span>YouTubeAuto<span>.ai</span></span></Link><p>Less production friction. More creative momentum.</p><div className="ya-footer-links"><a href="#features">Features</a><a href="#workflow">Workflow</a><a href="#pricing">Pricing</a><Link href="/contact">Contact</Link><Link href="/privacy">Privacy</Link></div></div><div className="ya-footer-bottom"><span>© {new Date().getFullYear()} YouTubeAuto.ai. All rights reserved.</span><span>MADE FOR CREATORS · BUILT TO KEEP YOU MOVING</span></div></footer>
+      <footer className="ya-footer"><div className="ya-footer-main"><Link href="/" className="ya-brand"><span className="ya-brand-mark"><Play size={14} fill="currentColor" /></span><span>YouTubeAuto<span>.ai</span></span></Link><p>Less production friction. More creative momentum.</p><div className="ya-footer-links"><a href="#features">Features</a><a href="#workflow">Workflow</a><a href="#pricing">Pricing</a><Link href="/contact">Contact</Link><Link href="/privacy">Privacy</Link></div></div><div className="ya-footer-bottom"><span>Â© {new Date().getFullYear()} YouTubeAuto.ai. All rights reserved.</span><span>MADE FOR CREATORS Â· BUILT TO KEEP YOU MOVING</span></div></footer>
     </main>
   )
 }
+

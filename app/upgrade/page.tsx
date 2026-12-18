@@ -51,7 +51,7 @@ const plans = [
   {
     id: "creator",
     name: "Creator",
-    price: 1499,
+    price: 799,
     period: "/month",
     videos: 150,
     dailyLimit: 15,
@@ -235,4 +235,5 @@ export default function UpgradePage() {
     </ProtectedRoute>
   )
 }
+
 
