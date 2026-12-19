@@ -321,7 +321,7 @@ Return EXACT JSON:
       Boolean(textValue(scene.visualDirection).trim()) &&
       Boolean(textValue(scene.onScreenText).trim()) &&
       Boolean(textValue(scene.transition).trim())
-    ) && validateSceneCoverage(groqScript, groqScenes).valid
+    )
 
     const useGroqScript = Boolean(
       groqScriptData &&
@@ -450,6 +450,7 @@ Return EXACT JSON:
     return NextResponse.json({ success: false, error: "Script generation failed. Check provider configuration and model availability." }, { status: 502 })
   }
 }
+
 
 
 

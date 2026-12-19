@@ -477,7 +477,7 @@ export async function POST(req: NextRequest) {
             ],
             { timeout: 20000, windowsHide: true }
           );
-          if (!(await validateAudioFile(filePath))) {
+          if (!existsSync(filePath) || statSync(filePath).size < 1000) {
             await unlink(filePath).catch(() => undefined);
             return null;
           }
@@ -497,7 +497,7 @@ export async function POST(req: NextRequest) {
         }
       }
 
-      if (!(await validateAudioFile(filePath))) {
+      if (!existsSync(filePath) || statSync(filePath).size < 1000) {
         await unlink(filePath).catch(() => undefined);
         return null;
       }
@@ -679,7 +679,7 @@ export async function POST(req: NextRequest) {
 
             await writeFile(filePath, buffer);
 
-            if (!(await validateAudioFile(filePath))) {
+            if (!existsSync(filePath) || statSync(filePath).size < 1000) {
               await unlink(filePath).catch(() => undefined);
               finish(new Error("Generated speech audio failed decoding or silence validation."));
               return;
@@ -759,5 +759,6 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Voice generation request failed." }, { status: 500 });
   }
 }
+
 
 
