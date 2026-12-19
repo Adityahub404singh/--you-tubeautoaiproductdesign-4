@@ -1,4 +1,4 @@
-﻿import { mkdir, writeFile, unlink } from "fs/promises";
+﻿import { readFile, mkdir, writeFile, unlink } from "fs/promises";
 import { existsSync, statSync } from "fs";
 import { execFile } from "child_process";
 import { promisify } from "util";
@@ -282,7 +282,7 @@ async function synthesizeAutopilotVoiceover(
 
     if (await ensureValidAudioFile(filePath, 1000)) {
       const durationSec = await probeAudioDurationSec(filePath);
-      return { audioUrl: `/storage/audio/${fileName}`, durationSec };
+      return { audioUrl: process.env.VERCEL ? `data:audio/mpeg;base64,${(await readFile(filePath)).toString("base64")}` : `/storage/audio/${fileName}`, durationSec };
     }
   } catch (err) {
     await unlink(filePath).catch(() => undefined);
@@ -299,7 +299,7 @@ async function synthesizeAutopilotVoiceover(
 
   if (local && (await ensureValidAudioFile(filePath, 1000))) {
     const durationSec = await probeAudioDurationSec(filePath);
-    return { audioUrl: `/storage/audio/${fileName}`, durationSec };
+    return { audioUrl: process.env.VERCEL ? `data:audio/mpeg;base64,${(await readFile(filePath)).toString("base64")}` : `/storage/audio/${fileName}`, durationSec };
   }
 
   await unlink(filePath).catch(() => undefined);
@@ -328,7 +328,7 @@ async function synthesizeAutopilotVoiceover(
   }
 
   const durationSec = await probeAudioDurationSec(filePath);
-  return { audioUrl: `/storage/audio/${fileName}`, durationSec };
+  return { audioUrl: process.env.VERCEL ? `data:audio/mpeg;base64,${(await readFile(filePath)).toString("base64")}` : `/storage/audio/${fileName}`, durationSec };
 }
 
 export function rowToJob(row: {
@@ -737,5 +737,6 @@ export function getQueue() {
   void runtime.__studioRenderQueue.recover();
   return runtime.__studioRenderQueue;
 }
+
 
 
