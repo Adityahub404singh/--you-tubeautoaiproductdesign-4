@@ -358,7 +358,7 @@ Return EXACT JSON:
 
     const generatedScript = clean(textValue(scriptData.script))
     const scriptWords = generatedScript.split(/\s+/).filter(Boolean).length
-    const minWords = Math.max(20, Math.floor(targetDurationSeconds * 1.6))
+    const minWords = Math.max(20, Math.floor(targetDurationSeconds * 1.0))
     const maxWords = Math.min(isShorts ? 250 : 3000, Math.ceil(targetDurationSeconds * 2.8))
     if (scriptWords < minWords || scriptWords > maxWords) {
       throw new Error(`Generated script length (${scriptWords} words) does not fit the selected ${isShorts ? "Shorts" : "Long video"} format.`)
@@ -450,6 +450,7 @@ Return EXACT JSON:
     return NextResponse.json({ success: false, error: "Script generation failed. Check provider configuration and model availability." }, { status: 502 })
   }
 }
+
 
 
 
