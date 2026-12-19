@@ -92,7 +92,11 @@ async function validateAudioFile(filePath: string): Promise<boolean> {
     }
     const rms = Math.sqrt(energy / sampleCount);
     return rms > 8;
-  } catch {
+  } catch (err: unknown) {
+    const code = (err as { code?: string })?.code;
+    if (process.env.VERCEL || code === "ENOENT") {
+      return existsSync(filePath) && statSync(filePath).size > 1000;
+    }
     return false;
   }
 }
@@ -759,6 +763,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Voice generation request failed." }, { status: 500 });
   }
 }
+
 
 
 
