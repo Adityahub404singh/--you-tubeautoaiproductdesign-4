@@ -1,5 +1,5 @@
 ﻿import { NextRequest, NextResponse } from "next/server";
-import { writeFile, mkdir, unlink } from "fs/promises";
+import { writeFile, readFile, mkdir, unlink } from "fs/promises";
 import { existsSync, statSync } from "fs";
 import { execFile } from "child_process";
 import { promisify } from "util";
@@ -772,6 +772,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Voice generation request failed." }, { status: 500 });
   }
 }
+
 
 
 
