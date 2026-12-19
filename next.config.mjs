@@ -18,7 +18,7 @@ const nextConfig = {
   ],
 
   outputFileTracingIncludes: {
-    "/api/**": [
+    "/api/[[...slug]]": [
       "./node_modules/ffmpeg-static/**/*",
       "./node_modules/ffprobe-static/bin/linux/x64/**/*",
     ],
@@ -46,4 +46,5 @@ const nextConfig = {
 };
 
 export default nextConfig;
+
 
