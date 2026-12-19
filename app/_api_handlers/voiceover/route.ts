@@ -507,9 +507,12 @@ export async function POST(req: NextRequest) {
       }
 
       const durationSeconds = await readAudioDurationSeconds(filePath);
+      const vercelAudioUrl = process.env.VERCEL
+        ? `data:audio/mpeg;base64,${(await readFile(filePath)).toString("base64")}`
+        : `/storage/audio/${fileName}`;
       return NextResponse.json({
         success: true,
-        audioUrl: `/storage/audio/${fileName}`,
+        audioUrl: vercelAudioUrl,
         durationSeconds,
         ...result,
         fallbackUsed,
@@ -525,9 +528,12 @@ export async function POST(req: NextRequest) {
     });
 
     if (voiceStudio) {
+      const vercelAudioUrl = process.env.VERCEL
+        ? `data:audio/mpeg;base64,${(await readFile(filePath)).toString("base64")}`
+        : `/storage/audio/${fileName}`;
       return NextResponse.json({
         success: true,
-        audioUrl: `/storage/audio/${fileName}`,
+        audioUrl: vercelAudioUrl,
         durationSeconds: voiceStudio.durationSeconds,
         provider: "voicestudio-local",
         voice: voiceStudio.voice,
@@ -703,9 +709,12 @@ export async function POST(req: NextRequest) {
       });
 
       const durationSeconds = await readAudioDurationSeconds(filePath);
+      const vercelAudioUrl = process.env.VERCEL
+        ? `data:audio/mpeg;base64,${(await readFile(filePath)).toString("base64")}`
+        : `/storage/audio/${fileName}`;
       return NextResponse.json({
         success: true,
-        audioUrl: `/storage/audio/${fileName}`,
+        audioUrl: vercelAudioUrl,
         durationSeconds,
         provider: "msedge-tts-online",
         voice: selectedVoice,
@@ -763,6 +772,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Voice generation request failed." }, { status: 500 });
   }
 }
+
 
 
 
