@@ -13,7 +13,16 @@ const nextConfig = {
     "@prisma/adapter-libsql",
     "@libsql/client",
     "libsql",
+    "ffmpeg-static",
+    "ffprobe-static",
   ],
+
+  outputFileTracingIncludes: {
+    "/api/**": [
+      "./node_modules/ffmpeg-static/**/*",
+      "./node_modules/ffprobe-static/bin/linux/x64/**/*",
+    ],
+  },
 
   async headers() {
     return [
@@ -37,3 +46,4 @@ const nextConfig = {
 };
 
 export default nextConfig;
+
