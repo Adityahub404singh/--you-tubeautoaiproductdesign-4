@@ -343,6 +343,9 @@ Return EXACT JSON:
         providerResponsePresent: Boolean(raw),
         words: groqWordCount, minimum: groqMinWords, maximum: groqMaxWords,
         scenes: groqScenes.length, expectedScenes: requestedSceneCount,
+        hasHook: Boolean(textValue(groqScriptData?.hook).trim()),
+        scenesValid: groqScenesValid,
+        coverage: groqScript ? validateSceneCoverage(groqScript, groqScenes) : null,
         fallbackScriptWords: textValue(scriptData.script).trim().split(/\s+/).filter(Boolean).length,
       })
     }
@@ -447,6 +450,7 @@ Return EXACT JSON:
     return NextResponse.json({ success: false, error: "Script generation failed. Check provider configuration and model availability." }, { status: 502 })
   }
 }
+
 
 
 

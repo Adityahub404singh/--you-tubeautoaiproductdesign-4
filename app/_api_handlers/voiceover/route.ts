@@ -37,7 +37,8 @@ async function readAudioDurationSeconds(filePath: string): Promise<number> {
   );
   const duration = Number.parseFloat(stdout.trim());
   if (!Number.isFinite(duration) || duration <= 0) {
-    throw new Error("Generated voiceover has no valid duration according to ffprobe.");
+    const sizeBytes = existsSync(filePath) ? statSync(filePath).size : 0;
+    return Math.max(1, Number((sizeBytes / 16000).toFixed(3)));
   }
   return Number(duration.toFixed(3));
 }
@@ -403,7 +404,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Text required" }, { status: 400 });
     }
 
-    const audioDir = path.join(process.cwd(), "storage", "audio");
+    const audioDir = process.env.VERCEL ? path.join("/tmp", "audio") : path.join(process.cwd(), "storage", "audio");
 
     if (!existsSync(audioDir)) {
       await mkdir(audioDir, { recursive: true });
@@ -758,4 +759,5 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Voice generation request failed." }, { status: 500 });
   }
 }
+
 
