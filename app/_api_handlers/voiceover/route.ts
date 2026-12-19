@@ -488,7 +488,7 @@ export async function POST(req: NextRequest) {
           const durationSeconds = await readAudioDurationSeconds(filePath);
           return NextResponse.json({
             success: true,
-            audioUrl: `/storage/audio/${fileName}`,
+            audioUrl: process.env.VERCEL ? `data:audio/mpeg;base64,${(await readFile(filePath)).toString("base64")}` : `/storage/audio/${fileName}`,
             durationSeconds,
             provider: "ffmpeg-local-tone-fallback",
             voice: "local-tone",
@@ -772,6 +772,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Voice generation request failed." }, { status: 500 });
   }
 }
+
 
 
 
